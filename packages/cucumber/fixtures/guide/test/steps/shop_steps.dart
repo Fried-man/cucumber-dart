@@ -4,7 +4,7 @@ import 'dart:convert';
 
 import 'package:cucumber/cucumber.dart';
 import 'package:cucumber_guide/shop.dart';
-import 'package:test/test.dart';
+import 'package:test/test.dart' show expect;
 
 // #docregion world
 /// The state of one scenario attempt.

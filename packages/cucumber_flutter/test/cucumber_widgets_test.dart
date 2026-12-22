@@ -1,7 +1,7 @@
 // Declares widget-test suites in this file and checks what their steps and
 // hooks saw. Failing scenarios are run by end_to_end_test.dart instead.
 import 'package:cucumber_flutter/cucumber_flutter.dart';
-import 'package:flutter/material.dart' hide DataTable;
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class TapWorld extends FlutterWorld {
@@ -31,8 +31,9 @@ class _CounterState extends State<Counter> {
   @override
   Widget build(BuildContext context) => Directionality(
     textDirection: TextDirection.ltr,
-    child: TextButton(
-      onPressed: () => setState(() => _taps++),
+    child: GestureDetector(
+      key: const Key('counter-button'),
+      onTap: () => setState(() => _taps++),
       child: Text('$_taps'),
     ),
   );
@@ -53,7 +54,7 @@ List<Glue> glue<W extends FlutterWorld>(List<String> seen) => [
   }),
   When('I tap it {int} times', (W w, int times) async {
     for (var i = 0; i < times; i++) {
-      await w.tester.tap(find.byType(TextButton));
+      await w.tester.tap(find.byKey(const Key('counter-button')));
       await w.tester.pump();
     }
   }),
@@ -61,7 +62,7 @@ List<Glue> glue<W extends FlutterWorld>(List<String> seen) => [
     expect(find.text(text), findsOneWidget);
   }),
   Then('there is no button', (W w) {
-    expect(find.byType(TextButton), findsNothing);
+    expect(find.byKey(const Key('counter-button')), findsNothing);
     seen.add('scenario: ${w.scenario.name}');
   }),
   After((W w) => seen.add('After: ${w.tester.runtimeType}')),

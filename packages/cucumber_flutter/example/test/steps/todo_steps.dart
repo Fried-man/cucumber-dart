@@ -1,6 +1,6 @@
 import 'package:cucumber_flutter/cucumber_flutter.dart';
 import 'package:cucumber_flutter_example/main.dart';
-import 'package:flutter/material.dart' hide DataTable;
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The state of one scenario attempt: FlutterWorld adds the WidgetTester.
@@ -12,6 +12,11 @@ class TodoWorld extends FlutterWorld {
     await tester.pump();
   }
 }
+
+final _todoTitles = find.descendant(
+  of: find.byType(ListView),
+  matching: find.byType(Text),
+);
 
 final todoGlue = <Glue>[
   Given('the app is running', (TodoWorld w) async {
@@ -29,17 +34,17 @@ final todoGlue = <Glue>[
     }
   }),
   When('I complete {string}', (TodoWorld w, String title) async {
-    await w.tester.tap(find.widgetWithText(CheckboxListTile, title));
+    await w.tester.tap(
+      find.descendant(of: find.byType(ListView), matching: find.text(title)),
+    );
     await w.tester.pump();
   }),
   Then('the list shows:', (TodoWorld w, List<String> titles) {
-    final tiles = w.tester.widgetList<CheckboxListTile>(
-      find.byType(CheckboxListTile),
-    );
-    expect([for (final tile in tiles) (tile.title! as Text).data], titles);
+    final items = w.tester.widgetList<Text>(_todoTitles);
+    expect([for (final item in items) item.data], titles);
   }),
   Then('the list is empty', (TodoWorld w) {
-    expect(find.byType(CheckboxListTile), findsNothing);
+    expect(_todoTitles, findsNothing);
   }),
   Then('I see {string}', (TodoWorld w, String text) {
     expect(find.text(text), findsOneWidget);

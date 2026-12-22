@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cucumber_core/engine.dart';
+import 'package:cucumber_core/engine.dart' as cucumber show skip;
 import 'package:cucumber_core/src/runtime/test_case_runner.dart'
     show StepArityException, TransformerResultException;
 import 'package:cucumber_messages/cucumber_messages.dart' as messages;
@@ -179,7 +180,7 @@ Feature: f
         'Feature: f\n  Scenario: a\n    Given todo\n  Scenario: b\n    Given skipped\n',
         [
           Given('todo', () => pending('later')),
-          Given('skipped', () => skip('not today')),
+          Given('skipped', () => cucumber.skip('not today')),
         ],
       );
       expect(run.statuses, [

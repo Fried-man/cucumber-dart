@@ -1,5 +1,8 @@
 // A small to-do app. Its behaviour is described in features/todo.feature,
 // which test/cucumber_test.dart runs as widget tests.
+// The standalone Material package requires Flutter 3.47; this example
+// supports Flutter 3.44.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 void main() => runApp(const TodoApp());

@@ -1,5 +1,6 @@
 import 'package:cucumber/src/host.dart';
 import 'package:cucumber_core/engine.dart';
+import 'package:cucumber_core/engine.dart' as cucumber show skip;
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
@@ -42,7 +43,7 @@ final _glue = <Glue>[
   Given('a pending step', () => pending('later')),
   Given('an ambiguous step', () {}),
   Given(RegExp('^an ambiguous (.*)'), (String _) {}),
-  Given('a step skips', () => skip('not today')),
+  Given('a step skips', () => cucumber.skip('not today')),
 ];
 
 Future<Map<String, TestCaseResult>> _results() async {
