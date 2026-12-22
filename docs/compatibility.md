@@ -21,8 +21,9 @@ emits are compared with the sample's `.ndjson` ([design §10][design-10]):
 
 - IDs are remapped to canonical IDs in order of first appearance and compared exactly, so every reference must point
   at the right message.
-- Timestamps, durations, `meta` (except `protocolVersion`), the URI and line of code source references, error
-  messages, exception details and snippet code are ignored. Extra fields are tolerated.
+- Timestamps, durations, `meta` contents, the URI and line of code source references, error messages, exception
+  details and snippet code are ignored. Extra fields are tolerated. The engine and host tests check the reported
+  protocol version separately because the pinned samples may use an older version.
 - Everything else is compared per message type, including Gherkin locations, statuses, step match argument offsets
   and attachment bodies.
 - Partial-order assertions check that nothing is referenced before it is emitted, that everything started is
@@ -46,7 +47,7 @@ emits are compared with the sample's `.ndjson` ([design §10][design-10]):
 
 | Sample | Reason |
 |---|---|
-| `markdown` | The source is Gherkin in Markdown (`markdown.feature.md`, media type `text/x.cucumber.gherkin+markdown`). The Dart port of cucumber/gherkin, [`cucumber_gherkin`][gherkin-dart] 42.0.1, only has the classic token matcher, while the upstream JavaScript parser also has a Markdown one ([`GherkinInMarkdownTokenMatcher`][gherkin-markdown]). Directories and globs accordingly only select `*.feature` files ([design §5.10][design-5-10]). Markdown support in `cucumber_gherkin` is on the upstream wishlist ([design §11][design-11]). |
+| `markdown` | The source is Gherkin in Markdown (`markdown.feature.md`, media type `text/x.cucumber.gherkin+markdown`). The Dart port of cucumber/gherkin, [`cucumber_gherkin`][gherkin-dart] 43.1.2, only has the classic token matcher, while the upstream JavaScript parser also has a Markdown one ([`GherkinInMarkdownTokenMatcher`][gherkin-markdown]). Directories and globs accordingly only select `*.feature` files ([design §5.10][design-5-10]). Markdown support in `cucumber_gherkin` is on the upstream wishlist ([design §11][design-11]). |
 | `test-run-exception` | The sample's argument is `--error`, a switch of fake-cucumber, the reference implementation that generates the kit's messages (now in the kit's [devkit][devkit]). It makes fake-cucumber throw outside step and hook code right after `testRunStarted`, and the sample expects only `testRunFinished` with `success: false` and the `exception`. cucumber-dart has no such switch, and glue cannot cause an error outside user code, because an error in a step or hook only fails that step or hook ([design §5.3][design-5-3], [§5.4][design-5-4]). `SuitePlan` reports internal errors the way the sample expects ([design §5.9][design-5-9]), but this sample cannot exercise it. |
 
 ### `dart test` host

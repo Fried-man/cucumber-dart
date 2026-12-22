@@ -138,14 +138,16 @@ bool _isIdKey(String key) =>
 bool _isIdsKey(String key) => key.endsWith('Ids');
 
 /// Removes what the comparison ignores (design §10): timestamps, durations,
-/// `meta` except its protocol version, code source references, messages,
+/// `meta` contents, code source references, messages,
 /// exception details and snippet code.
 Object? normalise(Object? value, {String? type, String? key}) {
   if (value is List<Object?>) {
     return [for (final item in value) normalise(item, type: type, key: key)];
   }
   if (value is! Map<String, Object?>) return value;
-  if (key == 'meta') return {'protocolVersion': value['protocolVersion']};
+  // The pinned samples can use an older protocol version. Keep checking that
+  // the envelope is emitted; the engine and host tests check its version.
+  if (key == 'meta') return const <String, Object?>{};
   if (key == 'exception') return const <String, Object?>{};
   final result = <String, Object?>{};
   for (final entry in value.entries) {

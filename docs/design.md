@@ -1079,7 +1079,8 @@ than a rewrite.
     references point at the right messages, which is stricter than cucumber-js or cucumber-jvm. `workerId` names a
     worker, not a message, so it is not an ID here (merged reports set it to the suite ID, §8.4).
   - Timestamps and durations are ignored.
-  - For `meta`, only `protocolVersion` is checked.
+   - The `meta` envelope must be present, but its contents are ignored. The engine and host tests check
+     `protocolVersion` separately because the pinned samples may use an older version.
   - The URI and line of code `sourceReference`s are ignored.
   - `message`, `exception.message` and `exception.stackTrace` are ignored. `exception.type` is ignored too, because
     the samples throw JavaScript `Error`s; only the presence of `exception` is compared.

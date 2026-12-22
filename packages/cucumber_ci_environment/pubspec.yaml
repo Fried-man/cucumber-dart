@@ -17,7 +17,7 @@ environment:
 resolution: workspace
 
 dependencies:
-  cucumber_messages: ^34.2.1
+  cucumber_messages: ^35.0.0
 
 dev_dependencies:
   crypto: ^3.0.6

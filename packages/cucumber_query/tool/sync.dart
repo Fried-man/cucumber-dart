@@ -31,8 +31,8 @@ import 'package:crypto/crypto.dart';
 ///
 /// This is a commit on `main` after v16.1.1. The library code is unchanged
 /// since v16.1.1, but its test data was regenerated from
-/// `@cucumber/compatibility-kit` 31 and messages 34.2.1, which this repository
-/// also uses. Update together with [_digest].
+/// `@cucumber/compatibility-kit` 31 and messages 34.2.1. Update together with
+/// [_digest].
 const String _upstreamCommit = '08bf6f03961cf7a07305b5f5d58a6a2d8a5c3cea';
 
 /// A label for [_upstreamCommit].

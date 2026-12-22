@@ -8,4 +8,4 @@ const String implementationName = 'cucumber-dart';
 ///
 /// This is the version of `package:cucumber_messages` the engine is built
 /// against.
-const String protocolVersion = '34.2.1';
+const String protocolVersion = '35.0.0';

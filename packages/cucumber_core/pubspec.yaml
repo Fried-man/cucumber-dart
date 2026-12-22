@@ -18,8 +18,8 @@ resolution: workspace
 
 dependencies:
   cucumber_expressions: ^20.1.0
-  cucumber_gherkin: ^42.0.1
-  cucumber_messages: ^34.2.1
+  cucumber_gherkin: ^43.1.2
+  cucumber_messages: ^35.0.0
   meta: ^1.15.0
   stack_trace: ^1.12.0
 

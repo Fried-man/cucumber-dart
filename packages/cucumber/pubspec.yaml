@@ -27,7 +27,7 @@ dependencies:
   cucumber_ci_environment: ^15.0.0
   cucumber_core: ^0.0.1
   cucumber_html_formatter: ^24.2.0
-  cucumber_messages: ^34.2.1
+  cucumber_messages: ^35.0.0
   cucumber_query: ^16.1.1
   glob: ^2.1.0
   path: ^1.9.0
