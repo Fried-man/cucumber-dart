@@ -169,10 +169,6 @@ jobs:
         working-directory: packages/cucumber_query
         run: dart run tool/sync.dart --check
 
-      - name: Verify cucumber_html_formatter matches pinned @cucumber/html-formatter
-        working-directory: packages/cucumber_html_formatter
-        run: dart run tool/sync.dart --check
-
   # `dart pub publish --dry-run` for every package that no unpublished
   # dependency blocks (docs/design.md §14.1); warnings fail the job.
   # cucumber_core can be published from this repository. The ports keep
@@ -191,7 +187,6 @@ jobs:
           - cucumber_core
           - cucumber_ci_environment
           - cucumber_compatibility_kit
-          - cucumber_html_formatter
           - cucumber_query
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -227,7 +222,6 @@ jobs:
           - cucumber_ci_environment
           - cucumber_compatibility_kit
           - cucumber_core
-          - cucumber_html_formatter
           - cucumber_query
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

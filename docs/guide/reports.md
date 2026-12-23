@@ -9,7 +9,7 @@ implementations share. The *plugins* turn them into reports. The examples come f
 | Plugin | Writes |
 |---|---|
 | `message:<path>` | The messages as NDJSON, one JSON object per line: the full record of the run, for tools |
-| `html:<path>` | A standalone HTML report, made by [`@cucumber/html-formatter`](https://github.com/cucumber/html-formatter) as in the other Cucumber implementations |
+| `html:<path>` | A standalone HTML report, made by [`cucumber_html_formatter`](https://github.com/cucumber/html-formatter) as in the other Cucumber implementations |
 | `summary` | Failures, warnings, counts, durations and snippets for undefined steps, printed when the suite ends |
 
 Set them with the `plugins` option in code, in a `cucumber.yaml` profile, or in `CUCUMBER_PLUGIN` (comma-separated):

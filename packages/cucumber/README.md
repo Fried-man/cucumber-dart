@@ -28,8 +28,6 @@ dependency_overrides:
     git: {url: https://github.com/Fried-man/cucumber-dart, path: packages/cucumber_core}
   cucumber_ci_environment:
     git: {url: https://github.com/Fried-man/cucumber-dart, path: packages/cucumber_ci_environment}
-  cucumber_html_formatter:
-    git: {url: https://github.com/Fried-man/cucumber-dart, path: packages/cucumber_html_formatter}
   cucumber_query:
     git: {url: https://github.com/Fried-man/cucumber-dart, path: packages/cucumber_query}
 ```
@@ -144,7 +142,7 @@ CUCUMBER_FEATURES=features/belly.feature:3 dart test
 ## Reports
 
 - `message:<path>`: the Cucumber Messages as NDJSON.
-- `html:<path>`: a standalone HTML report (`@cucumber/html-formatter`).
+- `html:<path>`: a standalone HTML report (`cucumber_html_formatter`).
 - `summary`: failures, warnings, counts, durations and snippets, printed when the suite ends.
 
 When `dart test` runs several test files, their reports are merged into one. To merge the reports of CI shards,

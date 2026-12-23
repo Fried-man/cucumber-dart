@@ -5,9 +5,8 @@ description: >-
 version: 0.0.1
 repository: https://github.com/Fried-man/cucumber-dart/tree/main/packages/cucumber
 issue_tracker: https://github.com/Fried-man/cucumber-dart/issues
-# Not publishable until its workspace dependencies cucumber_core,
-# cucumber_ci_environment, cucumber_html_formatter and cucumber_query are on
-# pub.dev, which rejects uploads whose dependencies do not exist (ADR-0005,
+# Not publishable until its dependencies cucumber_core, cucumber_ci_environment,
+# cucumber_html_formatter and cucumber_query are on pub.dev (ADR-0005,
 # docs/design.md §14.1).
 publish_to: none
 
@@ -26,10 +25,15 @@ dependencies:
   args: ^2.7.0
   cucumber_ci_environment: ^15.0.0
   cucumber_core: ^0.0.1
-  cucumber_html_formatter: ^24.2.0
+  cucumber_html_formatter:
+    git:
+      url: https://github.com/cucumber/html-formatter.git
+      ref: 230c708fd583abba85420b799ca82bd0343672f0
+      path: dart
   cucumber_messages: ^35.0.0
   cucumber_query: ^16.1.1
   glob: ^2.1.0
+  package_config: '>=2.2.0 <4.0.0'
   path: ^1.9.0
   stack_trace: ^1.12.0
   test: ^1.31.0

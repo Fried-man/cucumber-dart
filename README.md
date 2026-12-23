@@ -19,7 +19,6 @@ reports (NDJSON, HTML and a console summary). 47 of the 49
 | [`cucumber_flutter`](packages/cucumber_flutter/) | What Flutter widget-test suites depend on: features as `testWidgets` tests, with the `WidgetTester` in the World |
 | [`cucumber_core`](packages/cucumber_core/) | The runner-agnostic engine and glue API, for building other hosts |
 | [`cucumber_query`](packages/cucumber_query/) | A port of [cucumber/query](https://github.com/cucumber/query) |
-| [`cucumber_html_formatter`](packages/cucumber_html_formatter/) | The HTML report of [cucumber/html-formatter](https://github.com/cucumber/html-formatter) |
 | [`cucumber_ci_environment`](packages/cucumber_ci_environment/) | A port of [cucumber/ci-environment](https://github.com/cucumber/ci-environment) |
 | [`cucumber_compatibility_kit`](packages/cucumber_compatibility_kit/) | The Compatibility Kit's samples |
 

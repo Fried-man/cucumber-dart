@@ -7,11 +7,11 @@ import 'package:cucumber/src/configuration.dart';
 import 'package:cucumber/src/platform.dart';
 import 'package:cucumber/src/plugins.dart';
 import 'package:cucumber_core/engine.dart';
-import 'package:cucumber_html_formatter/cucumber_html_formatter.dart'
-    show mainJs;
 import 'package:cucumber_messages/cucumber_messages.dart' as messages;
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
+
+import 'support/dart_test_runner.dart' show cucumberPackageDirectory;
 
 void main() {
   late Directory root;
@@ -223,7 +223,16 @@ void main() {
       final html = File(path).readAsStringSync();
       expect(html, startsWith('<!DOCTYPE html>'));
       expect(html, contains('<title>Cucumber</title>'));
-      expect(html, contains(mainJs));
+      for (final asset in ['main.css', 'main.js']) {
+        final assetFile = File(
+          p.join(cucumberPackageDirectory, 'assets', 'html_formatter', asset),
+        );
+        expect(
+          html.contains(assetFile.readAsStringSync()),
+          isTrue,
+          reason: asset,
+        );
+      }
       expect(html, endsWith('</html>\n'));
 
       const start = 'window.CUCUMBER_MESSAGES = [';

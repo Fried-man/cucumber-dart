@@ -3,12 +3,12 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:cucumber_core/engine.dart' show Plugin;
-import 'package:cucumber_html_formatter/cucumber_html_formatter.dart';
 import 'package:cucumber_messages/cucumber_messages.dart' as messages;
 import 'package:path/path.dart' as p;
 import 'package:stack_trace/stack_trace.dart';
 
 import 'buffered_sink.dart';
+import 'html_report.dart';
 import 'merge.dart';
 import 'merge_lock.dart';
 
@@ -431,7 +431,7 @@ Future<void> writeReport(
               ..write('\n');
           }
         case ReportFormat.html:
-          final writer = MessagesToHtmlWriter(sink);
+          final writer = openHtmlReport(sink);
           envelopes.forEach(writer.write);
           writer.close();
       }

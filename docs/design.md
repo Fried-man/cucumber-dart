@@ -101,7 +101,6 @@ cucumber-dart/
    ├─ cucumber_core/                 runner-agnostic engine + public glue API (pure Dart)
    ├─ cucumber/                      dart test host, discovery, config, outputs, merge CLI; re-exports the core API
    ├─ cucumber_compatibility_kit/    CCK samples synced from npm + helpers (future compatibility-kit/dart)
-   ├─ cucumber_html_formatter/       [M5] Dart wrapper around the prebuilt @cucumber/html-formatter assets
    ├─ cucumber_ci_environment/       [M5] port of cucumber/ci-environment (meta.ci)
    ├─ cucumber_query/                [M5] port of cucumber/query (summary, merge, future formatters)
    ├─ cucumber_flutter/              [M7] flutter_test widget-test host; outside the workspace, with its
@@ -114,7 +113,8 @@ cucumber ─────► cucumber_core ─────► cucumber_gherkin (p
    │                 │          └──► cucumber_messages (pub.dev)
    │                 └─────────────► cucumber_expressions (pub.dev, ADR-0020)
    ├──► test (package:test)
-   └──► cucumber_html_formatter, cucumber_ci_environment, cucumber_query (workspace)
+   ├──► cucumber_ci_environment, cucumber_query (workspace)
+   └──► cucumber_html_formatter (pinned upstream Git dependency)
 
 cucumber_flutter ──► cucumber (path), flutter_test          (M7, flutter pub get)
 cucumber_builder ──► cucumber_core, build, source_gen       (post-v1)
@@ -866,9 +866,9 @@ abstract interface class Plugin {
 ### 8.2 v1 outputs (ADR-0009)
 
 - **NDJSON (`message`):** the canonical stream (`cucumber_messages` `envelopeToJsonString`).
-- **HTML (`html`):** `cucumber_html_formatter`.
-  - It embeds the prebuilt assets of `@cucumber/html-formatter` (`index.mustache`, `main.js`, `main.css`,
-    `icon.url`, `main.js.LICENSE.txt`). They are pinned and synced from npm, and compiled into Dart constants (§9).
+- **HTML (`html`):** `cucumber_html_formatter` from [cucumber/html-formatter PR #588](https://github.com/cucumber/html-formatter/pull/588).
+  - `cucumber` ships the report assets built from the same commit and passes their directory to the formatter's
+    writer. The Git dependency does not include the generated assets.
   - `MessagesToHtmlWriter` streams the messages as JSON with `<` escaped as `\x3C`, which is what the Java, Ruby
     and .NET wrappers do: the template head, then the comma-separated messages as the elements of
     `window.CUCUMBER_MESSAGES`, then the tail.
@@ -1025,7 +1025,6 @@ The following are planned after v1:
 |---|---|---|---|
 | interim tag expressions (private, in `cucumber_core`) | cucumber/tag-expressions | yes | `parsing.yml`, `evaluations.yml`, `errors.yml` |
 | `cucumber_compatibility_kit` | cucumber/compatibility-kit | yes | npm `@cucumber/compatibility-kit` 31.0.0 |
-| `cucumber_html_formatter` | cucumber/html-formatter | yes | Prebuilt assets of npm `@cucumber/html-formatter` 24.2.0; writer tests and a smoke test on every CCK sample's messages |
 | `cucumber_ci_environment` | cucumber/ci-environment | yes | `testdata/src/*.txt(.json)` and `CiEnvironments.json`, v15.0.0 |
 | `cucumber_query` | cucumber/query | yes (summary, merge) | `testdata/src/*.results.json` and `*.naming-strategy.*.txt`, v16.1.1 API, test data from `main` @ `08bf6f0` (CCK 31) |
 | `cucumber_junit_xml_formatter` | cucumber/junit-xml-formatter | later | `testdata/src/*.xml` |
@@ -1039,25 +1038,13 @@ than a rewrite.
   extracted files). It writes them byte-for-byte to `testdata/` (and, for `cucumber_ci_environment`,
   `CiEnvironments.json` into `lib/src/ci_environments.g.dart`). `.gitattributes` marks them `-text`, and CI runs
   `tool/sync.dart --check`.
-  - `cucumber_html_formatter` has no test data: its `tool/sync.dart` downloads the pinned npm tarball, verifies its
-    published SHA-512 `dist.integrity` (npm tarballs are byte-stable), and generates `lib/src/assets.g.dart`.
-    That file holds `index.mustache`, `main.js`, `main.js.LICENSE.txt`, `main.css` and `icon.url` as Dart string
-    literals, with `\`, `$`, carriage returns and the bidirectional formatting characters of `main.js` escaped, plus
-    the SHA-256 of each asset, so a test checks that the embedding is lossless. The sync also checks that the
-    template has every placeholder once, in order.
 - **Conformance.** `cucumber_ci_environment` runs every `testdata/src/*.txt` environment. `cucumber_query` runs the
   41 queries of upstream `QueryAcceptanceTest.java` and the 5 naming strategies on every sample that has expected
-  results. `cucumber_html_formatter` checks the exact output against the template, the escaping of `<`, an empty run,
-  and, for every CCK sample, that the report differs from an empty run's only by the messages, which are all
-  embedded, in order, and equal to the sample's.
+  results.
 - **Where implementations differ.** `cucumber_query` follows the JavaScript API (`Query.update(envelope)`; methods
   that accept several kinds of message take an `Object`), but returns `null` rather than throwing for missing
   references, as Java does. `cucumber_ci_environment` follows JavaScript, but falls back to `GITHUB_SHA` when a
-  GitHub pull request event cannot be read, as Java does. `cucumber_html_formatter` follows Java's
-  `MessagesToHtmlWriter`: `write(envelope)` writes the template head with the first message, `close()` writes the
-  tail (and the head of an empty run), and writing after `close()` throws. The builder becomes named parameters
-  (`title`, `icon`, `css`, `customCss`, `script`, `customScript`), and the writer writes to a `StringSink` that its
-  owner closes. Messages are separated by `,` as in Java and JavaScript (Ruby writes `,\n`).
+  GitHub pull request event cannot be read, as Java does.
 
 ---
 
@@ -1208,9 +1195,8 @@ samples pass through the real host (`fixtures/cck`). M5 (reports) is complete: `
 `cucumber_query` are implemented, and their upstream conformance suites are green (§9). The `summary` plugin (§8.2)
 is implemented on `cucumber_query`: unit tests cover its formatter (including retry, undefined, ambiguous, pending,
 an empty run and every CCK sample's messages), and the end-to-end tests check what it prints through `dart test`.
-`cucumber_html_formatter` wraps the assets of `@cucumber/html-formatter` 24.2.0 (synced and drift-checked, §9), and
-the `html:<path>` plugin (§8.2) writes the report: unit tests cover the writer (escaping, an empty run, every CCK
-sample's messages) and the plugin, and the end-to-end tests check that the reports written through `dart test`
+The `html:<path>` plugin (§8.2) uses the upstream Dart formatter. Plugin tests cover escaping and asset embedding,
+and the end-to-end tests check that the reports written through `dart test`
 (from code and from `cucumber.yaml`) embed every message. Automatic report merging (§8.4) is implemented:
 `mergeReportParts` (unit tests cover de-duplication, timestamps, success, ID remapping and `workerId`, and every CCK
 sample merged with itself still answers `cucumber_query`'s queries consistently), report parts with the merge lock
@@ -1282,7 +1268,7 @@ Publishing order, dependencies first:
 |---|---|---|---|---|
 | 0 | `cucumber_messages`, `cucumber_gherkin`, `cucumber_expressions` | none | On pub.dev (publisher `cucumber.io`) | n/a |
 | 1 | `cucumber_core` | none (dev: `cucumber_compatibility_kit`) | Ready to publish from this repository | not set |
-| 2 | `cucumber_ci_environment`, `cucumber_query`, `cucumber_html_formatter` | none | Dry run passes. To be published upstream by the Cucumber organisation (ADR-0005, M10), not from here | `none` |
+| 2 | `cucumber_ci_environment`, `cucumber_query` | none | Dry run passes. To be published upstream by the Cucumber organisation (ADR-0005, M10), not from here | `none` |
 | 2 | `cucumber_compatibility_kit` | none | As above. Only ever a dev dependency, so it does not block step 3 | `none` |
 | 3 | `cucumber` | `cucumber_core`, `cucumber_ci_environment`, `cucumber_html_formatter`, `cucumber_query` | Blocked until all four are on pub.dev | `none` |
 | 4 | `cucumber_flutter` | `cucumber` (and its four) | Blocked until `cucumber` is on pub.dev. It depends on `cucumber` by path, which pub.dev rejects, so its dependency becomes `cucumber: ^0.0.1` when it is published | `none` |
@@ -1290,17 +1276,17 @@ Publishing order, dependencies first:
 - **CI.** The `publish-dry-run` job runs `dart pub publish --dry-run` for steps 1 and 2, and warnings fail it.
   `cucumber` and `cucumber_flutter` are left out because their real blockers are their dependencies, which a dry
   run cannot check (and `cucumber_flutter`'s path dependency makes its dry run fail).
-- **Until step 3.** Users depend on `cucumber` from Git, overriding its four workspace dependencies with Git
+- **Until step 3.** Users depend on `cucumber` from Git, overriding its three workspace dependencies with Git
   dependencies as well (`packages/cucumber/README.md`).
 - **Contents.** Each archive has the README, CHANGELOG, LICENSE, `example/`, `lib/`, `bin/`, `test/` and `tool/`
   (and `cucumber`'s `benchmark/`, which a test imports).
   `.pubignore` leaves out `build/`, the synced upstream test data (`testdata/` of `cucumber_ci_environment` and
   `cucumber_query`, and `test/tag_expressions/testdata/` of `cucumber_core`) and the `fixtures/` of `cucumber` and
-  `cucumber_flutter`, which are workspace packages. The archives are 11–85 KB. `cucumber_html_formatter` is 293 KB, because its payload,
-  `lib/src/assets.g.dart`, is 924 KB uncompressed. `repository` points at each package's directory.
+  `cucumber_flutter`, which are workspace packages. `cucumber` includes the report assets in `assets/html_formatter/`.
+  `repository` points at each package's directory.
 - **Can wait (not blocking).**
   - The tests that read the left-out data or the fixtures do not run from an archive.
-  - `dart pub get` in an extracted `cucumber_core`, `cucumber_html_formatter` or `cucumber` fails until
+  - `dart pub get` in an extracted `cucumber_core` or `cucumber` fails until
     `cucumber_compatibility_kit` is published, because of the dev dependency. Their tests only run in this
     repository.
   - The examples of `cucumber` and `cucumber_flutter` keep `resolution: workspace`; their READMEs say to remove it
