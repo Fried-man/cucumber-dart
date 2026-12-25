@@ -1,6 +1,6 @@
 # ADR-0007: Private interim tag-expression evaluator
 
-- **Status:** Accepted
+- **Status:** Superseded by the pinned Dart package from [cucumber/tag-expressions PR #337](https://github.com/cucumber/tag-expressions/pull/337)
 - **Date:** 2026-10-06
 - **Design:** §4.2, §5.10, §9
 

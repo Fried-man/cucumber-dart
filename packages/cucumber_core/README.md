@@ -60,8 +60,8 @@ the snippet for an undefined step.
 The engine passes 47 of the 49 [Cucumber Compatibility Kit][cck] samples. `markdown` is skipped because
 `cucumber_gherkin` has no Markdown support, and `test-run-exception` because it depends on a switch of the
 reference implementation. The [compatibility report][compatibility] lists every sample, its result and the
-reasons for the skips. The private tag-expression evaluator passes the shared
-[cucumber/tag-expressions][tag-expressions] test data.
+reasons for the skips. Scenario filtering and tagged hooks use the Dart package from
+[cucumber/tag-expressions PR #337][tag-expressions], pinned to a Git commit.
 
 See the [design](https://github.com/Fried-man/cucumber-dart/blob/main/docs/design.md) for the execution semantics,
 the messages and the mapping to hosts. The [guide][guide] is for the people who write features and glue: its
@@ -73,7 +73,7 @@ glue loading, `SuitePlan` creation and `SerialHost` runs on a large suite.
 [messages]: https://github.com/cucumber/messages
 [cck]: https://github.com/cucumber/compatibility-kit
 [compatibility]: https://github.com/Fried-man/cucumber-dart/blob/main/docs/compatibility.md
-[tag-expressions]: https://github.com/cucumber/tag-expressions
+[tag-expressions]: https://github.com/cucumber/tag-expressions/pull/337
 [guide]: https://github.com/Fried-man/cucumber-dart/blob/main/docs/guide/README.md
 [writing-glue]: https://github.com/Fried-man/cucumber-dart/blob/main/docs/guide/writing-glue.md
 [performance]: https://github.com/Fried-man/cucumber-dart/blob/main/docs/performance.md

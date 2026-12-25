@@ -1,8 +1,8 @@
 import 'package:cucumber_messages/cucumber_messages.dart' as messages;
+import 'package:cucumber_tag_expressions/cucumber_tag_expressions.dart';
 
 import '../expressions/parameter_types.dart';
 import '../expressions/step_expression.dart';
-import '../tag_expressions/tag_expression.dart';
 import 'glue.dart';
 
 /// Where the World and the multiline arguments go in a step body.

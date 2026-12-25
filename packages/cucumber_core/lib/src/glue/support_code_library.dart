@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:cucumber_expressions/cucumber_expressions.dart' as ce;
 import 'package:cucumber_messages/cucumber_messages.dart' as messages;
+import 'package:cucumber_tag_expressions/cucumber_tag_expressions.dart'
+    as tag_expressions;
 
 import '../data/table_converter.dart';
 import '../exceptions.dart';
@@ -9,7 +11,6 @@ import '../expressions/parameter_types.dart';
 import '../expressions/step_expression.dart';
 import '../expressions/tree_regexp.dart';
 import '../runtime/ids.dart';
-import '../tag_expressions/tag_expression.dart';
 import '../world/scenario.dart';
 import '../world/world.dart';
 import 'definitions.dart';
@@ -442,12 +443,12 @@ final class _Loader<W extends Object> {
   // -------------------------------------------------------------------------
 
   HookDefinition? _loadHook(HookGlue value, int index) {
-    TagExpression? tagExpression;
+    tag_expressions.TagExpression? tagExpression;
     final tags = value.tags;
     if (tags != null) {
       try {
-        tagExpression = TagExpression.parse(tags);
-      } on TagExpressionException catch (e) {
+        tagExpression = tag_expressions.parse(tags);
+      } on FormatException catch (e) {
         _error(value, e.message);
         return null;
       }

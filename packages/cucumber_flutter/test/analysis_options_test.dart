@@ -3,12 +3,13 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
-/// [path] without comments, blank lines and the `exclude` of this package.
+/// [path] without comments, blank lines and package-specific exclusions.
 List<String> rules(String path) => [
   for (final line in File(path).readAsLinesSync())
     if (line.trim().isNotEmpty &&
         !line.trimLeft().startsWith('#') &&
         line.trim() != 'exclude:' &&
+        line.trim() != '- build/**' &&
         !line.contains('packages/cucumber_flutter/'))
       line,
 ];

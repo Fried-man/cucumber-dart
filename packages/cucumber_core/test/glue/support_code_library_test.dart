@@ -260,6 +260,13 @@ void main() {
       expect(library.afterAllHooks.map((h) => h.glue.name), ['z2', 'z1']);
     });
 
+    test('report a trailing escape in a tag expression', () {
+      expect(
+        () => load([Before(() {}, tags: r'@a\')]),
+        throwsGlueError(contains('Illegal escape')),
+      );
+    });
+
     test('evaluate tag expressions', () {
       final hook = load([
         Before(() {}, tags: '@a and not @b'),

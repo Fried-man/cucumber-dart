@@ -6,9 +6,8 @@ description: >-
 version: 0.0.1
 repository: https://github.com/Fried-man/cucumber-dart/tree/main/packages/cucumber_core
 issue_tracker: https://github.com/Fried-man/cucumber-dart/issues
-# Publishable: every dependency is on pub.dev. The dev dependency on the
-# unpublished cucumber_compatibility_kit only affects running this package's
-# own tests outside the workspace (docs/design.md §14.1).
+# Not publishable until cucumber_tag_expressions is on pub.dev (docs/design.md §14.1).
+publish_to: none
 topics: [cucumber, bdd, gherkin, testing]
 
 environment:
@@ -20,6 +19,11 @@ dependencies:
   cucumber_expressions: ^20.1.0
   cucumber_gherkin: ^43.1.2
   cucumber_messages: ^35.0.0
+  cucumber_tag_expressions:
+    git:
+      url: https://github.com/cucumber/tag-expressions.git
+      ref: e2eaf99c0fbad9e6d96f06ef6209c19bb3734120
+      path: dart
   meta: ^1.15.0
   stack_trace: ^1.12.0
 

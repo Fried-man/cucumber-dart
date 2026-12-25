@@ -283,10 +283,16 @@ Future<BenchmarkResult> runBenchmark(
   var envelopes = <messages.Envelope>[];
   var ndjsonBytes = 0;
   await phase(
-    timePhase('SerialHost run', repeat, plan, (SuitePlan plan) async {
-      final result = await const SerialHost().run(plan);
-      if (!result.success) throw StateError('The benchmark suite failed.');
-    }, note: 'assemble and run every test case, no plugins'),
+    timePhase(
+      'SerialHost run',
+      repeat,
+      plan,
+      (SuitePlan plan) async {
+        final result = await const SerialHost().run(plan);
+        if (!result.success) throw StateError('The benchmark suite failed.');
+      },
+      note: 'assemble and run every test case, no plugins',
+    ),
   );
   await phase(
     timePhase(
@@ -319,11 +325,17 @@ Future<BenchmarkResult> runBenchmark(
     for (final envelope in envelopes) messages.envelopeToJsonString(envelope),
   ];
   await phase(
-    timePhase('parse NDJSON', repeat, () {}, (_) {
-      for (final (index, line) in ndjson.indexed) {
-        messages.parseEnvelopeJson(line, lineNumber: index + 1);
-      }
-    }, note: 'read a report part back (as the automatic merge does)'),
+    timePhase(
+      'parse NDJSON',
+      repeat,
+      () {},
+      (_) {
+        for (final (index, line) in ndjson.indexed) {
+          messages.parseEnvelopeJson(line, lineNumber: index + 1);
+        }
+      },
+      note: 'read a report part back (as the automatic merge does)',
+    ),
   );
   await phase(
     timePhase(

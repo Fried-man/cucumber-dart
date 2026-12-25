@@ -111,7 +111,8 @@ cucumber-dart/
 ```
 cucumber ─────► cucumber_core ─────► cucumber_gherkin (pub.dev)
    │                 │          └──► cucumber_messages (pub.dev)
-   │                 └─────────────► cucumber_expressions (pub.dev, ADR-0020)
+   │                 ├─────────────► cucumber_expressions (pub.dev, ADR-0020)
+   │                 └─────────────► cucumber_tag_expressions (pinned upstream Git dependency)
    ├──► test (package:test)
    ├──► cucumber_ci_environment, cucumber_query (workspace)
    └──► cucumber_html_formatter (pinned upstream Git dependency)
@@ -172,7 +173,7 @@ Everything up to step 6 runs synchronously inside `main()`:
 |---|---|---|
 | `SupportCodeLibrary` (glue loader) | Validate glue values; compile expressions; parameter, data-table and doc-string type registries; ordered hook lists; IDs; emit `parameterType`, `stepDefinition`, `hook` and `undefinedParameterType` | cucumber-js `SupportCodeLibraryBuilder`, cucumber-jvm `CachingGlue` |
 | `SourceLoader` | Parse with injectable IDs; emit `source`, `gherkinDocument`, `pickle` and `parseError` | `@cucumber/gherkin-streams` |
-| `PickleFilter`, `PickleOrder` | Tag expressions (interim evaluator, ADR-0007), names, lines; `defined`, `reverse`, `random[:seed]` | js `pickle_filter`, `order_pickles` |
+| `PickleFilter`, `PickleOrder` | Tag expressions, names, lines; `defined`, `reverse`, `random[:seed]` | js `pickle_filter`, `order_pickles` |
 | `TestCaseAssembler` | Turn a pickle into a `TestCase` message: hook steps, step matches, `stepMatchArgumentsLists` | js `assemble_test_cases` |
 | `TestCaseRunner` | Attempts, World lifecycle, status rules, step-hook folding, retry, suggestions | js `test_case_runner` |
 | `UserCodeRunner` | Invoke user functions in guarded zones: parameter mapping, async, timeouts, uncaught-error capture | js `user_code_runner` |
@@ -1021,9 +1022,13 @@ The following are planned after v1:
 
 ## 9. Ported shared libraries (ADR-0005)
 
+Scenario filters and tagged hooks use `cucumber_tag_expressions` from
+[cucumber/tag-expressions PR #337](https://github.com/cucumber/tag-expressions/pull/337).
+The upstream package runs the parser conformance suite. `cucumber_core` tests scenario selection, hook
+matching and error reporting.
+
 | Package | Upstream | v1? | Shared test data used for conformance |
 |---|---|---|---|
-| interim tag expressions (private, in `cucumber_core`) | cucumber/tag-expressions | yes | `parsing.yml`, `evaluations.yml`, `errors.yml` |
 | `cucumber_compatibility_kit` | cucumber/compatibility-kit | yes | npm `@cucumber/compatibility-kit` 31.0.0 |
 | `cucumber_ci_environment` | cucumber/ci-environment | yes | `testdata/src/*.txt(.json)` and `CiEnvironments.json`, v15.0.0 |
 | `cucumber_query` | cucumber/query | yes (summary, merge) | `testdata/src/*.results.json` and `*.naming-strategy.*.txt`, v16.1.1 API, test data from `main` @ `08bf6f0` (CCK 31) |
@@ -1176,7 +1181,7 @@ workaround lives in `cucumber_core`, not in a fork.
 | Milestone | Scope | Exit criteria |
 |---|---|---|
 | **M0 Scaffold** | Workspace, package skeletons, hosted `cucumber_expressions` dependency, CCK sample sync tool, `.gitattributes`, lints, CI | `dart analyze` clean; samples synced and drift-checked |
-| **M1 Foundations** | Expressions gaps (§11), upstream or in `cucumber_core`; interim tag expressions; ID generators; glue value types with source references; arity and type checking | Unit tests; tag-expression conformance suite green |
+| **M1 Foundations** | Expressions gaps (§11), upstream or in `cucumber_core`; tag expressions; ID generators; glue value types with source references; arity and type checking | Unit tests for filters, hooks and glue validation |
 | **M2 Engine** | `SupportCodeLibrary`, source loading, filtering, ordering, assembly, `TestCaseRunner` (§5), messages (§7), snippets, World, Scenario, attachments, basic tables and doc strings; `SerialHost`; CCK harness | ≥ 40 CCK samples passing through `SerialHost` |
 | **M3 `dart test` host** | `cucumber()`, `CucumberOptions`, `CucumberSuite`, discovery, `path:line`, configuration (YAML profiles + env), test tree, names, locations, tag mapping, outcome mapping, NDJSON plugin | End-to-end example project; CCK subset green through `dart test` |
 | **M4 Typed tables** | `DataTableType` and `DocStringType` registries, conversions, `diff` | Ported cucumber-jvm `datatable` behaviour tests |
@@ -1188,7 +1193,7 @@ workaround lives in `cucumber_core`, not in a fork.
 | **M10 Upstreaming** | Remaining expressions PRs (§11); tag-expressions, ci-environment, query, html-formatter and compatibility-kit Dart ports; JUnit and pretty formatters; Dart support in the Cucumber language server; listing on cucumber.io | Published under `cucumber.io`; this repository switched to the hosted packages |
 
 **Status (2026-10-29):** M1, M2 and M4 are implemented in `cucumber_core`. 47 of 49 CCK samples pass through
-`SerialHost` (`packages/cucumber_core/test/compatibility/`), and the tag-expression conformance suite is green. M3
+`SerialHost` (`packages/cucumber_core/test/compatibility/`). M3
 is implemented in `package:cucumber` (entrypoint, configuration, discovery, `package:test` mapping, NDJSON plugin).
 Its end-to-end tests run `dart test` on `packages/cucumber/fixtures/e2e` and on the example project, and the same 47 CCK
 samples pass through the real host (`fixtures/cck`). M5 (reports) is complete: `cucumber_ci_environment` (sets `meta.ci` in the `dart test` host) and
@@ -1209,10 +1214,8 @@ automatic merge, and merging them with a copy as a second shard). Old parts are 
 (§8.4): unit tests cover the policy (the current run, runs in progress, stale runs) and the end-to-end tests check
 that `dart test` prunes a stale run and keeps a recent one. M6 (v1 hardening) has started with publish readiness
 (§14.1). Every package has a README, a CHANGELOG, an example (run by a test, except for the compatibility kit's
-listing and `cucumber`'s example project, which the end-to-end tests run) and a `.pubignore`. `dart pub publish
---dry-run` passes without warnings for all six packages, and the `publish-dry-run` CI job runs it for the five that
-no unpublished dependency blocks. `cucumber_core` no longer has `publish_to: none` and can be published; `cucumber`
-waits for its workspace dependencies. API docs are done: every public library has a library doc comment with an
+listing and `cucumber`'s example project, which the end-to-end tests run) and a `.pubignore`. The `publish-dry-run`
+CI job checks the packages listed in §14.1. API docs are done: every public library has a library doc comment with an
 example, and `package:cucumber/cucumber.dart` introduces the whole API it re-exports from `cucumber_core`. The
 `api-docs` CI job runs `dart doc --validate-links` for each package and fails on any warning. It also requires the
 library doc comments, because dartdoc no longer reports missing ones. The CI matrix was already in place: the minimum
@@ -1267,22 +1270,21 @@ Publishing order, dependencies first:
 | Step | Package | Unpublished dependencies | Status | `publish_to` |
 |---|---|---|---|---|
 | 0 | `cucumber_messages`, `cucumber_gherkin`, `cucumber_expressions` | none | On pub.dev (publisher `cucumber.io`) | n/a |
-| 1 | `cucumber_core` | none (dev: `cucumber_compatibility_kit`) | Ready to publish from this repository | not set |
+| 1 | `cucumber_core` | `cucumber_tag_expressions` (dev: `cucumber_compatibility_kit`) | Blocked until `cucumber_tag_expressions` is on pub.dev | `none` |
 | 2 | `cucumber_ci_environment`, `cucumber_query` | none | Dry run passes. To be published upstream by the Cucumber organisation (ADR-0005, M10), not from here | `none` |
 | 2 | `cucumber_compatibility_kit` | none | As above. Only ever a dev dependency, so it does not block step 3 | `none` |
 | 3 | `cucumber` | `cucumber_core`, `cucumber_ci_environment`, `cucumber_html_formatter`, `cucumber_query` | Blocked until all four are on pub.dev | `none` |
 | 4 | `cucumber_flutter` | `cucumber` (and its four) | Blocked until `cucumber` is on pub.dev. It depends on `cucumber` by path, which pub.dev rejects, so its dependency becomes `cucumber: ^0.0.1` when it is published | `none` |
 
-- **CI.** The `publish-dry-run` job runs `dart pub publish --dry-run` for steps 1 and 2, and warnings fail it.
-  `cucumber` and `cucumber_flutter` are left out because their real blockers are their dependencies, which a dry
-  run cannot check (and `cucumber_flutter`'s path dependency makes its dry run fail).
+- **CI.** The `publish-dry-run` job runs `dart pub publish --dry-run` for step 2, and warnings fail it.
+  `cucumber_core` and `cucumber` have Git dependencies; `cucumber_flutter` has a path dependency.
 - **Until step 3.** Users depend on `cucumber` from Git, overriding its three workspace dependencies with Git
   dependencies as well (`packages/cucumber/README.md`).
 - **Contents.** Each archive has the README, CHANGELOG, LICENSE, `example/`, `lib/`, `bin/`, `test/` and `tool/`
   (and `cucumber`'s `benchmark/`, which a test imports).
   `.pubignore` leaves out `build/`, the synced upstream test data (`testdata/` of `cucumber_ci_environment` and
-  `cucumber_query`, and `test/tag_expressions/testdata/` of `cucumber_core`) and the `fixtures/` of `cucumber` and
-  `cucumber_flutter`, which are workspace packages. `cucumber` includes the report assets in `assets/html_formatter/`.
+  `cucumber_query`) and the `fixtures/` of `cucumber` and `cucumber_flutter`, which are workspace packages.
+  `cucumber` includes the report assets in `assets/html_formatter/`.
   `repository` points at each package's directory.
 - **Can wait (not blocking).**
   - The tests that read the left-out data or the fixtures do not run from an archive.
@@ -1308,7 +1310,7 @@ Publishing order, dependencies first:
 | Flutter test locations | `flutter_test`'s wrappers take no `location`, so IDEs link scenarios under `cucumberWidgets` to the entry file (§6). Needs an upstream change (§12). |
 | Deterministic static IDs | An unusual choice (ADR-0018). It needs validation against the CCK and the HTML formatter. |
 | World type name in snippets | `Type.toString()` can be minified on web and AOT. Snippets are produced in JIT test runs, so this is acceptable. |
-| Publishing | `cucumber` cannot be published to pub.dev until `cucumber_core` and the ported packages it depends on are published (ADR-0005, §14.1). `cucumber_core` is ready; the ports wait for upstream (M10). `cucumber_expressions` is already on pub.dev (ADR-0020). If upstreaming the ports stalls, v1 needs another route, for example inlining them in `cucumber` (an alternative ADR-0005 rejected for now). |
+| Publishing | `cucumber` cannot be published to pub.dev until `cucumber_core` and the ported packages it depends on are published (ADR-0005, §14.1). `cucumber_core` waits for `cucumber_tag_expressions`. `cucumber_expressions` is already on pub.dev (ADR-0020). If upstreaming the ports stalls, v1 needs another route, for example inlining them in `cucumber` (an alternative ADR-0005 rejected for now). |
 | Official adoption | Talk to the Cucumber maintainers early (Discord `#committers`). The org's contribution policy requires disclosing any AI assistance. |
 
 [cucumber-js]: https://github.com/cucumber/cucumber-js

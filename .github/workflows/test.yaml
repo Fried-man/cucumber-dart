@@ -171,11 +171,9 @@ jobs:
 
   # `dart pub publish --dry-run` for every package that no unpublished
   # dependency blocks (docs/design.md §14.1); warnings fail the job.
-  # cucumber_core can be published from this repository. The ports keep
-  # `publish_to: none` (ADR-0005) and are checked so that they stay ready to be
-  # published upstream. `cucumber` is left out: in the workspace its dry run
-  # resolves its unpublished dependencies, but pub.dev rejects uploads whose
-  # dependencies do not exist.
+  # The ports keep `publish_to: none` (ADR-0005) and are checked so that they
+  # stay ready to be published upstream. `cucumber_core` and `cucumber` have
+  # Git dependencies, which pub.dev does not accept.
   publish-dry-run:
     runs-on: ubuntu-latest
     permissions:
@@ -184,7 +182,6 @@ jobs:
       fail-fast: false
       matrix:
         package:
-          - cucumber_core
           - cucumber_ci_environment
           - cucumber_compatibility_kit
           - cucumber_query

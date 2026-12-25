@@ -1,7 +1,8 @@
 import 'package:cucumber_messages/cucumber_messages.dart' as messages;
+import 'package:cucumber_tag_expressions/cucumber_tag_expressions.dart'
+    as tag_expressions;
 
 import '../gherkin/gherkin_index.dart';
-import '../tag_expressions/tag_expression.dart';
 
 /// Selects pickles by tag expression, name and line (design §5.10).
 ///
@@ -24,11 +25,11 @@ final class PickleFilter {
     List<String> names = const [],
     Map<String, Set<int>> lines = const {},
   }) {
-    TagExpression? tagExpression;
+    tag_expressions.TagExpression? tagExpression;
     if (tags != null) {
       try {
-        tagExpression = TagExpression.parse(tags);
-      } on TagExpressionException catch (e) {
+        tagExpression = tag_expressions.parse(tags);
+      } on FormatException catch (e) {
         throw ArgumentError.value(tags, 'tags', e.message);
       }
     }
@@ -47,7 +48,7 @@ final class PickleFilter {
 
   PickleFilter._(this._tags, this._names, this._lines);
 
-  final TagExpression? _tags;
+  final tag_expressions.TagExpression? _tags;
   final List<RegExp> _names;
   final Map<String, Set<int>> _lines;
 

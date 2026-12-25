@@ -136,6 +136,17 @@ Feature: f
       );
     });
 
+    test('reports a trailing escape as an invalid tags option', () {
+      expect(
+        () => _plan(options: const RunOptions(tags: r'@card\')),
+        throwsA(
+          isA<ArgumentError>()
+              .having((e) => e.name, 'name', 'tags')
+              .having((e) => e.message, 'message', contains('Illegal escape')),
+        ),
+      );
+    });
+
     test('reject invalid options', () {
       expect(
         () => _plan(options: const RunOptions(tags: 'a and')),
