@@ -86,8 +86,7 @@ which the suite's `tearDownAll` then waited for. They now write through a `Buffe
 ([`lib/src/buffered_sink.dart`](../packages/cucumber/lib/src/buffered_sink.dart)), which passes the text on every 64 Ki
 characters. NDJSON outputs (the part and `NdjsonPlugin`) also flush after `testRunStarted`, each `testCaseFinished`
 and `testRunHookFinished`, and `testRunFinished`. So a part that another suite merges while it is still being written
-still ends with whole test cases, and a run in progress keeps changing on disk as its scenarios finish, which pruning
-relies on (design §8.4).
+includes finished scenarios promptly. The live reader ignores a partial final line (design §8.4).
 
 Result: the reports add about 1.4 s instead of 9.3 s. Writing one 49,115-message output went from about 1 s to
 0.2 s.

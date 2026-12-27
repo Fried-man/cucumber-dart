@@ -33,7 +33,7 @@ too.
      `success` is true only if every part finished and succeeded.
    - `testRunStartedId` references are remapped.
    - `workerId` is set to the suite id, mirroring cucumber-js's parallel workers.
-5. **Cleanup.** Parts from older runs are pruned.
+5. **Cleanup.** Keep other runs intact. Clean build artifacts after all writers have exited.
 
 ## Consequences
 

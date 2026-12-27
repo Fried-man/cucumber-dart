@@ -605,7 +605,8 @@ The rules below are applied in order, and the first one that matches decides the
 | Throws `SkippedException` | SKIPPED |
 | Throws anything else | FAILED |
 
-`After` hooks always execute, except in dry run.
+`After` hooks execute after ordinary scenario failures. Dry runs and revoked attempts (deadline or host interruption)
+do not start further user code. A deadline cannot cancel an arbitrary Dart future already in progress.
 
 ### 5.4 Hook semantics
 
@@ -1001,23 +1002,16 @@ The following are planned after v1:
    - **Outputs**: `-p`/`--plugin`, repeatable, with the plugin specifications of §8.1: `message:<path>` and
      `html:<path>` (relative to the current directory, written through a temporary file as in item 2) and `summary`
      (`formatSummary` of the merged stream, on stdout). Without `--plugin`, the summary is printed.
-   - Parts without any complete line are skipped with a warning, and an incomplete last line is left out (the part
-     then counts as unfinished, item 3).
+   - The CLI parses every line and rejects empty files, conflicting static identities, malformed tails and
+     completed runs with open executions. `--expected-parts N` checks the number of input files. Only live
+     merging may ignore an incomplete final line.
    - **Exit code**: 0 if the merged `testRunFinished` succeeded; 1 if it failed or no part finished (with a
      warning); 2 for a usage error (invalid arguments, a missing input, a file that is not an `.ndjson` part, a
      line that is not a Cucumber Messages envelope, or an output that cannot be written), printed on stderr as
      `Error: …` with a pointer to `--help`.
-7. **Cleanup.** After the automatic merge, still holding the lock, the suite deletes the part directories of other
-   runs below `build/.cucumber/parts/` that have not been modified for **an hour** (`pruneReportParts`).
-   - A run's last modification is the latest modification time of the entries of its directory (or of the
-     directory itself while it is empty, so a run that has just created it is kept). Suites write their parts as
-     they run, so a run in progress (in another `dart test` process) keeps changing and is never deleted; the
-     current run is never deleted at all.
-   - An hour keeps every run that may still be in progress (no message for an hour means no step started or
-     finished) while bounding the parts to roughly an hour of runs. Keeping the last N runs instead would not
-     protect a long run in progress from many short ones.
-   - Pruning never fails a suite: a run directory that cannot be inspected or deleted (on Windows, a file still
-     open) is left, possibly in part, for a later suite. Symbolic links are not followed.
+7. **Cleanup.** Clean `build/.cucumber/parts/` after the writers exit. A timestamp cannot establish whether
+   another process is still using a directory. The native host records its invocation in each manifest and
+   rejects reuse by a different invocation. Use a unique run ID for each CI attempt to guard against PID reuse.
 
 ---
 
@@ -1154,7 +1148,7 @@ workaround lives in `cucumber_core`, not in a fork.
   - After each step and hook body, the exception Flutter caught during it (`WidgetTester.takeException()`) is
     rethrown, so that step or hook fails. Otherwise the report would say PASSED while the binding fails the test.
   - Widget tests run on the host VM, so feature files load from disk and the environment is read as in pure Dart.
-  - Retries reuse the scenario's tester and widget tree, step timeouts count fake-async time, and `BeforeAll`/
+  - Retries reuse the tester, unmount the widget tree and require `resetForRetry`. Step timeouts count fake-async time, and `BeforeAll`/
     `AfterAll` run outside the widget tests. These are documented in the guide (`docs/guide/flutter.md`).
 - **`integration_test` on a device.**
   - A builder generates `features.g.dart` containing the feature sources, so declaration stays synchronous and needs
@@ -1211,9 +1205,8 @@ sample merged with itself still answers `cucumber_query`'s queries consistently)
 `dart run cucumber:merge` CLI (§8.4) is implemented: unit tests cover argument parsing and errors, finding parts
 (manifests, file names, globs), merging two shard directories with a repeated suite ID into NDJSON and HTML, the
 summary and the exit codes, and the end-to-end tests run it on the parts left by `fixtures/merge` (reproducing the
-automatic merge, and merging them with a copy as a second shard). Old parts are pruned after the automatic merge
-(§8.4): unit tests cover the policy (the current run, runs in progress, stale runs) and the end-to-end tests check
-that `dart test` prunes a stale run and keeps a recent one. M6 (v1 hardening) has started with publish readiness
+automatic merge, and merging them with a copy as a second shard). End-to-end tests verify that automatic merging
+preserves other runs regardless of age. M6 (v1 hardening) has started with publish readiness
 (§14.1). Every package has a README, a CHANGELOG, an example (run by a test, except for the compatibility kit's
 listing and `cucumber`'s example project, which the end-to-end tests run) and a `.pubignore`. The `publish-dry-run`
 CI job checks the packages listed in §14.1. API docs are done: every public library has a library doc comment with an

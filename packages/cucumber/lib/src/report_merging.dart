@@ -195,8 +195,7 @@ final class ReportOutput {
 /// - [close] closes the part, then takes the [MergeLock], and rewrites each
 ///   output from [mergeReportParts] of the parts of every suite of the run
 ///   that configures it. So the last suite to finish leaves the complete
-///   report. Still holding the lock, it then deletes the parts of earlier
-///   runs ([pruneReportParts]).
+///   report. Other runs may still be active, so their files are retained.
 final class MergedReportPlugin implements Plugin {
   /// Creates a plugin for the suite laid out by [merging], writing
   /// [outputs].
@@ -392,8 +391,8 @@ DateTime _lastModified(Directory directory) {
   return latest ?? directory.statSync().modified;
 }
 
-/// Reads the NDJSON report part at [path]. An incomplete last line (of a
-/// part that is still being written) is left out, as is a missing file.
+/// Reads the NDJSON report part at [path]. A missing file yields no messages.
+/// Only [live] reads leave out a line without a terminating newline.
 ///
 /// Throws a [FormatException] if a line is not a Cucumber Messages envelope.
 List<messages.Envelope> readReportPart(String path, {bool live = true}) {

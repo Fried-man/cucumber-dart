@@ -194,6 +194,8 @@ Then('the cart is:', (ShopWorld w, DataTable expected) {
 `diff` throws a `TableDiffException` that describes the differences when the tables differ. A `DataTable`
 also has `raw`, `cell`, `row`, `column`, `rows`, `columns` and `transpose`, and converts with `asList<T>()`,
 `asLists<T>()`, `asMaps<K, V>()`, `asMap<K, V>()` and `convert<T>()`. Without type arguments, these return strings.
+`asMaps` and entry transformers reject duplicate header keys after conversion or replacement. The error
+identifies both columns so that no cell value is silently overwritten.
 Converting an empty cell to a nullable type gives `null`, and `replaceWithEmptyString: '[blank]'` on a
 `DataTableType` turns the cells `[blank]` into empty strings. A conversion that fails throws a
 `ConversionException`, which fails the step.
