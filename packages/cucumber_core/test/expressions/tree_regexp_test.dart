@@ -45,6 +45,8 @@ void main() {
   test('scoped modifiers preserve nested captures where supported', () {
     final RegExp pattern;
     try {
+      // Older SDK analyzers reject this syntax even inside the feature probe.
+      // ignore: valid_regexps
       pattern = RegExp(r'^(?i:a)(?i:(b))+$');
     } on FormatException {
       return; // Older Dart VMs do not support scoped modifiers.
