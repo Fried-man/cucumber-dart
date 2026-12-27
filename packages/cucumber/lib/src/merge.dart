@@ -51,7 +51,8 @@ final class ReportPart {
 /// did not finish come last), and `testRunFinished`.
 ///
 /// This is a pure function: it reads no files and keeps no state. Throws an
-/// [ArgumentError] if two parts have the same suite ID.
+/// [ArgumentError] if two parts have the same suite ID or a [FormatException]
+/// when two static messages sharing an identity disagree.
 List<messages.Envelope> mergeReportParts(Iterable<ReportPart> parts) {
   final list = parts.toList();
   final suiteIds = <String>{};
@@ -160,21 +161,29 @@ final class _Merger {
       }
     }
 
-    final seen = <String>{};
-    void addStatic(Iterable<messages.Envelope> envelopes) {
+    final seen = <String, (String, messages.Envelope)>{};
+    void addStatic(String suite, Iterable<messages.Envelope> envelopes) {
       for (final envelope in envelopes) {
-        if (seen.add(_staticKey(envelope))) {
+        final key = _staticKey(envelope);
+        final previous = seen[key];
+        if (previous == null) {
+          seen[key] = (suite, envelope);
           output.add(envelope);
           _visitIds(envelope.toJson(), _used.add);
+        } else if (messages.envelopeToJsonString(previous.$2) !=
+            messages.envelopeToJsonString(envelope)) {
+          throw FormatException(
+            'Conflicting $key in "${previous.$1}" and "$suite".',
+          );
         }
       }
     }
 
     for (final part in _parts) {
-      addStatic(part.gherkin);
+      addStatic(part.suiteId, part.gherkin);
     }
     for (final part in _parts) {
-      addStatic(part.glue);
+      addStatic(part.suiteId, part.glue);
     }
 
     // Rename the dynamic IDs that clash with earlier ones.

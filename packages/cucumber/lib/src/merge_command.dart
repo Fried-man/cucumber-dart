@@ -463,7 +463,12 @@ Future<int> runMergeCommand(
     if (parts.isEmpty) {
       throw const MergeUsageException('No messages in the report parts.');
     }
-    final merged = mergeReportParts(parts);
+    final List<messages.Envelope> merged;
+    try {
+      merged = mergeReportParts(parts);
+    } on FormatException catch (error) {
+      throw MergeUsageException(error.message);
+    }
     for (final report in parsed.outputs) {
       try {
         await writeReport(report, merged);

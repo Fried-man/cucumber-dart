@@ -125,6 +125,21 @@ Query _query(List<messages.Envelope> envelopes) {
 }
 
 void main() {
+  test('conflicting static inputs identify both suites', () async {
+    final a = await _run({'a.feature': _cart}, start: DateTime.utc(2026));
+    final b = await _run({'a.feature': _search}, start: DateTime.utc(2026));
+    expect(
+      () => mergeReportParts([ReportPart('left', a), ReportPart('right', b)]),
+      throwsA(
+        isA<FormatException>().having(
+          (e) => e.message,
+          'message',
+          contains('source a.feature in "left" and "right"'),
+        ),
+      ),
+    );
+  });
+
   group('mergeReportParts', () {
     test('keeps one meta and de-duplicates static messages', () async {
       final cart = await _cartPart();
