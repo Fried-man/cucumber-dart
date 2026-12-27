@@ -1,6 +1,7 @@
 import 'package:cucumber/cucumber.dart';
 import 'package:cucumber/hosting.dart';
 import 'package:flutter/foundation.dart' show FlutterError;
+import 'package:flutter/widgets.dart' show SizedBox;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'flutter_world.dart';
@@ -30,6 +31,7 @@ void cucumberWidgets<W extends Object>({
   String? tags,
   List<String>? names,
   int? retry,
+  Future<void> Function(WidgetTester)? resetForRetry,
   String? order,
   bool? dryRun,
   Map<String, Object?>? worldParameters,
@@ -55,6 +57,7 @@ void cucumberWidgets<W extends Object>({
     mapTags: mapTags,
     scenarioTimeout: scenarioTimeout,
   ),
+  resetForRetry: resetForRetry,
 ).declare();
 
 /// A Cucumber suite of widget tests whose World type is [W].
@@ -65,7 +68,11 @@ void cucumberWidgets<W extends Object>({
 /// [FlutterWorld].
 final class CucumberWidgetSuite<W extends Object> {
   /// Creates a suite with [options].
-  CucumberWidgetSuite(this.options);
+  CucumberWidgetSuite(this.options, {this.resetForRetry});
+
+  /// Required for retries, including retries enabled by a shared profile.
+  /// Runs after the old widget tree is unmounted, before application hooks.
+  final Future<void> Function(WidgetTester)? resetForRetry;
 
   /// The options given in code.
   final CucumberOptions options;
@@ -99,6 +106,26 @@ final class CucumberWidgetSuite<W extends Object> {
     declareCucumberSuite<V>(
       options,
       defaultWorld: defaultWorld,
+      retryGuard: () {
+        final reset = resetForRetry;
+        if (reset == null) {
+          throw ArgumentError(
+            'Widget retries require resetForRetry. '
+            'Disable retry or explicitly reset shared application state.',
+          );
+        }
+        return Before(
+          (Scenario scenario) async {
+            if (scenario.attempt == 0) return;
+            final tester = currentTester!;
+            await tester.pumpWidget(const SizedBox.shrink());
+            throwTakenException();
+            await reset(tester);
+          },
+          name: 'Reset widget state before retry',
+          order: -0x8000000000000000,
+        );
+      },
       registerHostFailures: (report) {
         // Install before the binding snapshots its invariants and restore
         // after it reports pending timers and other post-body exceptions.

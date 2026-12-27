@@ -120,6 +120,7 @@ void declareCucumberSuite<W extends Object>(
   CucumberOptions options, {
   W Function()? defaultWorld,
   ScenarioTestDeclarer declareScenario = declarePackageTest,
+  Before Function()? retryGuard,
   void Function(void Function(Object, StackTrace) report)? registerHostFailures,
   FutureOr<void> Function()? afterUserCode,
 }) {
@@ -156,7 +157,7 @@ void declareCucumberSuite<W extends Object>(
   );
   final plan = SuitePlan.create<W>(
     features: features.sources,
-    glue: glue,
+    glue: [if (config.retry > 0 && retryGuard != null) retryGuard(), ...glue],
     world: world as W Function()?,
     options: config.toRunOptions(lines: features.lines),
     plugins: createPlugins(

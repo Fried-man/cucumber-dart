@@ -200,13 +200,17 @@ flutter test --plain-name "Adding an item"
   members of `World`: `parameters`, `scenario`, `attach`, `log` and `link`.
 - **One tester per scenario.** Each scenario is one widget test, so its steps and its `Before`, `After`,
   `BeforeStep` and `AfterStep` hooks share one tester and one widget tree. The next scenario starts with an empty
-  tree. With `retry`, every attempt gets a new World, but the same tester and the widget tree that the failed attempt
-  left, so start each scenario with `pumpWidget`, as the `Background` above does.
+  tree. Enabling `retry` in code, YAML or the environment requires an explicit
+  `resetForRetry: (tester) async { ... }` callback. The runner unmounts the old tree and calls it before
+  application hooks on each retry. Reset shared services there and cancel timers during cleanup. The binding,
+  tester and fake clock are shared. Leave retries disabled when you need a fresh binding.
 - **Test-run hooks.** `BeforeAll` and `AfterAll` run outside the widget tests (in `setUpAll` and `tearDownAll`), so
   they have no tester: `tester` throws a `StateError` there.
 - **Flutter errors fail the step.** Flutter catches the exceptions thrown while building, laying out or painting
   widgets, and reports them to the test. An exception reported during a step or hook fails that step or hook, with
   that exception, and the scenario's remaining steps are skipped.
+- **Binding checks.** If Flutter reports a pending timer or another exception after a successful body,
+  the run fails. Already emitted step results remain unchanged. Always check the native exit status too.
 
 ## Fake time and real asynchronous work
 

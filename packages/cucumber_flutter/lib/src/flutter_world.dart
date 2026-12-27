@@ -46,7 +46,7 @@ abstract mixin class FlutterWorld implements World {
   static final World _world = DefaultWorld();
 
   /// The [WidgetTester] of the running scenario. Every attempt of a scenario
-  /// (with `retry`) uses the same tester, and so the same widget tree.
+  /// uses the same tester. Retries unmount the previous tree before reset.
   ///
   /// Throws a [StateError] outside the scenarios of a `cucumberWidgets`
   /// suite, for example in `BeforeAll` and `AfterAll` hooks.
