@@ -498,9 +498,10 @@ void main() {
     });
 
     /// The directory of this run's parts.
-    String runParts() => Directory(
-      build('.cucumber/parts'),
-    ).listSync().singleWhere((e) => p.basename(e.path) != 'recent').path;
+    String runParts() => Directory(build('.cucumber/parts'))
+        .listSync()
+        .singleWhere((e) => !{'recent', 'stale'}.contains(p.basename(e.path)))
+        .path;
 
     /// Runs `dart run cucumber:merge [arguments]` in the fixture.
     Future<ProcessResult> merge(List<String> arguments) => Process.run(
@@ -626,11 +627,11 @@ void main() {
       expect(readHtmlReport(build('cucumber/report.html')), envelopes);
     });
 
-    test('prunes the parts of earlier runs unchanged for an hour', () {
+    test('leaves other runs alone regardless of age', () {
       expect([
         for (final run in Directory(build('.cucumber/parts')).listSync())
           p.basename(run.path),
-      ], unorderedEquals([p.basename(runParts()), 'recent']));
+      ], unorderedEquals([p.basename(runParts()), 'recent', 'stale']));
     });
 
     test('dart run cucumber:merge merges the parts as the automatic merge '

@@ -370,10 +370,7 @@ void main() {
 
     test('exits with 1 when no part finished', () async {
       final unfinished = cart.where((e) => e.testRunFinished == null);
-      // Cut in the middle of the last line, as a part still being written.
-      File(path('run/cart_test.ndjson'))
-        ..parent.createSync()
-        ..writeAsStringSync('${_ndjson(unfinished)}{"testRunFin');
+      writePart('run/cart_test.ndjson', unfinished.toList());
       expect(
         await merge(['run', '-p', 'message:merged.ndjson']),
         mergeExitFailure,
@@ -389,15 +386,32 @@ void main() {
       );
     });
 
-    test('skips empty parts with a warning', () async {
+    test('rejects a truncated tail even after a successful finish', () async {
+      File(
+        path('cart.ndjson'),
+      ).writeAsStringSync('${_ndjson(cart)}{"testRunFin');
+      expect(await merge(['cart.ndjson']), mergeExitUsage);
+    });
+
+    test('requires balanced executions and the requested part count', () async {
+      writePart('cart.ndjson', cart);
+      expect(
+        await merge(['--expected-parts=2', 'cart.ndjson']),
+        mergeExitUsage,
+      );
+      writePart(
+        'broken.ndjson',
+        cart.where((e) => e.testCaseFinished == null).toList(),
+      );
+      expect(await merge(['broken.ndjson']), mergeExitUsage);
+      expect(err.toString(), contains('Unbalanced execution'));
+    });
+
+    test('rejects empty parts alongside successful parts', () async {
       writePart('run/cart_test.ndjson', cart);
       writePart('run/empty.ndjson', const []);
-      expect(await merge(['run']), mergeExitSuccess);
-      expect(
-        err.toString(),
-        'Warning: Skipped report part "${path('run/empty.ndjson')}": it has '
-        'no messages.\n',
-      );
+      expect(await merge(['run']), mergeExitUsage);
+      expect(err.toString(), contains('empty.ndjson'));
     });
 
     test('prints the usage for --help', () async {

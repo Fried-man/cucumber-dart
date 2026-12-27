@@ -42,6 +42,7 @@ final class MergeArguments {
     required List<String> inputs,
     required List<ReportOutput> outputs,
     required this.summary,
+    this.expectedParts,
     this.help = false,
   }) : inputs = List.unmodifiable(inputs),
        outputs = List.unmodifiable(outputs);
@@ -56,11 +57,15 @@ final class MergeArguments {
   /// Whether to print the merged summary to standard output.
   final bool summary;
 
+  /// Number of files required for a final merge, when known.
+  final int? expectedParts;
+
   /// Whether `--help` was given.
   final bool help;
 }
 
 final ArgParser _parser = ArgParser(usageLineLength: 80)
+  ..addOption('expected-parts', help: 'Require exactly this many input files.')
   ..addMultiOption(
     'plugin',
     abbr: 'p',
@@ -177,7 +182,15 @@ MergeArguments parseMergeArguments(
       throw const MergeUsageException('Empty input.');
     }
   }
+  final count = results.option('expected-parts');
+  final expected = count == null ? null : int.tryParse(count);
+  if (count != null && (expected == null || expected < 1)) {
+    throw const MergeUsageException(
+      'Expected a positive --expected-parts count.',
+    );
+  }
   return MergeArguments(
+    expectedParts: expected,
     inputs: inputs,
     outputs: outputs.toList(),
     summary: summary,
@@ -374,9 +387,59 @@ String _nextFree(String suiteId, Set<String> taken) {
   }
 }
 
+void _validateLifecycle(String path, List<messages.Envelope> input) {
+  final cases = <String>{};
+  final hooks = <String>{};
+  final steps = <(String, String)>{};
+  var started = false;
+  var finished = false;
+  Never invalid() =>
+      throw MergeUsageException('Unbalanced execution in "$path".');
+  for (final e in input) {
+    if (finished) invalid();
+    if (e.testRunStarted != null) {
+      if (started) invalid();
+      started = true;
+    }
+    if (e.testCaseStarted case final c?) {
+      if (!started || !cases.add(c.id)) invalid();
+    }
+    if (e.testStepStarted case final s?) {
+      if (!cases.contains(s.testCaseStartedId) ||
+          !steps.add((s.testCaseStartedId, s.testStepId))) {
+        invalid();
+      }
+    }
+    if (e.testStepFinished case final s?) {
+      if (!steps.remove((s.testCaseStartedId, s.testStepId))) invalid();
+    }
+    if (e.testCaseFinished case final c?) {
+      if (!cases.remove(c.testCaseStartedId) ||
+          steps.any((s) => s.$1 == c.testCaseStartedId)) {
+        invalid();
+      }
+    }
+    if (e.testRunHookStarted case final h?) {
+      if (!started || !hooks.add(h.id)) invalid();
+    }
+    if (e.testRunHookFinished case final h?) {
+      if (!hooks.remove(h.testRunHookStartedId)) invalid();
+    }
+    if (e.testRunFinished != null) {
+      if (!started ||
+          cases.isNotEmpty ||
+          hooks.isNotEmpty ||
+          steps.isNotEmpty) {
+        invalid();
+      }
+      finished = true;
+    }
+  }
+}
+
 /// Reads [files] as report parts, with unique suite IDs
-/// ([disambiguateSuiteIds]). Parts without any complete message are left out
-/// (and [warn] is told), and so is an incomplete last line. [note] is told
+/// ([disambiguateSuiteIds]). All lines must parse, including a final line
+/// without a newline. Empty files are rejected. [note] is told
 /// about renamed suite IDs: shards of one test run (such as
 /// `dart test --shard-index`) usually have the same suites.
 ///
@@ -391,7 +454,7 @@ List<ReportPart> readReportPartFiles(
   for (final file in files) {
     final List<messages.Envelope> envelopes;
     try {
-      envelopes = readReportPart(file.path);
+      envelopes = readReportPart(file.path, live: false);
     } on FormatException catch (error) {
       throw MergeUsageException(
         'Report part "${file.path}" is not NDJSON Cucumber Messages: '
@@ -404,9 +467,11 @@ List<ReportPart> readReportPartFiles(
       );
     }
     if (envelopes.isEmpty) {
-      warn?.call('Skipped report part "${file.path}": it has no messages.');
-      continue;
+      throw MergeUsageException(
+        'No messages in the report parts. Empty input: "${file.path}".',
+      );
     }
+    _validateLifecycle(file.path, envelopes);
     read.add((file, envelopes));
   }
   final suiteIds = disambiguateSuiteIds([
@@ -460,6 +525,11 @@ Future<int> runMergeCommand(
       warn: warn,
       note: (note) => errors.writeln('Note: $note'),
     );
+    if (parsed.expectedParts != null && parts.length != parsed.expectedParts) {
+      throw MergeUsageException(
+        'Expected ${parsed.expectedParts} parts, found ${parts.length}.',
+      );
+    }
     if (parts.isEmpty) {
       throw const MergeUsageException('No messages in the report parts.');
     }

@@ -130,8 +130,8 @@ whose reports are merged.
    keeps its own report.
 3. In the merged report, each scenario's `workerId` is its suite ID, so tools can tell the suites apart.
 
-The summary is not merged: each suite prints its own. The parts of earlier runs are deleted once they have not
-changed for an hour.
+Each suite prints its own summary. Clean old parts after all writers exit. The runner no longer
+deletes directories based on age, since a slow suite may still be using them.
 
 ## Merging CI shards
 
@@ -160,6 +160,7 @@ the first and renames the others `cart_test#2` and so on, and says so on standar
 | `<input>...` | A directory of parts (the `*.ndjson` files directly in it, such as `build/.cucumber/parts/<runId>/`), an `.ndjson` part, or a glob of either, such as `'shards/*/parts/*'`. The CLI expands globs itself, so they also work where the shell does not expand them. |
 | `-p`, `--plugin <spec>` | A report to write: `message:<path>`, `html:<path>` (relative to the current directory) or `summary` (printed). Repeatable. Without it, the summary is printed. |
 | `-h`, `--help` | Prints the usage. |
+| `--expected-parts N` | Fail unless exactly N report files were supplied. Empty files, malformed tails and unbalanced completed runs are rejected. |
 
 | Exit code | Meaning |
 |---|---|
@@ -167,8 +168,8 @@ the first and renames the others `cart_test#2` and so on, and says so on standar
 | 1 | The merged run failed, or no part finished |
 | 2 | A usage error: invalid arguments, a missing or invalid input, or a report that cannot be written |
 
-Give each run its own `CUCUMBER_RUN_ID`, such as the CI run's ID. A suite whose part already exists in the run's
-directory writes a new part next to it, and both are merged, so reusing a run ID mixes the runs. For a package at the
+Give each run its own `CUCUMBER_RUN_ID`, including the CI attempt. The host rejects a directory whose manifests
+identify a different native invocation. Process IDs can be reused. For a package at the
 root of its repository, a GitHub Actions workflow could look like this:
 
 <!-- checked: workflow -->

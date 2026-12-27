@@ -113,7 +113,12 @@ final class ReportMerging {
     required this.outputDirectory,
     required this.runId,
     required this.suiteId,
+    this.invocation,
   });
+
+  /// Native invocation sharing this directory. Hosts supply this even for
+  /// explicit run IDs to detect accidental reuse.
+  final String? invocation;
 
   /// The directory holding `.cucumber/`, normally `<packageRoot>/build`.
   final String outputDirectory;
@@ -224,6 +229,7 @@ final class MergedReportPlugin implements Plugin {
 
   BufferedFileSink _openPart() {
     Directory(merging.partsDirectory).createSync(recursive: true);
+    if (merging.invocation != null) _readManifests(merging);
     for (var n = 1; ; n++) {
       final suiteId = n == 1 ? merging.suiteId : '${merging.suiteId}#$n';
       final file = File(merging.partPath(suiteId));
@@ -238,6 +244,7 @@ final class MergedReportPlugin implements Plugin {
         merging.manifestPath(suiteId),
         jsonEncode({
           'suiteId': suiteId,
+          'invocation': ?merging.invocation,
           'outputs': [for (final output in outputs) output.key],
         }),
       );
@@ -253,7 +260,6 @@ final class MergedReportPlugin implements Plugin {
     await part.close();
     await withMergeLock(merging.lockPath, () async {
       await mergeReports(merging, outputs);
-      pruneReportParts(merging);
     });
   }
 
@@ -282,6 +288,13 @@ List<_Manifest> _readManifests(ReportMerging merging) {
         'suiteId': final String suiteId,
         'outputs': final List<Object?> outputs,
       }) {
+        if (merging.invocation != null &&
+            json['invocation'] != merging.invocation) {
+          throw StateError(
+            'Run "${merging.runId}" contains parts from another '
+            'invocation. Choose a fresh CUCUMBER_RUN_ID.',
+          );
+        }
         manifests.add(
           _Manifest(suiteId, merging.partPath(suiteId), {
             for (final output in outputs)
@@ -383,14 +396,14 @@ DateTime _lastModified(Directory directory) {
 /// part that is still being written) is left out, as is a missing file.
 ///
 /// Throws a [FormatException] if a line is not a Cucumber Messages envelope.
-List<messages.Envelope> readReportPart(String path) {
+List<messages.Envelope> readReportPart(String path, {bool live = true}) {
   final Uint8List bytes;
   try {
     bytes = File(path).readAsBytesSync();
   } on PathNotFoundException {
     return const [];
   }
-  final end = bytes.lastIndexOf(0x0a);
+  final end = live ? bytes.lastIndexOf(0x0a) : bytes.length;
   if (end < 0) return const [];
   final text = utf8.decode(Uint8List.sublistView(bytes, 0, end));
   return [

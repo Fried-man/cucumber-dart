@@ -148,6 +148,9 @@ void declareCucumberSuite<W extends Object>(
   final merging = ReportMerging(
     outputDirectory: p.join(packageRoot, outputDirectoryName),
     runId: resolveRunId(platform.environment),
+    invocation: resolveRunId(
+      {...platform.environment}..remove('CUCUMBER_RUN_ID'),
+    ),
     suiteId: suiteName.isNotEmpty ? suiteName : testFileSuiteId(packageRoot),
   );
   final plan = SuitePlan.create<W>(

@@ -78,6 +78,17 @@ void main() {
   ];
 
   group('MergedReportPlugin', () {
+    test('rejects a reused run directory from another invocation', () async {
+      await runSuite('cart', 'features/cart.feature', _cart);
+      final layout = ReportMerging(
+        outputDirectory: path('build'),
+        runId: 'run',
+        suiteId: 'other',
+        invocation: 'new',
+      );
+      await expectLater(mergeReports(layout, []), throwsStateError);
+    });
+
     test('writes a part and rewrites the outputs from every part of the '
         'run', () async {
       await runSuite('cart', 'features/cart.feature', _cart);
@@ -110,11 +121,9 @@ void main() {
           'html:${p.canonicalize(html)}',
         ],
       });
-      expect(
-        pickleNames(readNdjson(p.join(parts, 'cart.ndjson'))),
-        ['add'],
-        reason: 'the part holds only its suite',
-      );
+      expect(pickleNames(readNdjson(p.join(parts, 'cart.ndjson'))), [
+        'add',
+      ], reason: 'the part holds only its suite');
       expect(File(path('build/.cucumber/merge.lock')).existsSync(), isTrue);
     });
 
@@ -329,20 +338,24 @@ void main() {
       }
     });
 
-    test('runs after the automatic merge', () async {
-      file('stale/cart.ndjson', modified: old);
-      file('recent/cart.ndjson');
-      await runSuite('cart', 'features/cart.feature', _cart);
-      expect(
-        Directory(
-          path('build/.cucumber/parts'),
-        ).listSync().map((e) => p.basename(e.path)),
-        unorderedEquals(['run', 'recent']),
-      );
-      expect(pickleNames(readNdjson(path('build/cucumber/messages.ndjson'))), [
-        'add',
-      ]);
-    });
+    test(
+      'never runs automatically while writers may still be active',
+      () async {
+        file('stale/cart.ndjson', modified: old);
+        file('recent/cart.ndjson');
+        await runSuite('cart', 'features/cart.feature', _cart);
+        expect(
+          Directory(
+            path('build/.cucumber/parts'),
+          ).listSync().map((e) => p.basename(e.path)),
+          unorderedEquals(['run', 'recent', 'stale']),
+        );
+        expect(
+          pickleNames(readNdjson(path('build/cucumber/messages.ndjson'))),
+          ['add'],
+        );
+      },
+    );
   });
 
   group('createPlugins with merging', () {
