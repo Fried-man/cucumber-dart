@@ -104,6 +104,7 @@ final class CucumberWidgetSuite<W extends Object> {
               (tester) => runWithTester(tester, body),
               tags: tags,
               timeout: timeout,
+              retry: 0,
             ),
         afterUserCode: throwTakenException,
       );

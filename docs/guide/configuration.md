@@ -18,7 +18,7 @@ variables change a single run without editing files. The examples come from
 | `features` | `features` | `CUCUMBER_FEATURES` | `['features/']` | Where the feature files are ([below](#feature-locations)) |
 | `tags` | `tags` | `CUCUMBER_FILTER_TAGS` | every scenario | A [tag expression](https://cucumber.io/docs/cucumber/api/#tag-expressions) that selects scenarios, such as `@smoke and not @slow` |
 | `names` | `names` | `CUCUMBER_FILTER_NAME` | every scenario | Regular expressions: a scenario runs if its name matches one of them |
-| `retry` | `retry` | `CUCUMBER_EXECUTION_RETRY` | `0` | How many more times a failed scenario runs |
+| `retry` | `retry` | `CUCUMBER_EXECUTION_RETRY` | `0` | Extra attempts for failed scenarios. Native `@Retry` is disabled on scenario tests; `--no-retry` only affects native retries. |
 | `order` | `order` | `CUCUMBER_EXECUTION_ORDER` | `defined` | `defined`, `reverse`, `random` or `random:<seed>` |
 | `dryRun` | `dryRun` | `CUCUMBER_EXECUTION_DRY_RUN` | `false` | Reports the steps without running any step or hook ([below](#dry-run)) |
 | `worldParameters` | `worldParameters` | `CUCUMBER_WORLD_PARAMETERS` | `{}` | JSON-like values, as `World.parameters` and `TestRun.parameters` |

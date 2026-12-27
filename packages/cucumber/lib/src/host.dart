@@ -90,7 +90,7 @@ final class PackageTestHost implements TestHost {
           }
         });
       case ParseErrorNode():
-        test(node.displayName, location: location, () {
+        test(node.displayName, location: location, retry: 0, () {
           fail('${node.uri} could not be parsed:\n${node.message}');
         });
       case PickleNode():
@@ -143,7 +143,14 @@ void declarePackageTest(
   required TestLocation location,
   List<String>? tags,
   Timeout? timeout,
-}) => test(name, body, location: location, tags: tags, timeout: timeout);
+}) => test(
+  name,
+  body,
+  location: location,
+  tags: tags,
+  timeout: timeout,
+  retry: 0,
+);
 
 /// Matches the tags `package:test` accepts: (optionally hyphenated) Dart
 /// identifiers.
