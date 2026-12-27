@@ -6,6 +6,38 @@ class _World {}
 
 void main() {
   group('CucumberOptions', () {
+    test('freezes parameter trees and redacts diagnostics', () {
+      final nested = <String>['secret'];
+      final options = CucumberOptions(worldParameters: {'nested': nested});
+      nested.clear();
+      final copy = options.worldParameters!['nested']! as List<Object?>;
+      expect(copy, ['secret']);
+      expect(copy.clear, throwsUnsupportedError);
+      expect('$options', isNot(contains('secret')));
+    });
+
+    test('rejects non-JSON values and cycles with a path', () {
+      final cycle = <Object?>[];
+      cycle.add(cycle);
+      for (final value in [
+        cycle,
+        {1: 'x'},
+        <int>{1},
+        double.nan,
+      ]) {
+        expect(
+          () => CucumberOptions(worldParameters: {'bad': value}),
+          throwsA(
+            isA<ArgumentError>().having(
+              (e) => '$e',
+              'path',
+              contains('worldParameters.bad'),
+            ),
+          ),
+        );
+      }
+    });
+
     test('copies lists and maps into unmodifiable ones', () {
       final features = ['features/'];
       final parameters = <String, Object?>{'a': 1};

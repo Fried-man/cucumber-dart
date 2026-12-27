@@ -10,6 +10,7 @@ import '../glue/glue.dart';
 import '../glue/support_code_library.dart';
 import '../status.dart';
 import '../world/context.dart';
+import '../world/parameters.dart';
 import '../world/scenario.dart';
 import '../world/world.dart';
 import 'errors.dart';
@@ -45,15 +46,6 @@ final class TransformerResultException implements Exception {
   @override
   String toString() => message;
 }
-
-/// Deep-copies JSON-like [value]: maps and lists are copied recursively.
-Object? deepCopy(Object? value) => switch (value) {
-  final Map<Object?, Object?> map => <String, Object?>{
-    for (final entry in map.entries) '${entry.key}': deepCopy(entry.value),
-  },
-  final List<Object?> list => [for (final item in list) deepCopy(item)],
-  _ => value,
-};
 
 /// Runs test cases: attempts, World lifecycle, status rules, step hooks,
 /// retries and suggestions (design §3.3, §5).
@@ -144,7 +136,7 @@ final class TestCaseRunner {
       bus: bus,
       platform: platform,
       testCaseStartedId: testCaseStartedId,
-      parameters: deepCopy(worldParameters)! as Map<String, Object?>,
+      parameters: copyWorldParameters(worldParameters),
     );
     final scenario = _ScenarioImpl(pickle, attempt, context);
     context.scenario = scenario;

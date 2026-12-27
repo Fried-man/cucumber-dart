@@ -66,7 +66,7 @@ final class CucumberOptions {
        names = _list(names),
        worldParameters = worldParameters == null
            ? null
-           : Map.unmodifiable(worldParameters),
+           : copyWorldParameters(worldParameters, readOnly: true),
        plugins = _list(plugins);
 
   static List<T>? _list<T>(List<T>? list) =>
@@ -149,7 +149,7 @@ final class CucumberOptions {
       'retry': ?retry,
       'order': ?order,
       'dryRun': ?dryRun,
-      'worldParameters': ?worldParameters,
+      if (worldParameters != null) 'worldParameters': '<redacted>',
       'plugins': ?plugins,
       'suiteName': ?suiteName,
       'profile': ?profile,

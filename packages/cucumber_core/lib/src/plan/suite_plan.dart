@@ -16,6 +16,7 @@ import '../runtime/results.dart';
 import '../runtime/snippets.dart';
 import '../runtime/test_case_assembler.dart';
 import '../runtime/test_case_runner.dart';
+import '../world/parameters.dart';
 import '../world/world.dart';
 import 'plan_nodes.dart';
 
@@ -81,7 +82,8 @@ final class SuitePlan {
     required IdScheme ids,
     required TestCaseRunner runner,
     required TestCaseAssembler assembler,
-  }) : _bus = bus,
+  }) : _testRun = TestRunImpl(copyWorldParameters(options.worldParameters)),
+       _bus = bus,
        _ids = ids,
        _runner = runner,
        _assembler = assembler;
@@ -232,9 +234,7 @@ final class SuitePlan {
   Future<void>? _starting;
   bool _started = false;
   String? _testRunStartedId;
-  late final TestRunImpl _testRun = TestRunImpl(
-    deepCopy(options.worldParameters)! as Map<String, Object?>,
-  );
+  final TestRunImpl _testRun;
   bool _beforeAllFailed = false;
   bool _success = true;
   Object? _internalError;

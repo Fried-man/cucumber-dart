@@ -65,3 +65,4 @@ export 'src/runtime/results.dart'
 export 'src/runtime/snippets.dart' show SnippetGenerator;
 export 'src/version.dart'
     show cucumberCoreVersion, implementationName, protocolVersion;
+export 'src/world/parameters.dart' show copyWorldParameters;
