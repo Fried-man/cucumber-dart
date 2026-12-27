@@ -651,7 +651,8 @@ removed it.
 - **Scenario timeout:** the `package:test` timeout for each scenario test is
   `scenarioTimeout × (retry + 1)` *(Proposed)*.
 - **Uncaught errors:** user code runs in a guarded zone, so an uncaught asynchronous error fails the step that is
-  currently running. Errors that arrive after it finished are attached to the scenario.
+  currently running. Late errors fail the open run, with an attachment on the originating step while its
+  scenario is active. After run closure the enclosing host error zone receives the error.
 
 ### 5.9 Errors outside steps
 

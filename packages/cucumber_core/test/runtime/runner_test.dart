@@ -166,6 +166,69 @@ Feature: f
   });
 
   group('user code', () {
+    test(
+      'a late error fails the run and stays on its originating step',
+      () async {
+        final gate = Completer<void>();
+        final run = await runFeature(
+          'Feature: f\n Scenario: s\n  Given a\n  Then b\n',
+          [
+            Given('a', () {
+              Timer.run(() {
+                gate.complete();
+                throw StateError('late');
+              });
+            }),
+            Then('b', () => gate.future),
+          ],
+        );
+        expect(run.result.success, isFalse);
+        expect(run.envelopes.last.testRunFinished!.success, isFalse);
+        expect(run.result.error.toString(), contains('late'));
+        final first = run.envelopes
+            .map((e) => e.testStepStarted)
+            .nonNulls
+            .first;
+        expect(run.attachments.single.testStepId, first.testStepId);
+      },
+    );
+
+    test('late run-hook errors cannot silently pass', () async {
+      final gate = Completer<void>();
+      final run = await runFeature('Feature: f\n Scenario: s\n  Given a\n', [
+        BeforeAll(() {
+          Timer.run(() {
+            gate.complete();
+            throw StateError('late hook');
+          });
+        }),
+        Given('a', () => gate.future),
+      ]);
+      expect(run.result.error.toString(), contains('late hook'));
+      expect(run.result.success, isFalse);
+    });
+
+    test(
+      'the enclosing error zone receives errors after run closure',
+      () async {
+        final received = Completer<Object>();
+        final trigger = Completer<void>();
+        await runZonedGuarded(() async {
+          await runFeature('Feature: f\n Scenario: s\n  Given a\n', [
+            Given('a', () {
+              unawaited(
+                trigger.future.then<void>(
+                  (_) => throw StateError('after close'),
+                ),
+              );
+            }),
+          ]);
+        }, (error, stack) => received.complete(error));
+        trigger.complete();
+        expect((await received.future).toString(), contains('after close'));
+      },
+    );
+
     test('retains secondary failures as step attachments', () async {
       final primary = StateError('primary');
       final run = await runFeature('Feature: f\n Scenario: s\n  Given a\n', [

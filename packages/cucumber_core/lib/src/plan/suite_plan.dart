@@ -364,9 +364,9 @@ final class SuitePlan {
         _internalStackTrace ??= st;
       }
     }
-    final pluginError = _bus.errors.firstOrNull;
-    _internalError ??= pluginError?.error;
-    _internalStackTrace ??= pluginError?.stackTrace;
+    final asynchronousFailure = _runner.lateFailure ?? _bus.errors.firstOrNull;
+    _internalError ??= asynchronousFailure?.error;
+    _internalStackTrace ??= asynchronousFailure?.stackTrace;
     final error = _internalError;
     if (error != null) _success = false;
     _bus.emit(

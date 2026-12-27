@@ -94,6 +94,41 @@ final class TestCaseRunner {
 
   final UserCodeRunner _userCode;
 
+  AsyncError? _lateFailure;
+
+  /// First uncaught failure reported after its invocation had completed.
+  AsyncError? get lateFailure => _lateFailure;
+
+  void _reportLate(Object error, StackTrace stack) {
+    if (bus.isClosed) {
+      Zone.current.handleUncaughtError(error, stack);
+      return;
+    }
+    _lateFailure ??= AsyncError(error, stack);
+  }
+
+  Future<UserCodeResult> _invoke(
+    _AttemptContext context,
+    Duration? timeout,
+    FutureOr<void> Function() body,
+  ) {
+    // Each invocation inherits a stable step ID, even across timers that
+    // outlive it. The attempt's currentStepId will have advanced by then.
+    final id = context.currentStepId;
+    return runZoned(
+      () => _userCode.run(
+        body,
+        context: context,
+        timeout: timeout,
+        onLateError: (error, stack) {
+          _reportLate(error, stack);
+          if (context.active && !bus.isClosed) context.lateError(error, stack);
+        },
+      ),
+      zoneValues: {context: id},
+    );
+  }
+
   /// Runs [returned] (what a step or hook body returned) to completion, then
   /// [afterUserCode].
   Future<void> _complete(Object? returned) async {
@@ -409,59 +444,54 @@ final class TestCaseRunner {
     final layout = definition.layoutFor(multiline.length);
     final body = definition.glue.body;
     final arity = definition.arity;
-    final result = await _userCode.run(
-      () async {
-        if (layout == null) {
-          throw StepArityException(
-            '${definition.glue} takes $arity parameters, but the step has '
-            '${definition.parameterCount} expression argument'
-            '${definition.parameterCount == 1 ? '' : 's'} and '
-            '${multiline.length} multiline argument'
-            '${multiline.length == 1 ? '' : 's'}'
-            '${definition.parameterCount + multiline.length + 1 == arity || definition.parameterCount + multiline.length == arity ? '' : ' (plus an optional World)'}.',
+    final result = await _invoke(context, definition.glue.timeout, () async {
+      if (layout == null) {
+        throw StepArityException(
+          '${definition.glue} takes $arity parameters, but the step has '
+          '${definition.parameterCount} expression argument'
+          '${definition.parameterCount == 1 ? '' : 's'} and '
+          '${multiline.length} multiline argument'
+          '${multiline.length == 1 ? '' : 's'}'
+          '${definition.parameterCount + multiline.length + 1 == arity || definition.parameterCount + multiline.length == arity ? '' : ' (plus an optional World)'}.',
+        );
+      }
+      if (layout.problem case final problem?) {
+        throw StepArityException('${definition.glue}: $problem.');
+      }
+      final arguments = <Object?>[if (layout.world) world];
+      for (final argument in match.arguments) {
+        final type = argument.parameterType;
+        if (type == null) {
+          arguments.add(argument.group.value);
+          continue;
+        }
+        final value = await type.transform(argument.group.values, world);
+        // An unmatched optional built-in capture has no value. A custom
+        // transformer's return value must always satisfy its declared T.
+        if (!(type.isBuiltIn && value == null) &&
+            !type.witness.accepts(value)) {
+          throw TransformerResultException(
+            'The transformer of {${type.name}} returned a '
+            '${value.runtimeType}, which is not a ${type.witness}.',
           );
         }
-        if (layout.problem case final problem?) {
-          throw StepArityException('${definition.glue}: $problem.');
-        }
-        final arguments = <Object?>[if (layout.world) world];
-        for (final argument in match.arguments) {
-          final type = argument.parameterType;
-          if (type == null) {
-            arguments.add(argument.group.value);
-            continue;
-          }
-          final value = await type.transform(argument.group.values, world);
-          // An unmatched optional built-in capture has no value. A custom
-          // transformer's return value must always satisfy its declared T.
-          if (!(type.isBuiltIn && value == null) &&
-              !type.witness.accepts(value)) {
-            throw TransformerResultException(
-              'The transformer of {${type.name}} returned a '
-              '${value.runtimeType}, which is not a ${type.witness}.',
-            );
-          }
-          arguments.add(value);
-        }
-        for (final value in multiline) {
-          final index = arguments.length;
-          arguments.add(
-            value is DataTable
-                ? library.converter.tableArgument(body, index, arity, value)
-                : library.converter.docStringArgument(
-                    body,
-                    index,
-                    arity,
-                    value as DocString,
-                  ),
-          );
-        }
-        await _complete(Function.apply(body, arguments));
-      },
-      context: context,
-      timeout: definition.glue.timeout,
-      onLateError: context.lateError,
-    );
+        arguments.add(value);
+      }
+      for (final value in multiline) {
+        final index = arguments.length;
+        arguments.add(
+          value is DataTable
+              ? library.converter.tableArgument(body, index, arity, value)
+              : library.converter.docStringArgument(
+                  body,
+                  index,
+                  arity,
+                  value as DocString,
+                ),
+        );
+      }
+      await _complete(Function.apply(body, arguments));
+    });
     return _Outcome.of(result);
   }
 
@@ -500,6 +530,7 @@ final class TestCaseRunner {
         },
         context: context,
         timeout: hook.glue.timeout,
+        onLateError: _reportLate,
       );
       context.active = false;
       outcome = _Outcome.of(result);
@@ -531,21 +562,16 @@ final class TestCaseRunner {
     _ScenarioImpl scenario,
   ) async {
     final body = hook.glue.body;
-    final result = await _userCode.run(
-      () async {
-        await _complete(
-          Function.apply(body, switch (hook.layout) {
-            HookLayout.none => const [],
-            HookLayout.world => [world],
-            HookLayout.context => [contextObject],
-            HookLayout.worldAndContext => [world, contextObject],
-          }),
-        );
-      },
-      context: context,
-      timeout: hook.glue.timeout,
-      onLateError: context.lateError,
-    );
+    final result = await _invoke(context, hook.glue.timeout, () async {
+      await _complete(
+        Function.apply(body, switch (hook.layout) {
+          HookLayout.none => const [],
+          HookLayout.world => [world],
+          HookLayout.context => [contextObject],
+          HookLayout.worldAndContext => [world, contextObject],
+        }),
+      );
+    });
     return _Outcome.of(result);
   }
 }
@@ -695,7 +721,7 @@ final class _AttemptContext extends ScenarioExecutionContext {
           mediaType: encoded.mediaType,
           fileName: fileName,
           testCaseStartedId: testCaseStartedId,
-          testStepId: currentStepId,
+          testStepId: Zone.current[this] as String? ?? currentStepId,
           timestamp: messages.dateTimeToTimestamp(platform.now()),
         ),
       ),
@@ -703,7 +729,7 @@ final class _AttemptContext extends ScenarioExecutionContext {
   }
 
   /// Reports an uncaught error that arrived after the user code that caused
-  /// it finished, as a stack trace attachment on the current step.
+  /// it finished, as a stack trace attachment on the originating step.
   void lateError(Object error, StackTrace stackTrace) {
     if (!active) return;
     attach(
