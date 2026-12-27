@@ -339,6 +339,35 @@ Feature: f
     expect(collector.envelopes.last.testRunFinished!.success, isFalse);
   });
 
+  test(
+    'async plugins drain in order and report failures before finish',
+    () async {
+      final seen = <String>[];
+      final collector = CollectingPlugin();
+      final result = await const SerialHost().run(
+        _plan(
+          plugins: [
+            CallbackPlugin((event) async {
+              if (event.meta != null) {
+                await Future<void>.delayed(Duration.zero);
+                seen.add('meta');
+              }
+              if (event.testCaseStarted != null)
+                throw StateError('async write');
+            }, onClose: () => seen.add('close')),
+            collector,
+          ],
+        ),
+      );
+      expect(seen, ['meta', 'close']);
+      expect(
+        result.pluginErrors.single.error.toString(),
+        contains('async write'),
+      );
+      expect(collector.envelopes.last.testRunFinished!.success, isFalse);
+    },
+  );
+
   test('a close-only failure also fails the returned result', () async {
     final collector = CollectingPlugin();
     final result = await const SerialHost().run(

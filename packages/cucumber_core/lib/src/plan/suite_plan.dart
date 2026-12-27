@@ -407,6 +407,7 @@ final class SuitePlan {
         _internalStackTrace ??= st;
       }
     }
+    await _bus.flush();
     final asynchronousFailure = _runner.lateFailure ?? _bus.errors.firstOrNull;
     _internalError ??= asynchronousFailure?.error;
     _internalStackTrace ??= asynchronousFailure?.stackTrace;

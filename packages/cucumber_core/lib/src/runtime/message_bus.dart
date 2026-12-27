@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 
 import 'package:cucumber_messages/cucumber_messages.dart' as messages;
 
@@ -15,6 +16,8 @@ final class MessageBus {
 
   final List<Plugin> _plugins;
   final Set<Plugin> _disabled = Set.identity();
+  final _queues = Map<Plugin, Queue<messages.Envelope>>.identity();
+  final _writes = Map<Plugin, Future<void>>.identity();
   final List<AsyncError> _errors = [];
 
   /// Observer errors in delivery order, including failures during shutdown.
@@ -64,6 +67,7 @@ final class MessageBus {
     if (_closed) return;
     _closed = true;
     _buffer.clear();
+    await flush();
     for (final plugin in _plugins) {
       try {
         await plugin.close();
@@ -73,11 +77,46 @@ final class MessageBus {
     }
   }
 
+  /// Waits for all outstanding asynchronous observers.
+  Future<void> flush() async {
+    while (_writes.isNotEmpty) {
+      await Future.wait(_writes.values.toList());
+    }
+  }
+
+  Future<void> _drain(Plugin plugin, Future<void> first) async {
+    try {
+      await first;
+      final queue = _queues[plugin]!;
+      while (queue.isNotEmpty) {
+        await plugin.onMessage(queue.removeFirst());
+      }
+    } on Object catch (error, stack) {
+      _disabled.add(plugin);
+      _errors.add(AsyncError(error, stack));
+    } finally {
+      _queues.remove(plugin);
+      unawaited(_writes.remove(plugin));
+    }
+  }
+
   void _deliver(messages.Envelope envelope) {
     for (final plugin in _plugins) {
       if (_disabled.contains(plugin)) continue;
       try {
-        plugin.onMessage(envelope);
+        final queue = _queues[plugin];
+        if (queue != null) {
+          if (queue.length >= 4096) {
+            throw StateError('Plugin backlog exceeded 4096 messages.');
+          }
+          queue.add(envelope);
+          continue;
+        }
+        final write = plugin.onMessage(envelope);
+        if (write is Future<void>) {
+          _queues[plugin] = Queue();
+          _writes[plugin] = _drain(plugin, write);
+        }
       } on Object catch (error, stack) {
         _disabled.add(plugin);
         _errors.add(AsyncError(error, stack));

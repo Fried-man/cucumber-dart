@@ -6,8 +6,10 @@ import 'package:cucumber_messages/cucumber_messages.dart' as messages;
 ///
 /// Formatters and report writers are plugins. They only consume messages.
 abstract interface class Plugin {
-  /// Called for each message, in emission order.
-  void onMessage(messages.Envelope envelope);
+  /// Called for each message, in emission order. Return a future to defer
+  /// subsequent messages until this write completes. The bus fails a slow
+  /// observer if more than 4096 messages accumulate behind a pending write.
+  FutureOr<void> onMessage(messages.Envelope envelope);
 
   /// Called once after the last message.
   FutureOr<void> close();
@@ -40,13 +42,13 @@ final class CallbackPlugin implements Plugin {
   CallbackPlugin(this.onEnvelope, {this.onClose});
 
   /// Called for each message.
-  final void Function(messages.Envelope envelope) onEnvelope;
+  final FutureOr<void> Function(messages.Envelope envelope) onEnvelope;
 
   /// Called when the run ends.
   final FutureOr<void> Function()? onClose;
 
   @override
-  void onMessage(messages.Envelope envelope) => onEnvelope(envelope);
+  FutureOr<void> onMessage(messages.Envelope envelope) => onEnvelope(envelope);
 
   @override
   FutureOr<void> close() => onClose?.call();
