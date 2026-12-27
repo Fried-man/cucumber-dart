@@ -386,6 +386,35 @@ void main() {
       );
     });
 
+    test('verifies writer completion, byte length and CI revision', () async {
+      void part(
+        String name,
+        String revision, {
+        bool closed = true,
+        int? bytes,
+      }) {
+        writePart('$name.ndjson', cart);
+        File(path('$name.json')).writeAsStringSync(
+          jsonEncode({
+            'suiteId': name,
+            'closed': closed,
+            'bytes': bytes ?? File(path('$name.ndjson')).lengthSync(),
+            'revision': revision,
+          }),
+        );
+      }
+
+      part('a', 'first', closed: false);
+      expect(await merge(['a.ndjson']), mergeExitUsage);
+      part('a', 'first', bytes: 1);
+      expect(await merge(['a.ndjson']), mergeExitUsage);
+      part('a', 'first');
+      part('b', 'second');
+      expect(await merge(['a.ndjson', 'b.ndjson']), mergeExitUsage);
+      expect(err.toString(), contains('Conflicting CI revisions'));
+      expect(await merge(['a.ndjson']), mergeExitSuccess);
+    });
+
     test('rejects a truncated tail even after a successful finish', () async {
       File(
         path('cart.ndjson'),

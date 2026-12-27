@@ -116,6 +116,8 @@ void main() {
       );
       expect(jsonDecode(File(p.join(parts, 'cart.json')).readAsStringSync()), {
         'suiteId': 'cart',
+        'closed': true,
+        'bytes': File(p.join(parts, 'cart.ndjson')).lengthSync(),
         'outputs': [
           'message:${p.canonicalize(ndjson)}',
           'html:${p.canonicalize(html)}',

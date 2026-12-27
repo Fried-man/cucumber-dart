@@ -114,11 +114,15 @@ final class ReportMerging {
     required this.runId,
     required this.suiteId,
     this.invocation,
+    this.revision,
   });
 
   /// Native invocation sharing this directory. Hosts supply this even for
   /// explicit run IDs to detect accidental reuse.
   final String? invocation;
+
+  /// Source revision when supplied by the CI host.
+  final String? revision;
 
   /// The directory holding `.cucumber/`, normally `<packageRoot>/build`.
   final String outputDirectory;
@@ -239,16 +243,23 @@ final class MergedReportPlugin implements Plugin {
         rethrow;
       }
       _suiteId = suiteId;
-      _writeAtomically(
-        merging.manifestPath(suiteId),
-        jsonEncode({
-          'suiteId': suiteId,
-          'invocation': ?merging.invocation,
-          'outputs': [for (final output in outputs) output.key],
-        }),
-      );
+      _writeManifest(suiteId);
       return BufferedFileSink.open(file);
     }
+  }
+
+  void _writeManifest(String suiteId, {int? bytes}) {
+    _writeAtomically(
+      merging.manifestPath(suiteId),
+      jsonEncode({
+        'suiteId': suiteId,
+        'invocation': ?merging.invocation,
+        'revision': ?merging.revision,
+        'closed': bytes != null,
+        'bytes': ?bytes,
+        'outputs': [for (final output in outputs) output.key],
+      }),
+    );
   }
 
   @override
@@ -258,6 +269,8 @@ final class MergedReportPlugin implements Plugin {
     _part = null;
     await part.close();
     await withMergeLock(merging.lockPath, () async {
+      final id = _suiteId!;
+      _writeManifest(id, bytes: File(merging.partPath(id)).lengthSync());
       await mergeReports(merging, outputs);
     });
   }

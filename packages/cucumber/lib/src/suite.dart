@@ -148,6 +148,9 @@ void declareCucumberSuite<W extends Object>(
   final features = discoverFeatures(config.features, packageRoot: packageRoot);
   final suiteName = config.suiteName?.trim() ?? '';
   final merging = ReportMerging(
+    revision:
+        platform.environment['GITHUB_SHA'] ??
+        platform.environment['CI_COMMIT_SHA'],
     outputDirectory: p.join(packageRoot, outputDirectoryName),
     runId: resolveRunId(platform.environment),
     invocation: resolveRunId(

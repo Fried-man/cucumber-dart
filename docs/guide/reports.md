@@ -168,6 +168,10 @@ the first and renames the others `cart_test#2` and so on, and says so on standar
 | 1 | The merged run failed, or no part finished |
 | 2 | A usage error: invalid arguments, a missing or invalid input, or a report that cannot be written |
 
+Copy each `.json` manifest alongside its `.ndjson` file. The CLI verifies that the writer closed the part,
+checks its byte length and rejects conflicting revisions when CI supplies `GITHUB_SHA` or `CI_COMMIT_SHA`.
+Standalone NDJSON remains supported without these manifest checks.
+
 Give each run its own `CUCUMBER_RUN_ID`, including the CI attempt. The host rejects a directory whose manifests
 identify a different native invocation. Process IDs can be reused. For a package at the
 root of its repository, a GitHub Actions workflow could look like this:

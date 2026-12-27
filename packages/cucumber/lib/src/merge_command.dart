@@ -200,7 +200,10 @@ MergeArguments parseMergeArguments(
 /// A report part file found in the inputs of `dart run cucumber:merge`.
 final class ReportPartFile {
   /// Creates the part at [path] of the suite [suiteId].
-  const ReportPartFile(this.suiteId, this.path);
+  const ReportPartFile(this.suiteId, this.path, {this.revision});
+
+  /// CI revision recorded by a native writer, if available.
+  final String? revision;
 
   /// The suite ID: the one in the part's manifest, or else its file name
   /// (percent-decoded, without `.ndjson`).
@@ -348,10 +351,23 @@ List<ReportPartFile> _partsIn(String directory) {
 ReportPartFile _partFile(String path) {
   final manifest = io.File('${p.withoutExtension(path)}.json');
   try {
-    if (jsonDecode(manifest.readAsStringSync()) case {
-      'suiteId': final String suiteId,
-    } when suiteId.isNotEmpty) {
-      return ReportPartFile(suiteId, path);
+    final data = jsonDecode(manifest.readAsStringSync());
+    if (data case {'suiteId': final String suiteId} when suiteId.isNotEmpty) {
+      if (data.containsKey('closed')) {
+        if (data['closed'] != true) {
+          throw MergeUsageException('Report part "$path" has not been closed.');
+        }
+        if (data['bytes'] != io.File(path).lengthSync()) {
+          throw MergeUsageException(
+            'Report part "$path" differs in size from its manifest.',
+          );
+        }
+      }
+      final revision = data['revision'];
+      if (revision != null && revision is! String) {
+        throw MergeUsageException('Invalid revision in "${manifest.path}".');
+      }
+      return ReportPartFile(suiteId, path, revision: revision as String?);
     }
   } on io.FileSystemException {
     // No manifest.
@@ -451,7 +467,14 @@ List<ReportPart> readReportPartFiles(
   void Function(String note)? note,
 }) {
   final read = <(ReportPartFile, List<messages.Envelope>)>[];
+  String? revision;
   for (final file in files) {
+    revision ??= file.revision;
+    if (file.revision != null && file.revision != revision) {
+      throw MergeUsageException(
+        'Conflicting CI revisions: $revision and ${file.revision} in "${file.path}".',
+      );
+    }
     final List<messages.Envelope> envelopes;
     try {
       envelopes = readReportPart(file.path, live: false);
