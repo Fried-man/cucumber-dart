@@ -88,6 +88,9 @@ final class ResolvedConfiguration {
         lines: lines,
         order: order,
         retry: retry,
+        attemptTimeout: scenarioTimeout == Timeout.none
+            ? null
+            : scenarioTimeout?.duration,
         dryRun: dryRun,
         worldParameters: worldParameters,
       );

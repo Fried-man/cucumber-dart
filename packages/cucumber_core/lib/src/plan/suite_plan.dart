@@ -30,6 +30,7 @@ final class RunOptions {
     this.lines = const {},
     this.order = PickleOrder.defined,
     this.retry = 0,
+    this.attemptTimeout,
     this.dryRun = false,
     this.worldParameters = const {},
   });
@@ -48,6 +49,9 @@ final class RunOptions {
 
   /// Extra attempts for FAILED test cases.
   final int retry;
+
+  /// Optional deadline covering all hooks and steps in one attempt.
+  final Duration? attemptTimeout;
 
   /// Whether to report steps without running any user code.
   final bool dryRun;
@@ -191,6 +195,7 @@ final class SuitePlan {
         worldTypeName: library.worldTypeName,
       ),
       retry: options.retry,
+      attemptTimeout: options.attemptTimeout,
       dryRun: options.dryRun,
       afterUserCode: afterUserCode,
     );
@@ -240,6 +245,7 @@ final class SuitePlan {
   Object? _internalError;
   StackTrace? _internalStackTrace;
   final List<TestCaseResult> _results = [];
+  final Set<PickleNode> _running = {};
   final List<StepResult> _hookResults = [];
   Future<TestRunResult>? _finishing;
 
@@ -256,7 +262,12 @@ final class SuitePlan {
   /// Starts the run: delivers the buffered messages, emits `testRunStarted`
   /// and runs the `BeforeAll` hooks. Calling it again returns the same
   /// future.
-  Future<void> start() => _starting ??= _start();
+  Future<void> start() {
+    if (_finishing != null && _starting == null) {
+      throw StateError('The run has finished.');
+    }
+    return _starting ??= _start();
+  }
 
   Future<void> _start() async {
     _bus.start();
@@ -293,6 +304,16 @@ final class SuitePlan {
   /// own microtask queue (such as `flutter_test`'s fake-async zone, which
   /// only flushes its own queue) can call it from there.
   Future<TestCaseResult> runPickle(PickleNode node) async {
+    if (_finishing != null) throw StateError('The run has finished.');
+    if (!_running.add(node)) throw StateError('Scenario already running.');
+    try {
+      return await _runPickle(node);
+    } finally {
+      _running.remove(node);
+    }
+  }
+
+  Future<TestCaseResult> _runPickle(PickleNode node) async {
     // Awaiting the future of start(), which was created in another zone,
     // would continue in that zone's microtask queue.
     if (!_started) await start();
@@ -315,15 +336,27 @@ final class SuitePlan {
         testCase,
         worldParameters: _testRun.parameters,
       );
-      _results.add(result);
+      if (_finishing == null) _results.add(result);
       if (result.isFailure) _success = false;
       return result;
     } on Object catch (e, st) {
+      _runner.abort(node.pickle, e, st);
       _internalError ??= e;
       _internalStackTrace ??= st;
       _success = false;
       rethrow;
     }
+  }
+
+  /// Stops a case abandoned by a native test timeout or interrupted host.
+  void abortPickle(PickleNode node) {
+    if (!_running.contains(node)) return;
+    final error = StateError('Scenario "${node.displayName}" was interrupted.');
+    final stack = StackTrace.current;
+    _internalError ??= error;
+    _internalStackTrace ??= stack;
+    _success = false;
+    _runner.abort(node.pickle, error, stack);
   }
 
   /// Finishes the run: runs the `AfterAll` hooks, emits `testRunFinished` and
@@ -347,6 +380,7 @@ final class SuitePlan {
   }
 
   Future<void> _finishRun() async {
+    _running.forEach(abortPickle);
     if (parseErrors.isNotEmpty) _success = false;
     if (_starting == null) return;
     await _starting;

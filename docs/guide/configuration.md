@@ -169,5 +169,7 @@ CUCUMBER_EXECUTION_DRY_RUN=true dart test
 ## Timeouts
 
 `package:test` gives each scenario's test a timeout, 30 seconds unless `dart_test.yaml` or `--timeout` change it.
-`scenarioTimeout` sets it for one attempt of a scenario. With retries, the test's timeout is that times the number of
-attempts. Steps and hooks can have their own `timeout` ([Writing glue](writing-glue.md#timeouts-and-retries)).
+An explicit `scenarioTimeout` duration limits each attempt. The native test watchdog covers all attempts together.
+Factors and `Timeout.none` configure only the native watchdog. A native timeout closes the interrupted attempt
+as failed. Dart cannot cancel arbitrary futures: always release resources and stop background tasks explicitly.
+Steps and hooks can have their own `timeout` ([Writing glue](writing-glue.md#timeouts-and-retries)).

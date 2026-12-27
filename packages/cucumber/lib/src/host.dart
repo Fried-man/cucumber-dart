@@ -98,6 +98,7 @@ final class PackageTestHost implements TestHost {
         declareScenario(
           node.displayName,
           () async {
+            addTearDown(() => plan.abortPickle(node));
             final result = await plan.runPickle(node);
             reportResult(result, testRunHooks: plan.hookResults);
           },

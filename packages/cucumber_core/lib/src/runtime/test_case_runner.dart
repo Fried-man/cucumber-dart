@@ -59,6 +59,7 @@ final class TestCaseRunner {
     required this.worldFactory,
     required this.snippets,
     this.retry = 0,
+    this.attemptTimeout,
     this.dryRun = false,
     this.afterUserCode,
   }) : _userCode = UserCodeRunner(platform);
@@ -83,6 +84,45 @@ final class TestCaseRunner {
 
   /// How many extra attempts FAILED test cases get.
   final int retry;
+
+  /// Deadline for each attempt, independent of the host watchdog.
+  final Duration? attemptTimeout;
+
+  final _active = <messages.Pickle, _AttemptContext>{};
+
+  /// Terminalize synchronously even if the host stopped pumping the test zone.
+  void abort(messages.Pickle pickle, Object error, StackTrace stack) {
+    final context = _active.remove(pickle);
+    if (context == null) return;
+    context.stop(error, stack);
+    context.active = false;
+    final step = context.currentStepId;
+    if (step != null) {
+      bus.emit(
+        messages.Envelope(
+          testStepFinished: messages.TestStepFinished(
+            testCaseStartedId: context.testCaseStartedId,
+            testStepId: step,
+            testStepResult: _Outcome.failed(
+              Duration.zero,
+              error,
+              stack,
+            ).toMessage('${pickle.uri}:${pickle.location?.line ?? 1}'),
+            timestamp: _now(),
+          ),
+        ),
+      );
+    }
+    bus.emit(
+      messages.Envelope(
+        testCaseFinished: messages.TestCaseFinished(
+          testCaseStartedId: context.testCaseStartedId,
+          timestamp: _now(),
+          willBeRetried: false,
+        ),
+      ),
+    );
+  }
 
   /// Whether to skip all user code (design §5.6).
   final bool dryRun;
@@ -111,22 +151,32 @@ final class TestCaseRunner {
     _AttemptContext context,
     Duration? timeout,
     FutureOr<void> Function() body,
-  ) {
+  ) async {
     // Each invocation inherits a stable step ID, even across timers that
     // outlive it. The attempt's currentStepId will have advanced by then.
     final id = context.currentStepId;
-    return runZoned(
-      () => _userCode.run(
-        body,
-        context: context,
-        timeout: timeout,
-        onLateError: (error, stack) {
-          _reportLate(error, stack);
-          if (context.active && !bus.isClosed) context.lateError(error, stack);
-        },
-      ),
-      zoneValues: {context: id},
-    );
+    final stopped = context.stopped;
+    if (stopped != null) {
+      return UserCodeResult(Duration.zero, stopped.error, stopped.stackTrace);
+    }
+    try {
+      return await runZoned(
+        () => _userCode.run(
+          body,
+          context: context,
+          onStart: (cancel) => context.cancel = cancel,
+          timeout: timeout,
+          onLateError: (error, stack) {
+            _reportLate(error, stack);
+            if (context.active && !bus.isClosed)
+              context.lateError(error, stack);
+          },
+        ),
+        zoneValues: {context: id},
+      );
+    } finally {
+      context.cancel = null;
+    }
   }
 
   /// Runs [returned] (what a step or hook body returned) to completion, then
@@ -173,6 +223,17 @@ final class TestCaseRunner {
       testCaseStartedId: testCaseStartedId,
       parameters: copyWorldParameters(worldParameters),
     );
+    _active[pickle] = context;
+    final timeout = attemptTimeout;
+    if (timeout != null) {
+      final stack = StackTrace.current;
+      context.deadline = Timer(timeout, () {
+        context.stop(
+          TimeoutException('Scenario attempt timed out', timeout),
+          stack,
+        );
+      });
+    }
     final scenario = _ScenarioImpl(pickle, attempt, context);
     context.scenario = scenario;
 
@@ -238,6 +299,17 @@ final class TestCaseRunner {
         );
       }
 
+      if (!context.active) {
+        final stopped = context.stopped!;
+        results.add(
+          _Outcome.failed(
+            Duration.zero,
+            stopped.error,
+            stopped.stackTrace,
+          ).toResult(_describe(step), pickle.uri, isHook: hook != null),
+        );
+        return _AttemptResult(Status.failed, results, false);
+      }
       final location = hook != null
           ? '${hook.glue.source ?? hook.glue}'
           : '${pickle.uri}:${step.gherkinStep?.location.line ?? pickle.location?.line ?? 0}';
@@ -294,6 +366,8 @@ final class TestCaseRunner {
         ? Status.passed
         : scenario.status;
     final willBeRetried = status == Status.failed && attempt < retry;
+    context.deadline?.cancel();
+    _active.remove(pickle);
     context.active = false;
     bus.emit(
       messages.Envelope(
@@ -389,6 +463,7 @@ final class TestCaseRunner {
     stepObject
       ..status = outcomes.last.status
       ..error = outcomes.last.error;
+    if (context.stopped != null) return _Outcome.fold(outcomes);
     for (final hook in library.afterStepHooks) {
       if (hook.appliesTo(tags)) {
         outcomes.add(
@@ -466,6 +541,7 @@ final class TestCaseRunner {
           continue;
         }
         final value = await type.transform(argument.group.values, world);
+        if (!context.active || context.stopped != null) return;
         // An unmatched optional built-in capture has no value. A custom
         // transformer's return value must always satisfy its declared T.
         if (!(type.isBuiltIn && value == null) &&
@@ -704,6 +780,16 @@ final class _AttemptContext extends ScenarioExecutionContext {
 
   String? currentStepId;
   bool active = true;
+  Timer? deadline;
+  AsyncError? stopped;
+  void Function(Object, StackTrace)? cancel;
+
+  void stop(Object error, StackTrace stack) {
+    deadline?.cancel();
+    if (stopped != null) return;
+    stopped = AsyncError(error, stack);
+    cancel?.call(error, stack);
+  }
 
   @override
   void attach(Object data, {String? mediaType, String? fileName}) {

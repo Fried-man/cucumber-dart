@@ -254,6 +254,60 @@ Feature: f
     expect(() => plan.runPickle(plan.pickles.last), throwsStateError);
   });
 
+  test(
+    'finishing a suspended case balances messages and revokes execution',
+    () async {
+      final collector = CollectingPlugin();
+      final gate = Completer<void>();
+      var later = false;
+      final plan = SuitePlan.create(
+        features: [
+          const FeatureSource(
+            'a.feature',
+            'Feature: f\n Scenario: s\n  Given a\n  Then b\n',
+          ),
+        ],
+        glue: [Given('a', () => gate.future), Then('b', () => later = true)],
+        plugins: [collector],
+      );
+      await plan.start();
+      final pending = plan.runPickle(plan.pickles.single);
+      final result = await plan.finish();
+      expect(result.success, isFalse);
+      expect((await pending).status, Status.failed);
+      gate.complete();
+      expect(later, isFalse);
+      expect(
+        collector.envelopes.where((e) => e.testCaseFinished != null),
+        hasLength(1),
+      );
+      expect(
+        collector.envelopes.where((e) => e.testStepFinished != null),
+        hasLength(1),
+      );
+      expect(collector.envelopes.last.testRunFinished!.success, isFalse);
+    },
+  );
+
+  test('an attempt deadline interrupts hung work before retrying', () async {
+    var attempts = 0;
+    final run = await runFeature(
+      'Feature: f\n Scenario: s\n  Given a\n',
+      [
+        Given('a', () async {
+          if (++attempts == 1) await Completer<void>().future;
+        }),
+      ],
+      options: const RunOptions(
+        retry: 1,
+        attemptTimeout: Duration(milliseconds: 30),
+      ),
+    );
+    expect(attempts, 2);
+    expect(run.result.success, isTrue);
+    expect(run.stepResults.first.exception!.type, 'TimeoutException');
+  });
+
   test('a broken plugin cannot prevent cleanup or other reports', () async {
     final collector = CollectingPlugin();
     final calls = <String>[];

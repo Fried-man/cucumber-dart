@@ -24,6 +24,19 @@ void _clean() {
 }
 
 void main() {
+  test('native timeout closes the case before failing the run', () async {
+    final run = await runDartTest(
+      _fixture,
+      arguments: ['--timeout', '1s', 'probes/timeout_test.dart'],
+    );
+    expect(run.exitCode, 1, reason: run.describe());
+    final messages = readNdjson(_build('timeout.ndjson'));
+    expect(ofType(messages, 'testStepFinished'), hasLength(1));
+    expect(ofType(messages, 'testCaseFinished'), hasLength(1));
+    expect(ofType(messages, 'testRunFinished').single['success'], isFalse);
+    expect(partialOrderProblems(messages), isEmpty);
+  });
+
   group('dart test on a fixture project', () {
     late DartTestRun run;
     late List<Map<String, Object?>> envelopes;

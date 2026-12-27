@@ -41,6 +41,7 @@ final class UserCodeRunner {
     FutureOr<void> Function() body, {
     required ExecutionContext context,
     Duration? timeout,
+    void Function(void Function(Object, StackTrace) cancel)? onStart,
     void Function(Object error, StackTrace stackTrace)? onLateError,
   }) {
     final completer = Completer<UserCodeResult>();
@@ -57,6 +58,7 @@ final class UserCodeRunner {
       completer.complete(UserCodeResult(stopwatch.elapsed, error, stackTrace));
     }
 
+    onStart?.call(finish);
     if (timeout != null) {
       final invocation = StackTrace.current;
       timer = Timer(timeout, () {
