@@ -12,16 +12,18 @@ Map<String, Object?> copyWorldParameters(
     if (value == null ||
         value is String ||
         value is bool ||
-        value is num && value.isFinite)
+        value is num && value.isFinite) {
       return value;
+    }
     if (!ancestors.add(value)) throw ArgumentError('Cycle at $path.');
     try {
       if (value is Map<Object?, Object?>) {
         final result = <String, Object?>{};
         for (final entry in value.entries) {
           final key = entry.key;
-          if (key is! String)
+          if (key is! String) {
             throw ArgumentError('Expected a string key at $path.');
+          }
           result[key] = copy(entry.value, '$path.$key');
         }
         return readOnly ? Map<String, Object?>.unmodifiable(result) : result;

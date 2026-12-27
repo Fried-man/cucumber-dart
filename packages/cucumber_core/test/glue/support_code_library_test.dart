@@ -131,11 +131,10 @@ void main() {
         ParameterType<Color>('color', 'red|green', (String s) => Color(s)),
       ]);
       expect(library.stepDefinitions, hasLength(1));
-      expect(
-        library.envelopes.map((e) => e.parameterType != null),
-        [false, true],
-        reason: 'messages keep definition order',
-      );
+      expect(library.envelopes.map((e) => e.parameterType != null), [
+        false,
+        true,
+      ], reason: 'messages keep definition order');
     });
 
     test('check transformers', () {

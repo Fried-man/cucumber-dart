@@ -470,8 +470,9 @@ final class _Parser {
       prefix = pattern.substring(_pos, end + 1);
     } else if (_peek('?')) {
       final flags = RegExp(r'\?[ims-]+:').matchAsPrefix(pattern, _pos);
-      if (flags == null)
+      if (flags == null) {
         throw FormatException('Unsupported group', pattern, _pos);
+      }
       prefix = flags.group(0)!;
       kind = _GroupKind.nonCapturing;
     } else {

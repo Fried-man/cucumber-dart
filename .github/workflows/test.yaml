@@ -21,8 +21,8 @@ jobs:
       matrix:
         os:
           - ubuntu-latest
-        # Minimum supported SDK (cucumber_gherkin requires ^3.8.0) and latest.
-        dart: ["3.8.0", "3.12.0"]
+        # Minimum, previous CI baseline, pinned formatter and rolling stable.
+        dart: ["3.8.0", "3.12.0", "3.14.0", "stable"]
         include:
           - os: windows-latest
             dart: "3.12.0"
@@ -42,6 +42,8 @@ jobs:
         run: dart pub get
 
       - name: Verify formatting
+        # SDK releases disagree on wrapping even at the same language level.
+        if: matrix.dart == '3.14.0'
         run: dart format --output=none --set-exit-if-changed .
 
       - name: Analyze
@@ -73,6 +75,10 @@ jobs:
   # releases pin a test_api that package:cucumber's test dependency rejects.
   flutter:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        flutter: ["3.44.1", ""]
     permissions:
       contents: read
     steps:
@@ -83,7 +89,7 @@ jobs:
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: "3.44.1"
+          flutter-version: ${{ matrix.flutter }}
 
       - name: Install dependencies
         run: |

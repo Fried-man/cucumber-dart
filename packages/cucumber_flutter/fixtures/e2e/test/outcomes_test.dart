@@ -2,9 +2,9 @@
 library;
 
 import 'package:cucumber_flutter/cucumber_flutter.dart';
-import 'package:flutter_test/flutter_test.dart' show Retry;
-import 'package:flutter_test/flutter_test.dart' show expect, find, findsNothing;
 import 'package:cucumber_flutter_e2e/counter.dart';
+import 'package:flutter_test/flutter_test.dart'
+    show Retry, expect, find, findsNothing;
 
 import 'steps.dart';
 

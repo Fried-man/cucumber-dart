@@ -168,8 +168,9 @@ final class TestCaseRunner {
           timeout: timeout,
           onLateError: (error, stack) {
             _reportLate(error, stack);
-            if (context.active && !bus.isClosed)
+            if (context.active && !bus.isClosed) {
               context.lateError(error, stack);
+            }
           },
         ),
         zoneValues: {context: id},
