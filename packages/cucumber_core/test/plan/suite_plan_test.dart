@@ -254,6 +254,51 @@ Feature: f
     expect(() => plan.runPickle(plan.pickles.last), throwsStateError);
   });
 
+  test('a broken plugin cannot prevent cleanup or other reports', () async {
+    final collector = CollectingPlugin();
+    final calls = <String>[];
+    final plan = SuitePlan.create(
+      features: [const FeatureSource('shop.feature', _feature)],
+      glue: [..._glue, AfterAll(() => calls.add('after'))],
+      plugins: [
+        CallbackPlugin(
+          (e) {
+            if (e.testCaseStarted != null) {
+              calls.add('write');
+              throw StateError('write failed');
+            }
+          },
+          onClose: () async {
+            calls.add('close');
+            throw StateError('close failed');
+          },
+        ),
+        collector,
+      ],
+    );
+    final result = await const SerialHost().run(plan);
+    expect(result.success, isFalse);
+    expect(result.pluginErrors, hasLength(2));
+    expect(result.error.toString(), contains('write failed'));
+    expect(calls, ['write', 'after', 'close']);
+    expect(collector.isClosed, isTrue);
+    expect(collector.envelopes.last.testRunFinished!.success, isFalse);
+  });
+
+  test('a close-only failure also fails the returned result', () async {
+    final collector = CollectingPlugin();
+    final result = await const SerialHost().run(
+      _plan(
+        plugins: [
+          CallbackPlugin((_) {}, onClose: () => throw StateError('close')),
+          collector,
+        ],
+      ),
+    );
+    expect(result.success, isFalse);
+    expect(collector.isClosed, isTrue);
+  });
+
   test(
     'once started, runPickle only uses the microtasks of its zone',
     () async {

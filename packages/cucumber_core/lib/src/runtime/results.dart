@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cucumber_messages/cucumber_messages.dart' as messages;
 
 import '../status.dart';
@@ -111,6 +113,7 @@ final class TestRunResult {
     required this.testCases,
     required this.hooks,
     this.error,
+    this.pluginErrors = const [],
   });
 
   /// Whether the run succeeded: no final attempt ended PENDING, UNDEFINED,
@@ -126,4 +129,7 @@ final class TestRunResult {
 
   /// An internal error that ended the run, if any.
   final Object? error;
+
+  /// Failures delivering or closing plugins, including secondary failures.
+  final List<AsyncError> pluginErrors;
 }

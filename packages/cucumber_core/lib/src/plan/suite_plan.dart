@@ -331,18 +331,27 @@ final class SuitePlan {
   Future<TestRunResult> finish() => _finishing ??= _finish();
 
   Future<TestRunResult> _finish() async {
-    if (parseErrors.isNotEmpty) _success = false;
-    if (_starting == null) {
-      await _bus.close();
-      return TestRunResult(
-        success: _success,
-        testCases: const [],
-        hooks: const [],
-      );
-    }
-    await _starting;
     try {
-      for (final hook in library.afterAllHooks) {
+      await _finishRun();
+    } finally {
+      await _bus.close();
+    }
+    final errors = _bus.errors;
+    return TestRunResult(
+      success: _success && errors.isEmpty,
+      testCases: List.unmodifiable(_results),
+      hooks: List.unmodifiable(_hookResults),
+      error: _internalError ?? errors.firstOrNull?.error,
+      pluginErrors: errors,
+    );
+  }
+
+  Future<void> _finishRun() async {
+    if (parseErrors.isNotEmpty) _success = false;
+    if (_starting == null) return;
+    await _starting;
+    for (final hook in library.afterAllHooks) {
+      try {
         final result = await _runner.runTestRunHook(
           hook,
           _testRun,
@@ -350,11 +359,14 @@ final class SuitePlan {
         );
         _hookResults.add(result);
         if (result.status.isFailedish) _success = false;
+      } on Object catch (e, st) {
+        _internalError ??= e;
+        _internalStackTrace ??= st;
       }
-    } on Object catch (e, st) {
-      _internalError ??= e;
-      _internalStackTrace ??= st;
     }
+    final pluginError = _bus.errors.firstOrNull;
+    _internalError ??= pluginError?.error;
+    _internalStackTrace ??= pluginError?.stackTrace;
     final error = _internalError;
     if (error != null) _success = false;
     _bus.emit(
@@ -371,13 +383,6 @@ final class SuitePlan {
               : exceptionMessage(error, _internalStackTrace),
         ),
       ),
-    );
-    await _bus.close();
-    return TestRunResult(
-      success: _success,
-      testCases: List.unmodifiable(_results),
-      hooks: List.unmodifiable(_hookResults),
-      error: error,
     );
   }
 }
@@ -399,11 +404,16 @@ final class SerialHost implements TestHost {
 
   /// Runs every pickle of [plan] and returns the run's result.
   Future<TestRunResult> run(SuitePlan plan) async {
-    await plan.start();
-    for (final pickle in plan.pickles) {
-      if (plan.beforeAllFailed) break;
-      await plan.runPickle(pickle);
+    final TestRunResult result;
+    try {
+      await plan.start();
+      for (final pickle in plan.pickles) {
+        if (plan.beforeAllFailed) break;
+        await plan.runPickle(pickle);
+      }
+    } finally {
+      result = await plan.finish();
     }
-    return plan.finish();
+    return result;
   }
 }

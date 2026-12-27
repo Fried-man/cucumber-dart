@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cucumber_messages/cucumber_messages.dart' as messages;
 
 import 'plugin.dart';
@@ -12,6 +14,11 @@ final class MessageBus {
   MessageBus([List<Plugin> plugins = const []]) : _plugins = [...plugins];
 
   final List<Plugin> _plugins;
+  final Set<Plugin> _disabled = Set.identity();
+  final List<AsyncError> _errors = [];
+
+  /// Observer errors in delivery order, including failures during shutdown.
+  List<AsyncError> get errors => List.unmodifiable(_errors);
   final List<messages.Envelope> _buffer = [];
   bool _started = false;
   bool _closed = false;
@@ -58,13 +65,23 @@ final class MessageBus {
     _closed = true;
     _buffer.clear();
     for (final plugin in _plugins) {
-      await plugin.close();
+      try {
+        await plugin.close();
+      } on Object catch (error, stack) {
+        _errors.add(AsyncError(error, stack));
+      }
     }
   }
 
   void _deliver(messages.Envelope envelope) {
     for (final plugin in _plugins) {
-      plugin.onMessage(envelope);
+      if (_disabled.contains(plugin)) continue;
+      try {
+        plugin.onMessage(envelope);
+      } on Object catch (error, stack) {
+        _disabled.add(plugin);
+        _errors.add(AsyncError(error, stack));
+      }
     }
   }
 }
