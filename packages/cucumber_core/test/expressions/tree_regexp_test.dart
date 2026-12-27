@@ -33,6 +33,25 @@ void _expectConsistent(String pattern, String text) {
 }
 
 void main() {
+  test('legacy numeric escapes retain native matching and values', () {
+    final native = RegExp(r'^(a)\2$');
+    final tree = TreeRegexp(native);
+    for (final text in ['aa', 'a\u0002']) {
+      final match = native.firstMatch(text);
+      expect(tree.match(text)?.children.single.value, match?.group(1));
+    }
+  });
+
+  test('scoped modifiers preserve nested captures where supported', () {
+    final RegExp pattern;
+    try {
+      pattern = RegExp(r'^(?i:a)(?i:(b))+$');
+    } on FormatException {
+      return; // Older Dart VMs do not support scoped modifiers.
+    }
+    expect(_format(TreeRegexp(pattern).match('AbB')!), 'AbB@0[B@2]');
+  });
+
   test('reports offsets of top-level groups', () {
     expect(
       _match(r'^a (.*?) with (.*?)$', 'a step with multiple definitions'),

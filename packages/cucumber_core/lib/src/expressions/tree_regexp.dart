@@ -82,8 +82,12 @@ final class TreeRegexp {
       final parser = _Parser(regexp.pattern);
       ast = parser.parse();
       capturing = parser.capturingGroups;
-    } on FormatException {
-      return TreeRegexp._fallback(regexp);
+    } on FormatException catch (error) {
+      throw FormatException(
+        'Cannot determine capture groups: ${error.message}',
+        regexp.pattern,
+        error.offset,
+      );
     }
     final root = GroupShape._(regexp.pattern, _shapes(ast));
     try {
@@ -113,13 +117,6 @@ final class TreeRegexp {
     this._ast,
   );
 
-  TreeRegexp._fallback(this.regexp)
-    : root = GroupShape._(regexp.pattern, const []),
-      _rewritten = null,
-      _layout = null,
-      _newIndexes = const [],
-      _ast = null;
-
   /// The original regular expression.
   final RegExp regexp;
 
@@ -136,39 +133,60 @@ final class TreeRegexp {
   /// Matches [text], returning the root group (the whole match) with every
   /// capture group nested in it, or `null` when [text] does not match.
   MatchedGroup? match(String text) {
+    // Extra measuring groups can change the meaning of a legacy numeric
+    // escape. Never use the instrumented pattern to select a definition.
+    final native = regexp.firstMatch(text);
+    if (native == null) return null;
     final rewritten = _rewritten;
     final layout = _layout;
     final ast = _ast;
-    if (rewritten == null || layout == null || ast == null) {
-      final match = regexp.firstMatch(text);
-      if (match == null) return null;
+    final match = rewritten?.firstMatch(text);
+    if (match == null ||
+        layout == null ||
+        ast == null ||
+        native.start != match.start ||
+        native.end != match.end ||
+        !_sameCaptures(native, match)) {
       var next = 1;
       MatchedGroup build(GroupShape shape) {
         final index = next++;
-        return MatchedGroup(match.group(index), null, [
+        return MatchedGroup(native.group(index), null, [
           for (final child in shape.children) build(child),
         ]);
       }
 
-      return MatchedGroup(match.group(0), match.start, [
+      return MatchedGroup(native.group(0), native.start, [
         for (final child in root.children) build(child),
       ]);
     }
 
-    final match = rewritten.firstMatch(text);
-    if (match == null) return null;
     final starts = <_GroupNode, int>{};
     _walkAlternation(layout, match.start, match, starts);
     MatchedGroup build(_GroupNode node) {
-      final value = match.group(_newIndexes[node.number! - 1]);
-      return MatchedGroup(value, value == null ? null : starts[node], [
+      final value = native.group(node.number!);
+      final start = starts[node];
+      final known =
+          value != null &&
+          start != null &&
+          start >= 0 &&
+          start <= text.length &&
+          text.startsWith(value, start);
+      return MatchedGroup(value, known ? start : null, [
         for (final child in _capturingChildren(node.body)) build(child),
       ]);
     }
 
-    return MatchedGroup(match.group(0), match.start, [
+    return MatchedGroup(native.group(0), native.start, [
       for (final child in _capturingChildren(ast)) build(child),
     ]);
+  }
+
+  bool _sameCaptures(RegExpMatch native, RegExpMatch measured) {
+    if (native.groupCount != _newIndexes.length) return false;
+    for (var i = 0; i < _newIndexes.length; i++) {
+      if (native.group(i + 1) != measured.group(_newIndexes[i])) return false;
+    }
+    return true;
   }
 }
 
@@ -451,7 +469,11 @@ final class _Parser {
       kind = _GroupKind.named;
       prefix = pattern.substring(_pos, end + 1);
     } else if (_peek('?')) {
-      throw FormatException('Unsupported group', pattern, _pos);
+      final flags = RegExp(r'\?[ims-]+:').matchAsPrefix(pattern, _pos);
+      if (flags == null)
+        throw FormatException('Unsupported group', pattern, _pos);
+      prefix = flags.group(0)!;
+      kind = _GroupKind.nonCapturing;
     } else {
       kind = _GroupKind.capturing;
     }
@@ -627,7 +649,9 @@ final class _Emitter {
           items.add(_LGroup(node, index, body));
         } else {
           final measure = _open();
+          _pieces.add('(${node.prefix}');
           final body = emitAlternation(node.body);
+          _close();
           _close();
           items.add(_LMeasured(measure, body));
         }
@@ -635,7 +659,9 @@ final class _Emitter {
         final measure = _open();
         final inner = _open(node.isCapturing ? node.prefix : '');
         if (node.isCapturing) indexOf[node] = inner;
+        if (!node.isCapturing) _pieces.add('(${node.prefix}');
         final body = emitAlternation(node.body);
+        if (!node.isCapturing) _close();
         _close(term.quantifier);
         _close();
         items.add(
