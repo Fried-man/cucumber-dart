@@ -317,12 +317,18 @@ final class TestCaseRunner {
     final outcomes = <_Outcome>[];
     for (final hook in library.beforeStepHooks) {
       if (hook.appliesTo(tags)) {
-        outcomes.add(
-          await _runHook(hook, world!, stepObject, context, scenario),
+        final guard = await _runHook(
+          hook,
+          world!,
+          stepObject,
+          context,
+          scenario,
         );
+        outcomes.add(guard);
+        if (guard.status != Status.passed) break;
       }
     }
-    if (!outcomes.any((o) => o.status == Status.failed)) {
+    if (outcomes.isEmpty || outcomes.last.status == Status.passed) {
       final outcome = await _invokeStep(
         step.matches.single,
         pickleStep,
@@ -330,10 +336,10 @@ final class TestCaseRunner {
         context,
       );
       outcomes.add(outcome);
-      stepObject
-        ..status = outcome.status
-        ..error = outcome.error;
     }
+    stepObject
+      ..status = outcomes.last.status
+      ..error = outcomes.last.error;
     for (final hook in library.afterStepHooks) {
       if (hook.appliesTo(tags)) {
         outcomes.add(

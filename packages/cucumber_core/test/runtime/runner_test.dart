@@ -67,6 +67,29 @@ Feature: f
   });
 
   group('step hooks', () {
+    for (final status in [Status.skipped, Status.pending, Status.failed]) {
+      test('$status stops guards and body but preserves cleanup', () async {
+        final seen = <Object>[];
+        final run = await runFeature(
+          'Feature: f\n  Scenario: s\n    Given guarded\n    And later\n',
+          [
+            BeforeStep(() {
+              if (status == Status.skipped) cucumber.skip('stop');
+              if (status == Status.pending) pending();
+              throw StateError('failed guard');
+            }),
+            BeforeStep(() => seen.add('second guard')),
+            Given('guarded', () => seen.add('body')),
+            Given('later', () => seen.add('later')),
+            AfterStep((Step step) => seen.add(step.status)),
+            After(() => seen.add('cleanup')),
+          ],
+        );
+        expect(seen, [status, 'cleanup']);
+        expect(run.statuses.single, [status, Status.skipped, Status.passed]);
+      });
+    }
+
     test('fold into the step result and see its outcome', () async {
       final seen = <String>[];
       final run = await runFeature(

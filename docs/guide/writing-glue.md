@@ -286,7 +286,7 @@ final shopHooks = <Glue>[
 | Hook | Runs | Accepted bodies |
 |---|---|---|
 | `Before`, `After` | Before and after each scenario | `()`, `(World)`, `(Scenario)`, `(World, Scenario)` |
-| `BeforeStep`, `AfterStep` | Before and after each step | `()`, `(World)`, `(Step)`, `(World, Step)` |
+| `BeforeStep`, `AfterStep` | Before and after each step. A skipped, pending or failed guard stops later guards and the body. `AfterStep` still sees that outcome. | `()`, `(World)`, `(Step)`, `(World, Step)` |
 | `BeforeAll`, `AfterAll` | Once, before the first scenario and after the last one | `()`, `(TestRun)` |
 
 - **`tags`** is a tag expression that selects the scenarios the hook runs for, such as `'@slow'` or
