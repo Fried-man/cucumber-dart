@@ -54,6 +54,36 @@ DataTable table(List<List<String>> rows, [List<Glue> types = const []]) =>
     );
 
 void main() {
+  test('rejects duplicate headers after conversion and replacement', () {
+    final duplicate = throwsA(
+      isA<ConversionException>().having(
+        (e) => e.message,
+        'message',
+        contains('columns 1 and 2'),
+      ),
+    );
+    final numbers = DataTable([
+      ['01', '1'],
+      ['a', 'b'],
+    ]);
+    expect(numbers.asMaps<int, String>, duplicate);
+    final names = DataTable([
+      ['n', 'n'],
+      ['a', 'b'],
+    ]);
+    expect(names.asMaps<String, String>, duplicate);
+    final entry = EntryTypeSpec<String>((row) => 'unused', '[empty]');
+    expect(
+      () => entry.toList<String>(
+        DataTable([
+          ['', '[empty]'],
+          ['a', 'b'],
+        ]),
+      ),
+      duplicate,
+    );
+  });
+
   final people = [
     ['name', 'age'],
     ['Ada', '36'],

@@ -70,6 +70,20 @@ sealed class DataTableTypeSpec<T> {
   }
 }
 
+/// Rejects collisions after conversion, before any row can lose a value.
+void checkHeaderKeys<T>(List<T> keys) {
+  final columns = <T, int>{};
+  for (final (index, key) in keys.indexed) {
+    final first = columns[key];
+    if (first != null) {
+      throw ConversionException(
+        'Duplicate header "$key" in columns $first and ${index + 1}.',
+      );
+    }
+    columns[key] = index + 1;
+  }
+}
+
 /// A `DataTableType<T>.entry`: each data row, keyed by the header row, is one
 /// `T`.
 final class EntryTypeSpec<T> extends DataTableTypeSpec<T> {
@@ -85,6 +99,7 @@ final class EntryTypeSpec<T> extends DataTableTypeSpec<T> {
     final out = <R>[];
     if (table.isEmpty) return out;
     final header = [for (final cell in table.row(0)) _replace(cell)];
+    checkHeaderKeys(header);
     for (var r = 1; r < table.height; r++) {
       final row = table.row(r);
       final entry = <String, String>{

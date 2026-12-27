@@ -97,6 +97,7 @@ final class DataTable {
   List<Map<K, V>> asMaps<K, V>() {
     if (_rows.isEmpty) return [];
     final keys = [for (final cell in _rows.first) _converter.cell<K>(cell)];
+    checkHeaderKeys(keys);
     return [
       for (var r = 1; r < _rows.length; r++)
         <K, V>{
