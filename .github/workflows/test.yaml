@@ -68,6 +68,23 @@ jobs:
           done
           exit $status
 
+  lower-bounds:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: dart-lang/setup-dart@6afc89df92d6eb3834022f73cd65adc8cdfcb92d
+        with:
+          sdk: stable
+      - run: dart pub downgrade
+      - run: dart test test/compatibility
+        working-directory: packages/cucumber_core
+      - run: dart test test/compatibility_host_test.dart
+        working-directory: packages/cucumber
+
   # cucumber_flutter is a Flutter package outside the pub workspace (with its
   # example and fixtures in a pub workspace of its own), so the jobs above,
   # which use a plain Dart SDK, exclude it (docs/decisions/0021). Formatting is

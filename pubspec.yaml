@@ -20,4 +20,6 @@ workspace:
   - packages/cucumber_query
 
 dev_dependencies:
+  # Older test runners allow 3.x, which expects a removed SDK snapshot.
+  frontend_server_client: ^4.0.0
   lints: ^6.0.0
