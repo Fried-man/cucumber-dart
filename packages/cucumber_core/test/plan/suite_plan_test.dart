@@ -352,8 +352,9 @@ Feature: f
                 await Future<void>.delayed(Duration.zero);
                 seen.add('meta');
               }
-              if (event.testCaseStarted != null)
+              if (event.testCaseStarted != null) {
                 throw StateError('async write');
+              }
             }, onClose: () => seen.add('close')),
             collector,
           ],
