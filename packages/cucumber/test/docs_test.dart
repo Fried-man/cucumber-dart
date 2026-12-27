@@ -166,9 +166,9 @@ void main() {
       };
       final options = {
         for (final match in RegExp(
-          r'^\s*(-\w), (--[\w-]+)',
+          r'^[ \t]*(?:(-\w), )?(--[\w-]+)',
           multiLine: true,
-        ).allMatches(mergeUsage)) ...[match[1]!, match[2]!],
+        ).allMatches(mergeUsage)) ...[?match[1], match[2]!],
       };
       expect(options, isNotEmpty);
       expect(documented, options);
