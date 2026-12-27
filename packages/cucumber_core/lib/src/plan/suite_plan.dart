@@ -348,6 +348,15 @@ final class SuitePlan {
     }
   }
 
+  /// Records a failure observed by the host after the scenario body returned.
+  /// Completed steps remain immutable; the run carries the host exception.
+  void recordHostFailure(Object error, StackTrace stack) {
+    if (_finishing != null) throw StateError('The run has finished.');
+    _internalError ??= error;
+    _internalStackTrace ??= stack;
+    _success = false;
+  }
+
   /// Stops a case abandoned by a native test timeout or interrupted host.
   void abortPickle(PickleNode node) {
     if (!_running.contains(node)) return;

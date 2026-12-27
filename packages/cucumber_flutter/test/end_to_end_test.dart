@@ -2,6 +2,7 @@
 @Timeout(Duration(minutes: 10))
 library;
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +11,22 @@ import 'package:path/path.dart' as p;
 import 'support/flutter_test_runner.dart';
 
 void main() {
+  test('pending timers fail both the native process and the run', () async {
+    final directory = projectDirectory('fixtures/e2e');
+    final run = await runFlutterTest(
+      directory,
+      arguments: ['probes/timer_test.dart'],
+      environment: {'CUCUMBER_PLUGIN': 'message:build/timer.ndjson'},
+    );
+    expect(run.exitCode, 1, reason: run.describe());
+    final lines = File(
+      p.join(directory, 'build', 'timer.ndjson'),
+    ).readAsLinesSync();
+    final last = jsonDecode(lines.last) as Map<String, dynamic>;
+    expect(last['testRunFinished'], containsPair('success', false));
+    expect(lines.last.toLowerCase(), contains('timer'));
+  });
+
   group('flutter test on two entry files', () {
     final directory = projectDirectory('fixtures/e2e');
     final build = p.join(directory, 'build');

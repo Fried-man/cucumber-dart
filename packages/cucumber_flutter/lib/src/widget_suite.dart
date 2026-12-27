@@ -1,5 +1,6 @@
 import 'package:cucumber/cucumber.dart';
 import 'package:cucumber/hosting.dart';
+import 'package:flutter/foundation.dart' show FlutterError;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'flutter_world.dart';
@@ -93,19 +94,46 @@ final class CucumberWidgetSuite<W extends Object> {
     }
   }
 
-  void _declare<V extends Object>(V Function()? defaultWorld) =>
-      declareCucumberSuite<V>(
-        options,
-        defaultWorld: defaultWorld,
-        // testWidgets cannot take the scenario's location.
-        declareScenario: (name, body, {required location, tags, timeout}) =>
-            testWidgets(
-              name,
-              (tester) => runWithTester(tester, body),
-              tags: tags,
-              timeout: timeout,
-              retry: 0,
-            ),
-        afterUserCode: throwTakenException,
-      );
+  void _declare<V extends Object>(V Function()? defaultWorld) {
+    var completedBody = false;
+    declareCucumberSuite<V>(
+      options,
+      defaultWorld: defaultWorld,
+      registerHostFailures: (report) {
+        // Install before the binding snapshots its invariants and restore
+        // after it reports pending timers and other post-body exceptions.
+        setUp(() {
+          final previous = reportTestException;
+          reportTestException = (details, description) {
+            if (completedBody) {
+              report(
+                FlutterError(
+                  'Widget test "$description": ${details.exceptionAsString()}',
+                ),
+                details.stack ?? StackTrace.current,
+              );
+            }
+            previous(details, description);
+          };
+          addTearDown(() {
+            completedBody = false;
+            reportTestException = previous;
+          });
+        });
+      },
+      // testWidgets cannot take the scenario's location.
+      declareScenario: (name, body, {required location, tags, timeout}) =>
+          testWidgets(
+            name,
+            (tester) async {
+              await runWithTester(tester, body);
+              completedBody = true;
+            },
+            tags: tags,
+            timeout: timeout,
+            retry: 0,
+          ),
+      afterUserCode: throwTakenException,
+    );
+  }
 }

@@ -120,6 +120,7 @@ void declareCucumberSuite<W extends Object>(
   CucumberOptions options, {
   W Function()? defaultWorld,
   ScenarioTestDeclarer declareScenario = declarePackageTest,
+  void Function(void Function(Object, StackTrace) report)? registerHostFailures,
   FutureOr<void> Function()? afterUserCode,
 }) {
   final glue = options.glue;
@@ -166,6 +167,7 @@ void declareCucumberSuite<W extends Object>(
     platform: platform,
     afterUserCode: afterUserCode,
   );
+  registerHostFailures?.call(plan.recordHostFailure);
   PackageTestHost(
     packageRoot: packageRoot,
     mapTags: config.mapTags,
