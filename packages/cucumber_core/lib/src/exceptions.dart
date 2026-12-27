@@ -38,7 +38,10 @@ Never pending([String message = 'TODO: implement me']) =>
 
 /// Skips the current step or hook, and the rest of the scenario, by throwing a
 /// [SkippedException].
-Never skip([String? reason]) => throw SkippedException(reason);
+Never skipScenario([String? reason]) => throw SkippedException(reason);
+
+/// Alias for [skipScenario]. Prefer [skipScenario] alongside `package:test`.
+Never skip([String? reason]) => skipScenario(reason);
 
 /// A problem with a single glue value, found when the glue loads.
 final class GlueError {

@@ -317,7 +317,7 @@ final checkoutSteps = <Glue>[
   }),
   Given('I pay in {word}', (ShopWorld w, String currency) {
     if (currency != w.parameters['currency']) {
-      skip('Payments in $currency are not supported yet');
+      skipScenario('Payments in $currency are not supported yet');
     }
   }),
   When('I pay', (ShopWorld w) async {
@@ -362,12 +362,12 @@ The checkout steps above show the outcomes a step can have:
 |---|---|---|
 | Returns (or its `Future` completes) | passed | Continues |
 | Calls `pending()` or throws `PendingException` | pending | Fails; the remaining steps are skipped |
-| Calls `skip()` or throws `SkippedException` | skipped | Skipped; the remaining steps are skipped |
+| Calls `skipScenario()` or throws `SkippedException` | skipped | Skipped; the remaining steps are skipped |
 | Throws anything else, such as a failed `expect` | failed | Fails; the remaining steps are skipped |
 
 `After` hooks run in every case. A run succeeds only if no scenario ended failed, pending, undefined or ambiguous:
 there is no non-strict mode. A skipped scenario is reported to `package:test` as skipped, with the reason given to
-`skip()`.
+`skipScenario()`. The shorter alias `skip()` can collide with `package:test` 1.34 and later.
 
 ## Timeouts and retries
 

@@ -22,7 +22,7 @@ final glue = <Glue>[
     );
   }),
   Given('a pending step', () => pending('not yet')),
-  Given('a skipped step', () => skip('not here')),
+  Given('a skipped step', () => skipScenario('not here')),
   Given('a step that fails the first attempt', (FlutterWorld w) {
     if (w.scenario.attempt == 0) throw StateError('first attempt');
   }),

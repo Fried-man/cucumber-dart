@@ -48,7 +48,8 @@ export 'src/exceptions.dart'
         PendingException,
         SkippedException,
         pending,
-        skip;
+        skip,
+        skipScenario;
 export 'src/glue/glue.dart'
     show
         After,

@@ -76,7 +76,7 @@
 ///   used.
 /// - [attach], [log] and [link] add attachments to the report, and [attachFile]
 ///   attaches a file.
-/// - [pending] and [skip] mark a step as pending or skipped. Any other
+/// - [pending] and [skipScenario] mark a step as pending or skipped. Any other
 ///   exception, including a failed `expect`, fails it. [Status] lists the
 ///   results.
 /// - [DataTable.diff] throws a [TableDiffException] when two tables differ,

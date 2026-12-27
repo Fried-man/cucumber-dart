@@ -95,7 +95,7 @@ final checkoutSteps = <Glue>[
   }),
   Given('I pay in {word}', (ShopWorld w, String currency) {
     if (currency != w.parameters['currency']) {
-      skip('Payments in $currency are not supported yet');
+      skipScenario('Payments in $currency are not supported yet');
     }
   }),
   When('I pay', (ShopWorld w) async {
