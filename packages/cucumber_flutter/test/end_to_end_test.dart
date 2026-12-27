@@ -97,7 +97,11 @@ void main() {
       final test = run.test('Outcomes passed');
       expect(test.url, 'package:flutter_test/src/widget_tester.dart');
       expect(test.rootUrl, endsWith('/fixtures/e2e/test/outcomes_test.dart'));
-      expect(test.rootLine, 5);
+      final entry = File(p.join(directory, 'test', 'outcomes_test.dart'));
+      expect(
+        entry.readAsLinesSync()[test.rootLine! - 1],
+        contains('cucumberWidgets('),
+      );
     });
 
     test('prints the summary of each suite', () {
