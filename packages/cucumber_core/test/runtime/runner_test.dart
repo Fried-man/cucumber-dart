@@ -166,6 +166,17 @@ Feature: f
   });
 
   group('user code', () {
+    test('retains secondary failures as step attachments', () async {
+      final primary = StateError('primary');
+      final run = await runFeature('Feature: f\n Scenario: s\n  Given a\n', [
+        Given('a', () => throw primary),
+        AfterStep(() => throw StateError('cleanup')),
+      ]);
+      expect(run.result.testCases.single.decisiveStep!.error, same(primary));
+      expect(run.attachments.single.body, contains('cleanup'));
+      expect(run.attachments.single.testStepId, isNotNull);
+    });
+
     test('times out', () async {
       final run = await runFeature(
         'Feature: f\n  Scenario: s\n    Given a slow step\n',
@@ -180,6 +191,10 @@ Feature: f
       expect(
         run.result.testCases.single.steps.single.error,
         isA<TimeoutException>(),
+      );
+      expect(
+        run.result.testCases.single.steps.single.stackTrace.toString(),
+        isNotEmpty,
       );
     });
 

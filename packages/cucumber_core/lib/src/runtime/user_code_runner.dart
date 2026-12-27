@@ -58,10 +58,11 @@ final class UserCodeRunner {
     }
 
     if (timeout != null) {
+      final invocation = StackTrace.current;
       timer = Timer(timeout, () {
         finish(
           TimeoutException('Timed out after $timeout', timeout),
-          StackTrace.empty,
+          invocation,
         );
       });
     }

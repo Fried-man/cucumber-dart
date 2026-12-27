@@ -361,6 +361,16 @@ final class TestCaseRunner {
         );
       }
     }
+    // Messages has one result per pickle step. Preserve the original
+    // exception for the host and attach any additional cleanup failures.
+    for (final failure
+        in outcomes.where((o) => o.status == Status.failed).skip(1)) {
+      context.attach(
+        'Additional failure in "${pickleStep.text}":\n'
+        '${errorMessage(failure.error!, failure.stackTrace)}',
+        mediaType: 'text/x.cucumber.stacktrace+plain',
+      );
+    }
     return _Outcome.fold(outcomes);
   }
 
