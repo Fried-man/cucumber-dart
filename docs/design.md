@@ -634,7 +634,7 @@ The rules below are applied in order, and the first one that matches decides the
 
 - Test-run hooks are reported as SKIPPED (`testRunHookStarted` and `testRunHookFinished` are still emitted).
 - Scenario hooks and defined steps are SKIPPED; undefined and ambiguous steps keep those statuses.
-- No user code runs, but the World factory is called.
+- No step, hook or World factory runs.
 - *(Proposed)* As in cucumber-jvm and cucumber-ruby, a dry run fails when steps are undefined or ambiguous. That
   makes "are all steps implemented?" a useful CI check.
 

@@ -164,10 +164,14 @@ final class TestCaseRunner {
     Object? worldError;
     StackTrace? worldStackTrace;
     try {
-      world = runInContext(context, worldFactory);
+      if (!dryRun) world = runInContext(context, worldFactory);
     } on Object catch (e, st) {
       worldError = e;
       worldStackTrace = st;
+      context.attach(
+        'World creation failed: ${errorMessage(e, st)}',
+        mediaType: 'text/x.cucumber.stacktrace+plain',
+      );
     }
 
     var skipRest = false;
@@ -231,14 +235,32 @@ final class TestCaseRunner {
         ),
       );
       results.add(
-        outcome.toResult(_describe(step), location, isHook: hook != null),
+        outcome.toResult(
+          worldError != null && results.isEmpty
+              ? 'World creation'
+              : _describe(step),
+          location,
+          isHook: hook != null,
+        ),
       );
     }
 
     context.currentStepId = null;
     if (worldError != null && testCase.steps.isEmpty) {
-      scenario._record(
-        _Outcome.failed(Duration.zero, worldError, worldStackTrace),
+      final failure = _Outcome.failed(
+        Duration.zero,
+        worldError,
+        worldStackTrace,
+      );
+      scenario._record(failure);
+      // Keep the failure available to the host without inventing a Messages
+      // test step that was never part of the test case.
+      results.add(
+        failure.toResult(
+          'World creation',
+          '${pickle.uri}:${pickle.location?.line ?? 1}',
+          isHook: false,
+        ),
       );
     }
     final status = scenario.status == Status.unknown

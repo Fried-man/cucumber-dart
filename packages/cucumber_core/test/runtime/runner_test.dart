@@ -47,7 +47,7 @@ Feature: f
         options: const RunOptions(dryRun: true),
       );
       expect(calls, isEmpty);
-      expect(CountingWorld.instances, 1, reason: 'the World is still created');
+      expect(CountingWorld.instances, 0);
       expect(run.statuses.single, [
         Status.skipped,
         Status.skipped,
@@ -64,6 +64,21 @@ Feature: f
       );
       expect(run.result.success, isFalse);
     });
+  });
+
+  test('empty scenario retains World creation failure and stack', () async {
+    final error = StateError('factory');
+    final run = await runFeature<World>(
+      'Feature: f\n Scenario: empty\n',
+      [],
+      world: () => throw error,
+    );
+    final failure = run.result.testCases.single.decisiveStep!;
+    expect(failure.error, same(error));
+    expect(failure.stackTrace, isNotNull);
+    expect(run.attachments.single.body, contains('World creation failed'));
+    expect(run.stepResults, isEmpty);
+    expect(run.result.success, isFalse);
   });
 
   group('step hooks', () {
