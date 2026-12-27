@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:meta/meta.dart';
 
 import '../data/data_table.dart';
@@ -271,6 +273,22 @@ final class AfterAll extends HookGlue {
 ///     (String from, String to) => Flight(from, to)),
 /// ```
 final class ParameterType<T> extends Glue {
+  /// Defines a type with one mandatory text argument and a typed result.
+  /// Use [ParameterType.new] for optional groups or World injection.
+  ParameterType.single(
+    String name,
+    String pattern,
+    FutureOr<T> Function(String text) transform, {
+    bool useForSnippets = true,
+    bool preferForRegexpMatch = false,
+  }) : this(
+         name,
+         pattern,
+         transform,
+         useForSnippets: useForSnippets,
+         preferForRegexpMatch: preferForRegexpMatch,
+       );
+
   /// Defines the parameter type `{name}`.
   ///
   /// [regexp] is a `String`, a `RegExp`, or a `List` of either. The `i` and

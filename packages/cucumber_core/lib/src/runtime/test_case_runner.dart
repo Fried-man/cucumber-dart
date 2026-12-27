@@ -408,7 +408,10 @@ final class TestCaseRunner {
             continue;
           }
           final value = await type.transform(argument.group.values, world);
-          if (value != null && !type.witness.accepts(value)) {
+          // An unmatched optional built-in capture has no value. A custom
+          // transformer's return value must always satisfy its declared T.
+          if (!(type.isBuiltIn && value == null) &&
+              !type.witness.accepts(value)) {
             throw TransformerResultException(
               'The transformer of {${type.name}} returned a '
               '${value.runtimeType}, which is not a ${type.witness}.',

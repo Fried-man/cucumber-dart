@@ -477,6 +477,27 @@ Feature: f
   });
 
   group('parameter types', () {
+    test('a nullable step cannot weaken a transformer result type', () async {
+      const feature = 'Feature: f\n Scenario: s\n  Given a\n';
+      var called = false;
+      final step = Given('{x}', (int? n) => called = true);
+      final invalid = await runFeature(feature, [
+        ParameterType<int>('x', 'a', (String s) async => null),
+        step,
+      ]);
+      expect(called, isFalse);
+      expect(
+        invalid.result.testCases.single.decisiveStep!.error,
+        isA<TransformerResultException>(),
+      );
+      final valid = await runFeature(feature, [
+        ParameterType<int?>.single('x', 'a', (s) => int.tryParse(s)),
+        step,
+      ]);
+      expect(valid.result.success, isTrue);
+      expect(called, isTrue);
+    });
+
     test('transformers can use the World and be async', () async {
       final run = await runFeature(
         'Feature: f\n  Scenario: s\n    Given "Ada" logs in\n',
