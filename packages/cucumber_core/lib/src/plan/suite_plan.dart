@@ -245,6 +245,8 @@ final class SuitePlan {
   Object? _internalError;
   StackTrace? _internalStackTrace;
   final List<TestCaseResult> _results = [];
+  late final Set<PickleNode> _selected = Set<PickleNode>.identity()
+    ..addAll(pickles);
   final Set<PickleNode> _running = {};
   final List<StepResult> _hookResults = [];
   Future<TestRunResult>? _finishing;
@@ -297,6 +299,10 @@ final class SuitePlan {
 
   /// Runs [node] (starting the run first if needed) and returns its result.
   ///
+  /// Use a node from this plan's [pickles] or [children] tree. A node from
+  /// another plan throws [ArgumentError], even if its pickle ID matches.
+  /// Running the same node concurrently or after [finish] throws [StateError].
+  ///
   /// If a `BeforeAll` hook failed, nothing runs and the result says why.
   ///
   /// Once the run has started, this only uses futures and microtasks of the
@@ -305,6 +311,9 @@ final class SuitePlan {
   /// only flushes its own queue) can call it from there.
   Future<TestCaseResult> runPickle(PickleNode node) async {
     if (_finishing != null) throw StateError('The run has finished.');
+    if (!_selected.contains(node)) {
+      throw ArgumentError.value(node, 'node', 'Not selected by this plan.');
+    }
     if (!_running.add(node)) throw StateError('Scenario already running.');
     try {
       return await _runPickle(node);
