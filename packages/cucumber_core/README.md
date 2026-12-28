@@ -8,7 +8,7 @@ configuration and reports, and re-exports this package's glue API, so test code 
 directly.
 
 Depend on `cucumber_core` to build a host for another test framework or a command-line runner.
-For widget tests, [`cucumber_flutter`](../cucumber_flutter/) extends the `cucumber` host.
+For widget tests, [`cucumber_flutter`][flutter] extends the `cucumber` host.
 The engine is pure Dart. It does not use `dart:io`, `dart:mirrors`, Flutter or `package:test`,
 and hosts provide the platform facts (clock, environment, feature file contents).
 
@@ -90,6 +90,7 @@ glue loading, `SuitePlan` creation and `SerialHost` runs on a large suite.
 
 [cucumber-dart]: https://github.com/Fried-man/cucumber-dart
 [cucumber]: https://github.com/Fried-man/cucumber-dart/tree/main/packages/cucumber
+[flutter]: https://github.com/Fried-man/cucumber-dart/tree/main/packages/cucumber_flutter
 [messages]: https://github.com/cucumber/messages
 [cck]: https://github.com/cucumber/compatibility-kit
 [compatibility]: https://github.com/Fried-man/cucumber-dart/blob/main/docs/compatibility.md
