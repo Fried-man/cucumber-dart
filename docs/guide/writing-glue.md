@@ -376,7 +376,7 @@ The checkout steps above show the outcomes a step can have:
 
 `After` hooks run in every case. A run succeeds only if no scenario ended failed, pending, undefined or ambiguous:
 there is no non-strict mode. A skipped scenario is reported to `package:test` as skipped, with the reason given to
-`skipScenario()`. The shorter alias `skip()` can collide with `package:test` 1.34 and later.
+`skipScenario()`.
 
 ## Timeouts and retries
 

@@ -59,7 +59,7 @@ final class PackageTestHost implements TestHost {
       final afterAll = result.hooks.skip(beforeAllHooks);
       final failures = [
         for (final hook in afterAll)
-          if (hook.status.isFailedish) hook,
+          if (hook.status.isFailure) hook,
       ];
       if (failures.isNotEmpty) {
         fail(
@@ -202,7 +202,7 @@ void reportResult(
       [
         reason,
         for (final hook in testRunHooks)
-          if (hook.status.isFailedish) _describeHookFailure(hook),
+          if (hook.status.isFailure) _describeHookFailure(hook),
       ].join('\n\n'),
     );
   }

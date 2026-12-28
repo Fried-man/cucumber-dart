@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:cucumber_core/engine.dart';
-import 'package:cucumber_core/engine.dart' as cucumber show skip;
 import 'package:cucumber_core/src/runtime/test_case_runner.dart'
     show StepArityException, TransformerResultException;
 import 'package:cucumber_messages/cucumber_messages.dart' as messages;
@@ -89,7 +88,7 @@ Feature: f
           'Feature: f\n  Scenario: s\n    Given guarded\n    And later\n',
           [
             BeforeStep(() {
-              if (status == Status.skipped) cucumber.skip('stop');
+              if (status == Status.skipped) skipScenario('stop');
               if (status == Status.pending) pending();
               throw StateError('failed guard');
             }),
@@ -291,12 +290,12 @@ Feature: f
       expect(result.message, isNot(contains('package:cucumber_core')));
     });
 
-    test('pending and skip carry their messages', () async {
+    test('pending and skipScenario carry their messages', () async {
       final run = await runFeature(
         'Feature: f\n  Scenario: a\n    Given todo\n  Scenario: b\n    Given skipped\n',
         [
           Given('todo', () => pending('later')),
-          Given('skipped', () => cucumber.skip('not today')),
+          Given('skipped', () => skipScenario('not today')),
         ],
       );
       expect(run.statuses, [

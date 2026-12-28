@@ -14,7 +14,7 @@ and hosts provide the platform facts (clock, environment, feature file contents)
 ## Libraries
 
 - `package:cucumber_core/cucumber_core.dart`: the glue API (`Given`, `When`, `Then`, hooks, `ParameterType`,
-  `DataTableType`, `DocStringType`, `World`, `DataTable`, `DocString`, `pending`, `skip`, `attach`, `log`, `link`)
+  `DataTableType`, `DocStringType`, `World`, `DataTable`, `DocString`, `pending`, `skipScenario`, `attach`, `log`, `link`)
   and the `Plugin` interface.
 - `package:cucumber_core/engine.dart`: the host API. `SuitePlan` parses features, loads glue, and filters and orders
   pickles into a tree that a host declares; `SerialHost` runs a plan directly.

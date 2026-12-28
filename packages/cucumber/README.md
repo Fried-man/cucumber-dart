@@ -110,7 +110,7 @@ and [Getting started][getting-started] builds one step by step.
 | `DataTableType<T>`, `DocStringType<T>` | Typed data table and doc string conversions |
 
 Step and hook bodies may take the World as their first parameter, followed by the step's parameters and its data
-table or doc string. The shapes and types are checked when the glue loads. `pending()` and `skip()` mark a step as
+table or doc string. The shapes and types are checked when the glue loads. `pending()` and `skipScenario()` mark a step as
 pending or skipped, and `attach`, `log` and `link` add attachments to the report. [Writing glue][writing-glue] covers
 every glue type.
 

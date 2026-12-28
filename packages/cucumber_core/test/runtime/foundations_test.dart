@@ -79,8 +79,12 @@ void main() {
     test('is ordered by severity', () {
       expect(Status.failed.isWorseThan(Status.ambiguous), isTrue);
       expect(Status.skipped.worst(Status.pending), Status.pending);
-      expect(Status.skipped.isFailedish, isFalse);
-      expect(Status.undefined.isFailedish, isTrue);
+      expect(Status.values.where((status) => status.isFailure), [
+        Status.pending,
+        Status.undefined,
+        Status.ambiguous,
+        Status.failed,
+      ]);
       for (final status in Status.values) {
         expect(Status.fromMessage(status.toMessage()), status);
       }

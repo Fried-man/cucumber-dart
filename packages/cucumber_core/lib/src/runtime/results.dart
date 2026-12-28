@@ -51,7 +51,7 @@ final class StepResult {
   String toString() => '${status.name.toUpperCase()} $description ($location)';
 }
 
-/// The result of running a pickle, as reported to hosts (design §6).
+/// The result of running a pickle, as reported to hosts.
 final class TestCaseResult {
   /// Creates a result.
   const TestCaseResult({
@@ -88,8 +88,8 @@ final class TestCaseResult {
   /// Whether the pickle ran.
   bool get ran => notRunReason == null;
 
-  /// Whether this result fails the run (strict mode, design §5.7).
-  bool get isFailure => status.isFailedish;
+  /// Whether this result fails the run.
+  bool get isFailure => status.isFailure;
 
   /// The first step whose status is the test case's status.
   StepResult? get decisiveStep {

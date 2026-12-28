@@ -22,7 +22,7 @@ final List<Glue> shopGlue = [
   Given('a pending step', () => pending('not built yet')),
   Given('an ambiguous step', () {}),
   Given(RegExp(r'^an ambiguous (.*)$'), (String what) {}),
-  Given('a step skips', () => skip('not today')),
+  Given('a step skips', () => skipScenario('not today')),
   Given('a step that passes the second time', () {
     if (++_flakyAttempts < 2) throw StateError('flaky');
   }),

@@ -20,7 +20,8 @@ The CCK has samples for both styles: `pending` and `skipped` use return values, 
 ## Decision
 
 - **Exceptions:** `PendingException` and `SkippedException`.
-- **Helpers:** `pending([message])` and `skip([reason])` throw them. Both return `Never`.
+- **Helpers:** `pending([message])` and `skipScenario([reason])` throw them. Both return `Never`.
+  The scenario-specific name avoids a collision with `package:test`'s `skip`.
 - **No return-value sentinels.**
 
 ## Consequences

@@ -2,8 +2,7 @@ import 'source_reference.dart';
 
 /// Thrown by a step or hook to mark itself as pending (not implemented yet).
 ///
-/// The step's status becomes PENDING (design §4.7, ADR-0008). Use [pending]
-/// for a terser form.
+/// [pending] throws this exception. The step becomes pending and fails the run.
 class PendingException implements Exception {
   /// Creates a pending marker with an optional [message].
   PendingException([this.message = 'TODO: implement me']);
@@ -18,8 +17,7 @@ class PendingException implements Exception {
 /// Thrown by a step or hook to skip the rest of the scenario.
 ///
 /// The step's status becomes SKIPPED, and the remaining steps of the scenario
-/// are skipped. `After` hooks still run (design §5.3, ADR-0008). Use [skip] for
-/// a terser form.
+/// are skipped. `After` hooks still run. Use [skipScenario] to throw it.
 class SkippedException implements Exception {
   /// Creates a skip marker with an optional [reason].
   SkippedException([this.reason]);
@@ -40,9 +38,6 @@ Never pending([String message = 'TODO: implement me']) =>
 /// [SkippedException].
 Never skipScenario([String? reason]) => throw SkippedException(reason);
 
-/// Alias for [skipScenario]. Prefer [skipScenario] alongside `package:test`.
-Never skip([String? reason]) => skipScenario(reason);
-
 /// A problem with a single glue value, found when the glue loads.
 final class GlueError {
   /// Creates a glue error for the glue defined at [source].
@@ -60,7 +55,7 @@ final class GlueError {
 
 /// Thrown when glue values are invalid: invalid expressions, duplicate
 /// parameter types, invalid hook tag expressions, impossible arities or type
-/// mismatches (design §4.5).
+/// mismatches.
 ///
 /// Undefined parameter types are *not* glue errors; they are reported as
 /// `undefinedParameterType` messages and make matching steps UNDEFINED.

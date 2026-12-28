@@ -26,7 +26,7 @@
 /// - Context: [World], [Scenario], [Step], [TestRun], and [attach], [log]
 ///   and [link].
 /// - Arguments: [DataTable] and [DocString].
-/// - Outcomes: [pending], [skip] and [Status]; invalid glue throws a
+/// - Outcomes: [pending], [skipScenario] and [Status]; invalid glue throws a
 ///   [GlueException].
 /// - Reports: [Plugin]s receive the Cucumber Messages of a run.
 ///
@@ -48,7 +48,6 @@ export 'src/exceptions.dart'
         PendingException,
         SkippedException,
         pending,
-        skip,
         skipScenario;
 export 'src/glue/glue.dart'
     show

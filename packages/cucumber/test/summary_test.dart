@@ -3,7 +3,6 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:cucumber/cucumber.dart';
-import 'package:cucumber/cucumber.dart' as cucumber show skip;
 import 'package:cucumber/src/summary.dart' show formatDuration;
 import 'package:cucumber_core/engine.dart';
 import 'package:cucumber_messages/cucumber_messages.dart' as messages;
@@ -44,7 +43,7 @@ final _shopGlue = <Glue>[
   Given('a pending step', () => pending('not built yet')),
   Given('an ambiguous step', () {}),
   Given(RegExp(r'^an ambiguous (.*)$'), (String what) {}),
-  Given('a step skips', () => cucumber.skip('not today')),
+  Given('a step skips', () => skipScenario('not today')),
 ];
 
 /// A clock that advances one millisecond per reading, and stopwatches that

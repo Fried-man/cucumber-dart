@@ -281,7 +281,7 @@ final class SuitePlan {
       for (final hook in _runner.library.beforeAllHooks) {
         final result = await _runner.runTestRunHook(hook, _testRun, id);
         _hookResults.add(result);
-        if (result.status.isFailedish) _beforeAllFailed = true;
+        if (result.status.isFailure) _beforeAllFailed = true;
       }
     } on Object catch (e, st) {
       _internalError ??= e;
@@ -405,7 +405,7 @@ final class SuitePlan {
           _testRunStartedId!,
         );
         _hookResults.add(result);
-        if (result.status.isFailedish) _success = false;
+        if (result.status.isFailure) _success = false;
       } on Object catch (e, st) {
         _internalError ??= e;
         _internalStackTrace ??= st;

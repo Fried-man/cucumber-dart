@@ -266,7 +266,7 @@ final class TestCaseRunner {
     }
 
     var skipRest = false;
-    var failedish = false;
+    var hasFailure = false;
     final results = <StepResult>[];
     for (final step in testCase.steps) {
       context.currentStepId = step.id;
@@ -282,11 +282,11 @@ final class TestCaseRunner {
 
       final _Outcome outcome;
       final hook = step.hook;
-      if (worldError != null && !failedish) {
+      if (worldError != null && !hasFailure) {
         outcome = _Outcome.failed(Duration.zero, worldError, worldStackTrace);
       } else if (hook != null) {
         final isBefore = hook.kind == HookKind.before;
-        if (dryRun || world == null || (isBefore && (skipRest || failedish))) {
+        if (dryRun || world == null || (isBefore && (skipRest || hasFailure))) {
           outcome = _Outcome.skipped();
         } else {
           outcome = await _runHook(hook, world, scenario, context, scenario);
@@ -298,7 +298,7 @@ final class TestCaseRunner {
           scenario,
           context,
           skipRest: skipRest,
-          failedish: failedish,
+          hasFailure: hasFailure,
         );
       }
 
@@ -319,11 +319,11 @@ final class TestCaseRunner {
       final isAfterHook = hook != null && hook.kind == HookKind.after;
       if (outcome.status == Status.skipped &&
           outcome.explicit &&
-          !failedish &&
+          !hasFailure &&
           !isAfterHook) {
         skipRest = true;
       }
-      if (outcome.status.isFailedish) failedish = true;
+      if (outcome.status.isFailure) hasFailure = true;
       scenario._record(outcome);
 
       bus.emit(
@@ -403,7 +403,7 @@ final class TestCaseRunner {
     _ScenarioImpl scenario,
     _AttemptContext context, {
     required bool skipRest,
-    required bool failedish,
+    required bool hasFailure,
   }) async {
     final pickleStep = step.pickleStep!;
     if (skipRest) return _Outcome.skipped();
@@ -436,7 +436,7 @@ final class TestCaseRunner {
         snippet: snippets.generate(pickleStep),
       );
     }
-    if (dryRun || failedish) return _Outcome.skipped();
+    if (dryRun || hasFailure) return _Outcome.skipped();
 
     final stepObject = _StepImpl(scenario, pickleStep, step.gherkinStep);
     final tags = scenario.tags;

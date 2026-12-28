@@ -48,7 +48,7 @@ final Map<String, List<Glue> Function(Directory dir)> sampleGlue = {
     Given(RegExp(r'^a step$'), () {}),
     Given(RegExp(r'^a failing step$'), () => throw SampleError('whoops')),
     Given(RegExp(r'^a pending step$'), () => pending()),
-    Given(RegExp(r'^a skipped step$'), () => skip()),
+    Given(RegExp(r'^a skipped step$'), () => skipScenario()),
     Given(RegExp(r'^an ambiguous (.*?)$'), (String _) {}),
     Given(RegExp(r'^(.*?) ambiguous step$'), (String _) {}),
   ],
@@ -187,7 +187,7 @@ final Map<String, List<Glue> Function(Directory dir)> sampleGlue = {
   'examples-tables-undefined-multiple': (_) => _cucumbers(),
   'failedish-combinations': (_) => [
     Given(RegExp(r'^a step$'), () {}),
-    Given(RegExp(r'^a skipped step$'), () => skip()),
+    Given(RegExp(r'^a skipped step$'), () => skipScenario()),
     Given(RegExp(r'^a pending step$'), () => pending()),
     Given(RegExp(r'^an ambiguous (.*?)$'), (String _) {}),
     Given(RegExp(r'^(.*?) ambiguous step$'), (String _) {}),
@@ -267,12 +267,12 @@ final Map<String, List<Glue> Function(Directory dir)> sampleGlue = {
   ],
   'hooks-skipped': (_) => [
     Before(() {}),
-    Before(() => skip(), tags: '@skip-before'),
+    Before(() => skipScenario(), tags: '@skip-before'),
     Before(() {}),
     Given('a normal step', () {}),
-    Given('a step that skips', () => skip()),
+    Given('a step that skips', () => skipScenario()),
     After(() {}),
-    After(() => skip(), tags: '@skip-after'),
+    After(() => skipScenario(), tags: '@skip-after'),
     After(() {}),
   ],
   'hooks-undefined': (_) => [Before(() {}), After(() {})],
@@ -364,13 +364,13 @@ final Map<String, List<Glue> Function(Directory dir)> sampleGlue = {
   'skipped': (_) => [
     Given('a step that does not skip', () {}),
     Given('a step that is skipped', () {}),
-    Given('I skip a step', () => skip()),
+    Given('I skip a step', () => skipScenario()),
   ],
   'skipped-exception': (_) => [
     Given('I skip a step', () => throw SkippedException('skipping')),
   ],
   'skipped-failing-hook': (_) => [
-    Given('a step that skips', () => skip()),
+    Given('a step that skips', () => skipScenario()),
     After(() => throw SampleError('whoops')),
   ],
   'stack-traces': (_) => [

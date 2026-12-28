@@ -474,7 +474,7 @@ The semantics follow cucumber-jvm's `datatable` module, adapted to Dart:
 class PendingException implements Exception { PendingException([String message = 'TODO: implement me']); }
 class SkippedException implements Exception { SkippedException([String? reason]); }
 Never pending([String message = 'TODO: implement me']);   // throws PendingException
-Never skip([String? reason]);                             // throws SkippedException
+Never skipScenario([String? reason]);                     // throws SkippedException
 ```
 
 Any other thrown object, including `TestFailure` from `expect`, means FAILED:

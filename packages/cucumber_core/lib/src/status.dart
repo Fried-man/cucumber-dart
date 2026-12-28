@@ -4,7 +4,7 @@ import 'package:cucumber_messages/cucumber_messages.dart' as messages;
 ///
 /// Values are declared in order of severity, so `a.index > b.index` means `a`
 /// is worse than `b`. A test case's status is the most severe status of its
-/// steps (design §5.1).
+/// steps.
 enum Status {
   /// Not yet known.
   unknown,
@@ -34,8 +34,8 @@ enum Status {
   Status worst(Status other) => other.index > index ? other : this;
 
   /// Whether this status fails a run when it is the final status of a test
-  /// case or hook (strict mode, design §5.7).
-  bool get isFailedish =>
+  /// case or hook. Skipped scenarios do not fail a run.
+  bool get isFailure =>
       this == pending ||
       this == undefined ||
       this == ambiguous ||
