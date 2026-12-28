@@ -1,28 +1,11 @@
 import 'dart:convert';
 import 'dart:math';
 
-/// Generates message IDs.
-abstract interface class IdGenerator {
-  /// Returns a new ID.
-  String newId();
-}
-
-/// Generates `'0'`, `'1'`, `'2'`, … as the Cucumber Compatibility Kit does.
-final class IncrementingIdGenerator implements IdGenerator {
-  /// Creates a generator whose first ID is [start].
-  IncrementingIdGenerator([int start = 0]) : _next = start;
-
-  int _next;
-
-  @override
-  String newId() => '${_next++}';
-}
-
 /// Generates random version 4 UUIDs.
-final class UuidIdGenerator implements IdGenerator {
+final class _UuidIdGenerator {
   /// Creates a generator drawing from [random], which defaults to a
   /// cryptographically secure source when available.
-  UuidIdGenerator([Random? random]) : _random = random ?? _defaultRandom();
+  _UuidIdGenerator([Random? random]) : _random = random ?? _defaultRandom();
 
   final Random _random;
 
@@ -34,7 +17,6 @@ final class UuidIdGenerator implements IdGenerator {
     }
   }
 
-  @override
   String newId() {
     final bytes = List<int>.generate(16, (_) => _random.nextInt(256));
     bytes[6] = (bytes[6] & 0x0f) | 0x40;
@@ -68,7 +50,7 @@ abstract interface class IdScheme {
   factory IdScheme.deterministic({Random? random}) = _DeterministicIdScheme;
 
   /// Returns the generator for the Gherkin document and pickles of [uri].
-  IdGenerator forSource(String uri);
+  String Function() forSource(String uri);
 
   /// Returns the ID of the glue value at definition [index], identified by
   /// [key] (its source reference and pattern).
@@ -79,41 +61,35 @@ abstract interface class IdScheme {
 }
 
 final class _IncrementingIdScheme implements IdScheme {
-  final IncrementingIdGenerator _generator = IncrementingIdGenerator();
+  int _next = 0;
 
   @override
-  IdGenerator forSource(String uri) => _generator;
+  String Function() forSource(String uri) => newId;
 
   @override
-  String forGlue(int index, String key) => _generator.newId();
+  String forGlue(int index, String key) => newId();
 
   @override
-  String newId() => _generator.newId();
+  String newId() => '${_next++}';
 }
 
 final class _DeterministicIdScheme implements IdScheme {
-  _DeterministicIdScheme({Random? random}) : _uuids = UuidIdGenerator(random);
+  _DeterministicIdScheme({Random? random}) : _uuids = _UuidIdGenerator(random);
 
-  final UuidIdGenerator _uuids;
+  final _UuidIdGenerator _uuids;
 
   @override
-  IdGenerator forSource(String uri) => _PrefixedIdGenerator('${fnv64(uri)}-');
+  String Function() forSource(String uri) {
+    final prefix = fnv64(uri);
+    var next = 0;
+    return () => '$prefix-${next++}';
+  }
 
   @override
   String forGlue(int index, String key) => '${fnv64(key)}-g$index';
 
   @override
   String newId() => _uuids.newId();
-}
-
-final class _PrefixedIdGenerator implements IdGenerator {
-  _PrefixedIdGenerator(this._prefix);
-
-  final String _prefix;
-  int _next = 0;
-
-  @override
-  String newId() => '$_prefix${_next++}';
 }
 
 const int _two32 = 0x100000000;

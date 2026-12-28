@@ -15,7 +15,7 @@ void main() {
 
     test('incrementing scheme shares one counter', () {
       final ids = IdScheme.incrementing();
-      expect(ids.forSource('a.feature').newId(), '0');
+      expect(ids.forSource('a.feature')(), '0');
       expect(ids.forGlue(0, 'x'), '1');
       expect(ids.newId(), '2');
     });
@@ -25,15 +25,19 @@ void main() {
       final b = IdScheme.deterministic();
       final ga = a.forSource('features/x.feature');
       final gb = b.forSource('features/x.feature');
-      expect([ga.newId(), ga.newId()], [gb.newId(), gb.newId()]);
-      expect(ga.newId(), startsWith('${fnv64('features/x.feature')}-'));
+      expect([ga(), ga()], [gb(), gb()]);
+      expect(ga(), '${fnv64('features/x.feature')}-2');
+      expect(
+        a.forSource('features/x.feature')(),
+        '${fnv64('features/x.feature')}-0',
+      );
       expect(a.forGlue(3, 'k'), b.forGlue(3, 'k'));
       expect(a.forGlue(3, 'k'), isNot(a.forGlue(4, 'k')));
       expect(a.newId(), isNot(b.newId()));
     });
 
     test('UUIDs are version 4', () {
-      final id = UuidIdGenerator().newId();
+      final id = IdScheme.deterministic().newId();
       expect(
         id,
         matches(

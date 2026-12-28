@@ -64,7 +64,7 @@ final class SourceLoader {
     final envelopes = generateMessages(
       source.data,
       source.uri,
-      GherkinOptions(idGenerator: ids.forSource(source.uri).newId),
+      GherkinOptions(idGenerator: ids.forSource(source.uri)),
     );
     messages.GherkinDocument? document;
     final pickles = <messages.Pickle>[];

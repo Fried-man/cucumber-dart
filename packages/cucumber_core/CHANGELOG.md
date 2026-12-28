@@ -11,6 +11,8 @@
 
 ### Migrating from earlier Git revisions
 
+- `IdScheme.forSource(uri)` now returns a `String Function()` suitable for `GherkinOptions`.
+  Use `IdScheme.incrementing().newId` or `IdScheme.deterministic().newId` instead of standalone generators.
 - Use `SerialHost.run(plan)` for direct execution. Framework integrations declare the plan's
   nodes themselves; the `TestHost` interface and `SerialHost.declare` have been removed.
 - Use `PickleOrder.defined` and `PickleOrder.reverse` in place of `DefinedOrder()` and `ReverseOrder()`.

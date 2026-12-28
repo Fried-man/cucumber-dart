@@ -56,8 +56,7 @@ export 'src/plan/plan_nodes.dart'
         PlanNode,
         RuleNode;
 export 'src/plan/suite_plan.dart' show RunOptions, SerialHost, SuitePlan;
-export 'src/runtime/ids.dart'
-    show IdGenerator, IdScheme, IncrementingIdGenerator, UuidIdGenerator;
+export 'src/runtime/ids.dart' show IdScheme;
 export 'src/runtime/platform.dart' show CucumberPlatform;
 export 'src/runtime/results.dart'
     show StepResult, TestCaseResult, TestRunResult;
