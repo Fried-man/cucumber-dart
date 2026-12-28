@@ -9,6 +9,14 @@ class ShopWorld extends World {
 
 class OtherWorld {}
 
+class _UnsupportedPattern implements Pattern {
+  @override
+  Iterable<Match> allMatches(String string, [int start = 0]) => const [];
+
+  @override
+  Match? matchAsPrefix(String string, [int start = 0]) => null;
+}
+
 class Color {
   Color(this.name);
   final String name;
@@ -100,8 +108,19 @@ void main() {
         throwsGlueError(contains("The '(' does not have a matching ')'")),
       );
       expect(
-        () => load([Given(42, () {})]),
+        () => load([Given(_UnsupportedPattern(), () {})]),
         throwsGlueError(contains('must be a String or a RegExp')),
+      );
+    });
+
+    test('explain optional and required named parameters', () {
+      expect(
+        () => load([Given('a {int}', ([int n = 0]) {})]),
+        throwsGlueError(contains('only required positional parameters')),
+      );
+      expect(
+        () => load([Before(({required int n}) {})]),
+        throwsGlueError(contains('required named parameters')),
       );
     });
 

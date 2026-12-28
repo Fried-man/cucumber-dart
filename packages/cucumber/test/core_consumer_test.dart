@@ -4,6 +4,50 @@ import 'package:cucumber_messages/cucumber_messages.dart' as messages;
 import 'package:test/test.dart';
 
 void main() {
+  test('an optional RegExp capture accounts for the World argument', () async {
+    Future<StepResult> run(Function body) async {
+      final plan = SuitePlan.create(
+        features: const [
+          FeatureSource('f.feature', 'Feature: f\n  Scenario: s\n    Given y'),
+        ],
+        glue: [Given(RegExp(r'^(x+)?y$'), body)],
+      );
+      final result = await const SerialHost().run(plan);
+      return result.testCases.single.steps.single;
+    }
+
+    final failed = await run((World w, String text) {});
+    expect(failed.error, isA<ConversionException>());
+    expect(failed.error.toString(), contains('step parameter 2 nullable'));
+    final passed = await run((World w, String? text) => expect(text, isNull));
+    expect(passed.status, Status.passed);
+  });
+
+  test('an unmatched capture needs a nullable transformer parameter', () async {
+    Future<StepResult> run(ParameterType<String> type) async {
+      final plan = SuitePlan.create(
+        features: const [
+          FeatureSource('f.feature', 'Feature: f\n  Scenario: s\n    Given 2'),
+        ],
+        glue: [
+          type,
+          Given('{digit}', (String value) => expect(value, 'absent')),
+        ],
+      );
+      final result = await const SerialHost().run(plan);
+      return result.testCases.single.steps.single;
+    }
+
+    final failed = await run(ParameterType.single('digit', r'(1)?2', (s) => s));
+    expect(failed.error, isA<ConversionException>());
+    expect(failed.error.toString(), contains('Capture group 1 of {digit}'));
+    expect(failed.error.toString(), contains('String?'));
+    final passed = await run(
+      ParameterType('digit', r'(1)?2', (String? s) => s ?? 'absent'),
+    );
+    expect(passed.status, Status.passed);
+  });
+
   test('a reporter can inspect glue and format undefined steps', () async {
     final steps = <messages.StepDefinition>[];
     final hooks = <messages.Hook>[];

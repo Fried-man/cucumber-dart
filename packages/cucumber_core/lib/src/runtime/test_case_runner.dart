@@ -4,8 +4,10 @@ import 'package:cucumber_messages/cucumber_messages.dart' as messages;
 
 import '../data/data_table.dart';
 import '../data/doc_string.dart';
+import '../data/table_converter.dart' show ConversionException;
 import '../exceptions.dart';
 import '../glue/definitions.dart';
+import '../glue/function_shapes.g.dart' show acceptsAt;
 import '../glue/glue.dart';
 import '../glue/support_code_library.dart';
 import '../status.dart';
@@ -537,16 +539,18 @@ final class TestCaseRunner {
       final arguments = <Object?>[if (layout.world) world];
       for (final argument in match.arguments) {
         final type = argument.parameterType;
-        if (type == null) {
-          arguments.add(argument.group.value);
-          continue;
-        }
-        final value = await type.transform(argument.group.values, world);
+        final value = type == null
+            ? argument.group.value
+            : await type.transform(argument.group.values, world);
         if (!context.active || context.stopped != null) return;
-        // An unmatched optional built-in capture has no value. A custom
-        // transformer's return value must always satisfy its declared T.
-        if (!(type.isBuiltIn && value == null) &&
-            !type.witness.accepts(value)) {
+        if (value == null && (type == null || type.isBuiltIn)) {
+          if (!acceptsAt<Null>(body, arguments.length, arity)) {
+            throw ConversionException(
+              '${definition.glue}: an optional group did not match. '
+              'Make step parameter ${arguments.length + 1} nullable.',
+            );
+          }
+        } else if (type != null && !type.witness.accepts(value)) {
           throw TransformerResultException(
             'The transformer of {${type.name}} returned a '
             '${value.runtimeType}, which is not a ${type.witness}.',

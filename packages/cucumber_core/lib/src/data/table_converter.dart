@@ -2,8 +2,8 @@ import '../glue/function_shapes.g.dart';
 import 'data_table.dart';
 import 'doc_string.dart';
 
-/// Thrown when a data table or doc string cannot be converted to the
-/// requested type.
+/// Thrown when a captured argument, data table or doc string cannot be
+/// converted to the requested type.
 final class ConversionException implements Exception {
   /// Creates an exception with [message].
   ConversionException(this.message, [this.cause]);

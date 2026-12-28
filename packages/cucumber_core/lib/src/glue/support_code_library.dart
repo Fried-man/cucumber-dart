@@ -26,6 +26,16 @@ int? minimumArity(Function f) {
   return null;
 }
 
+String _arityProblem(Function body, int? arity) {
+  if (arity == null) {
+    return 'it requires more than $maxArity positional parameters or has '
+        'required named parameters';
+  }
+  final optional = arity < maxArity && hasArity(body, arity + 1);
+  return 'it takes $arity parameters'
+      '${optional ? ' (only required positional parameters receive arguments)' : ''}';
+}
+
 /// Validated glue: compiled step definitions, sorted hooks, parameter types,
 /// data table and doc string types, and the glue messages (design §3.3,
 /// §4.5).
@@ -257,8 +267,7 @@ final class _Loader<W extends Object> {
         value,
         'the transformer must take $expected String parameter'
         '${expected == 1 ? '' : 's'} (one per capture group), optionally '
-        'preceded by the World, but it takes '
-        '${arity ?? 'more than $maxArity or named'} parameters.',
+        'preceded by the World, but ${_arityProblem(transformer, arity)}.',
       );
       return;
     }
@@ -280,6 +289,16 @@ final class _Loader<W extends Object> {
       typeName: witness.isUntyped ? 'Object?' : '${witness.type}',
       witness: witness,
       transform: (values, worldValue) {
+        for (var i = 0; i < values.length; i++) {
+          if (values[i] == null &&
+              !acceptsAt<Null>(transformer, i + offset, arity!)) {
+            throw ConversionException(
+              'Capture group ${i + 1} of {${value.name}} did not match. '
+              'Use ParameterType with a String? parameter at position '
+              '${i + offset + 1} to handle an unmatched group.',
+            );
+          }
+        }
         final arguments = takesWorld ? [worldValue, ...values] : values;
         return Function.apply(transformer, arguments) as FutureOr<Object?>;
       },
@@ -378,7 +397,7 @@ final class _Loader<W extends Object> {
         'the body must take the $n expression argument'
         '${n == 1 ? '' : 's'}, optionally preceded by the World and followed '
         'by up to two multiline arguments (a data table and/or doc string), '
-        'but it takes ${arity ?? 'more than $maxArity or named'} parameters.',
+        'but ${_arityProblem(body, arity)}.',
       );
       return null;
     }
@@ -482,8 +501,7 @@ final class _Loader<W extends Object> {
     HookLayout? fail() {
       _error(
         value,
-        'the body must be one of $accepted, but it takes '
-        '${arity ?? 'more than $maxArity or named'} parameters'
+        'the body must be one of $accepted, but ${_arityProblem(body, arity)}'
         '${arity == null || arity == 0 ? '' : ' of other types'}.',
       );
       return null;

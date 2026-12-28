@@ -111,6 +111,11 @@ The types are checked when the glue loads: `{int}` needs a parameter that accept
 must accept the suite's World type. Bodies can be `async`: the step finishes when the returned `Future` completes.
 Return values are ignored.
 
+Use required positional parameters for every argument the engine supplies. Step bodies, hooks and parameter
+transformers can take up to 12 of them, including the World. Optional parameters keep their defaults. For
+example, use `(int count)` for `{int}`; `([int count = 0])` has no required parameters and fails validation.
+Required named parameters also fail validation.
+
 ## Parameter types
 
 `ParameterType<T>` defines a `{name}` parameter. Its regular expression says what it matches, and its transformer
@@ -142,6 +147,8 @@ final shopTypes = <Glue>[
 ];
 ```
 
+- **One mandatory value.** Prefer `ParameterType.single('count', r'\d+', int.parse)` when the transformer
+  takes one non-null string. Dart can then infer the result type and check the callback.
 - **The transformer** takes one `String` for each capture group of the regular expression, or a single `String`
   (the whole match) when it has none. A group that does not take part in the match is passed as `null`, so declare
   such parameters as `String?`.

@@ -7,13 +7,18 @@ import '../data/table_converter.dart';
 import '../expressions/parameter_types.dart';
 import '../source_reference.dart';
 
-/// A glue value: a step definition, hook, parameter type, data table type or
-/// doc string type (design §4.2, ADR-0002).
+/// A step, hook, parameter type, data table type or doc string type.
 ///
 /// Glue values are immutable and side-effect free. A suite receives them as an
 /// ordered `List<Glue>`; that order is the definition order used for hooks and
 /// messages. Each value records where it was constructed, which messages
 /// report as its source reference.
+///
+/// Step bodies, hooks and parameter transformers receive up to 12 required
+/// positional arguments, including the World. Optional parameters keep their
+/// defaults. Required named parameters are unsupported. The engine checks
+/// these signatures when it loads the suite and reports errors together in
+/// a `GlueException`.
 sealed class Glue {
   Glue._() : source = SourceReference.capture();
 
@@ -32,11 +37,13 @@ sealed class Glue {
 sealed class StepGlue extends Glue {
   StepGlue._(this.expression, this.body, this.timeout) : super._();
 
-  /// A Cucumber Expression (`String`) or a regular expression (`RegExp`).
-  final Object expression;
+  /// A Cucumber Expression ([String]) or a regular expression ([RegExp]).
+  /// Other [Pattern] implementations are rejected when the suite loads.
+  final Pattern expression;
 
-  /// The step body. Its positional parameters are laid out as
-  /// `[World] expressionArguments… [dataTable/docString…]` (design §4.5).
+  /// The step body takes the World if requested, then one argument per
+  /// expression parameter, then any data table or doc string. The engine
+  /// awaits asynchronous bodies and ignores their return values.
   final Function body;
 
   /// Fails the step with a `TimeoutException` if it runs longer than this.
@@ -59,7 +66,7 @@ sealed class StepGlue extends Glue {
 /// ```
 final class Given extends StepGlue {
   /// Defines a step matching [expression] that runs [body].
-  Given(Object expression, Function body, {Duration? timeout})
+  Given(Pattern expression, Function body, {Duration? timeout})
     : super._(expression, body, timeout);
 
   @override
@@ -69,7 +76,7 @@ final class Given extends StepGlue {
 /// Defines a step that performs an action.
 final class When extends StepGlue {
   /// Defines a step matching [expression] that runs [body].
-  When(Object expression, Function body, {Duration? timeout})
+  When(Pattern expression, Function body, {Duration? timeout})
     : super._(expression, body, timeout);
 
   @override
@@ -79,7 +86,7 @@ final class When extends StepGlue {
 /// Defines a step that checks an outcome.
 final class Then extends StepGlue {
   /// Defines a step matching [expression] that runs [body].
-  Then(Object expression, Function body, {Duration? timeout})
+  Then(Pattern expression, Function body, {Duration? timeout})
     : super._(expression, body, timeout);
 
   @override
@@ -261,12 +268,13 @@ final class AfterAll extends HookGlue {
 // Types
 // ---------------------------------------------------------------------------
 
-/// A parameter type for Cucumber Expressions (ADR-0015).
+/// A parameter type for Cucumber Expressions.
 ///
 /// [transformer] takes one `String` parameter per capture group of [regexp]
 /// (or a single `String` when it has none), optionally preceded by the World,
 /// and returns a `T` or a `Future<T>`. Groups that do not participate in a
-/// match are passed as `null`.
+/// match are passed as `null`; declare those parameters as `String?`.
+/// Prefer [ParameterType.single] for one mandatory capture or a whole match.
 ///
 /// ```dart
 /// ParameterType<Flight>('flight', r'([A-Z]{3})-([A-Z]{3})',

@@ -249,9 +249,9 @@ first frame outside the cucumber packages. Messages carry this as `sourceReferen
 **Steps**
 
 ```dart
-Given(Object expression, Function body, {Duration? timeout})
-When(Object expression, Function body, {Duration? timeout})
-Then(Object expression, Function body, {Duration? timeout})
+Given(Pattern expression, Function body, {Duration? timeout})
+When(Pattern expression, Function body, {Duration? timeout})
+Then(Pattern expression, Function body, {Duration? timeout})
 ```
 
 - **Expression type:** a `String` is a Cucumber Expression; a `RegExp` is a regular expression.
@@ -381,7 +381,8 @@ enum Status { unknown, passed, skipped, pending, undefined, ambiguous, failed } 
 Dart has no mirrors on Flutter or AOT, but generics are reified at runtime. That lets us check function shapes
 without codegen:
 
-- `f is Function(Never, Never)` tells us that `f` takes exactly two positional parameters.
+- The engine checks the smallest number of positional arguments that can call `f`, from zero through twelve.
+  Optional parameters keep their defaults; required named parameters are unsupported.
 - `f is Function(T, Never)` tells us that the first parameter accepts `T`.
 
 The checking helper is generated code for arities up to a fixed bound (initially 12).
