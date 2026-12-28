@@ -16,7 +16,7 @@ environment:
 resolution: workspace
 
 dependencies:
-  cucumber_expressions: ^20.1.0
+  cucumber_expressions: ^20.3.0
   cucumber_gherkin: ^43.1.2
   cucumber_messages: ^35.0.0
   cucumber_tag_expressions:

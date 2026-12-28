@@ -102,6 +102,20 @@ void main() {
       );
     });
 
+    test('repeated patterns on one parameter type are unambiguous', () {
+      final library = load([
+        ParameterType<Color>('color', [
+          'red',
+          RegExp('red'),
+        ], (String s) => Color(s)),
+        Given(RegExp(r'^(red)$'), (Color color) {}),
+      ]);
+      expect(
+        library.stepDefinitions.single.expression.parameterTypes.single?.name,
+        'color',
+      );
+    });
+
     test('reject invalid expressions and expression types', () {
       expect(
         () => load([Given('a (b', () {})]),

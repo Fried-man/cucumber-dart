@@ -94,7 +94,7 @@ final class ParameterTypeDefinition {
   final SourceReference? source;
 }
 
-// Expressions 20.1 seeds its registry through defineParameterType but doesn't
+// Expressions seeds its registry through defineParameterType but doesn't
 // expose enumeration. Observe those registrations once, before any user glue.
 final class _DefaultRegistry extends ce.ParameterTypeRegistry {
   final types = <ce.ParameterType<Object?>>[];
@@ -189,7 +189,7 @@ final class ParameterTypes {
 
   void _index(ParameterTypeDefinition type) {
     _byName[type.name] = type;
-    for (final regexp in type.regexps) {
+    for (final regexp in type.regexps.toSet()) {
       (_byRegexp[regexp] ??= []).add(type);
       _byRegexp[regexp]!.sort(_compare);
     }
@@ -200,7 +200,7 @@ final class ParameterTypes {
   ///
   /// Throws a [ce.AmbiguousParameterTypeException] when several types match and
   /// none is preferential.
-  ParameterTypeDefinition? byRegexp(String regexp, RegExp expression) {
+  ParameterTypeDefinition? _byGroupSource(String regexp, RegExp expression) {
     final candidates = _byRegexp[regexp];
     if (candidates == null || candidates.isEmpty) return null;
     if (candidates.length > 1 && !candidates.first.preferForRegexpMatch) {
@@ -226,50 +226,51 @@ final class ParameterTypes {
   /// Throws a [ce.UndefinedParameterTypeException] for unknown parameter types,
   /// and other [ce.CucumberExpressionException]s for invalid expressions.
   StepExpression compile(Object expression) {
-    final compiled = ce.ExpressionFactory(
-      expressionRegistry,
-    ).createExpression(expression);
-    final tree = TreeRegexp(compiled.regexp);
-    final List<ParameterTypeDefinition?> types;
-    if (compiled is ce.CucumberExpression) {
-      types = [
-        for (final name in cucumberExpressionParameterNames(compiled.source))
-          _byName[name]!,
-      ];
-    } else {
-      types = [
+    if (expression is RegExp) {
+      final tree = TreeRegexp(expression);
+      return StepExpression(expression.pattern, tree, [
         for (final group in tree.root.children)
-          byRegexp(group.source, compiled.regexp),
-      ];
+          _byGroupSource(group.source, expression),
+      ], isRegularExpression: true);
     }
+    if (expression is! String) {
+      throw ArgumentError.value(
+        expression,
+        'expression',
+        'Expected String or RegExp',
+      );
+    }
+
+    final compiled = ce.createCucumberExpression(
+      expression,
+      expressionRegistry,
+    );
+    final tree = TreeRegexp(compiled.regexp);
+    // The compiled expression validates names but only exposes its types
+    // after a match. Glue needs them earlier, for arity and type checks.
+    final ast = ce.CucumberExpressionParser().parse(expression);
+    final types = [for (final name in _parameterNames(ast)) _byName[name]!];
     if (types.length != tree.root.children.length) {
       throw ce.CucumberExpressionException(
         'Expression /${compiled.source}/ has ${tree.root.children.length} '
         'capture groups but ${types.length} parameter types',
       );
     }
-    return StepExpression(expression, compiled, tree, types);
+    return StepExpression(
+      compiled.source,
+      tree,
+      types,
+      isRegularExpression: false,
+    );
   }
 }
 
-/// The parameter type names referenced by a Cucumber Expression, in order.
-///
-/// The expression must already be valid.
-List<String> cucumberExpressionParameterNames(String expression) {
-  final names = <String>[];
-  var i = 0;
-  while (i < expression.length) {
-    final c = expression[i];
-    if (c == r'\') {
-      i += 2;
-    } else if (c == '{') {
-      final end = expression.indexOf('}', i);
-      if (end < 0) break;
-      names.add(expression.substring(i + 1, end));
-      i = end + 1;
-    } else {
-      i++;
-    }
+Iterable<String> _parameterNames(ce.Node node) sync* {
+  if (node.type == ce.NodeType.parameter) {
+    yield node.text();
+    return;
   }
-  return names;
+  for (final child in node.nodes ?? const <ce.Node>[]) {
+    yield* _parameterNames(child);
+  }
 }

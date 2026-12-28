@@ -36,13 +36,10 @@ String formatSnippets(List<String> snippets) {
 final class SnippetGenerator {
   /// Creates a generator using [parameterTypes]. When [worldTypeName] is given,
   /// snippets take the World as their first parameter.
-  SnippetGenerator(this.parameterTypes, {this.worldTypeName})
+  SnippetGenerator(ParameterTypes parameterTypes, {this.worldTypeName})
     : _generator = ce.CucumberExpressionGenerator(
         parameterTypes.expressionRegistry,
       );
-
-  /// The parameter types used to generate expressions.
-  final ParameterTypes parameterTypes;
 
   /// The World type name, or `null` to leave the World out.
   final String? worldTypeName;
@@ -75,18 +72,14 @@ final class SnippetGenerator {
     ];
   }
 
-  List<String> _parameters(ce.GeneratedExpression expression) {
+  Iterable<String> _parameters(ce.GeneratedExpression expression) sync* {
     final counts = <String, int>{};
-    return [
-      for (final type in expression.parameterTypes)
-        () {
-          final name = type.name ?? '';
-          final definition = parameterTypes.byName(name);
-          final base = _identifier(name.isEmpty ? 'arg' : name);
-          final count = counts[base] = (counts[base] ?? 0) + 1;
-          return '${definition?.typeName ?? 'String'} $base$count';
-        }(),
-    ];
+    for (final type in expression.parameterTypes) {
+      final name = type.name ?? '';
+      final base = _identifier(name.isEmpty ? 'arg' : name);
+      final count = counts[base] = (counts[base] ?? 0) + 1;
+      yield '${type.type ?? 'String'} $base$count';
+    }
   }
 
   static List<String> _multilineParameters(

@@ -1,4 +1,3 @@
-import 'package:cucumber_expressions/cucumber_expressions.dart' as ce;
 import 'package:cucumber_messages/cucumber_messages.dart' as messages;
 
 import 'parameter_types.dart';
@@ -7,13 +6,15 @@ import 'tree_regexp.dart';
 /// A compiled step definition expression.
 final class StepExpression {
   /// Creates a compiled expression. Use [ParameterTypes.compile].
-  StepExpression(this.source, this.expression, this.tree, this.parameterTypes);
+  StepExpression(
+    this.patternSource,
+    this.tree,
+    this.parameterTypes, {
+    required this.isRegularExpression,
+  });
 
-  /// The original expression: a `String` or a `RegExp`.
-  final Object source;
-
-  /// The expression compiled by `package:cucumber_expressions`.
-  final ce.Expression expression;
+  /// The pattern source, as reported in `stepDefinition.pattern.source`.
+  final String patternSource;
 
   /// The analysed regular expression, which reports group offsets.
   final TreeRegexp tree;
@@ -23,10 +24,7 @@ final class StepExpression {
   final List<ParameterTypeDefinition?> parameterTypes;
 
   /// Whether this is a regular expression rather than a Cucumber Expression.
-  bool get isRegularExpression => source is RegExp;
-
-  /// The pattern source, as reported in `stepDefinition.pattern.source`.
-  String get patternSource => expression.source;
+  final bool isRegularExpression;
 
   /// The pattern as a Cucumber Messages `StepDefinitionPattern`.
   messages.StepDefinitionPattern toPatternMessage() =>

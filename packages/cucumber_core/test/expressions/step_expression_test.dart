@@ -3,12 +3,20 @@ import 'package:cucumber_expressions/cucumber_expressions.dart' as ce;
 import 'package:test/test.dart';
 
 void main() {
-  test('finds parameter names, ignoring escapes', () {
-    expect(cucumberExpressionParameterNames(r'I have {int} \{x} {} {word}s'), [
+  test('resolves parameters in order before matching, ignoring escapes', () {
+    final expression = ParameterTypes().compile(
+      r'I have {int} \{x} {} {word}(s) and {int} more',
+    );
+    expect(expression.parameterTypes.map((type) => type!.name), [
       'int',
       '',
       'word',
+      'int',
     ]);
+    expect(
+      expression.match('I have 2 {x} big apples and 3 more'),
+      hasLength(4),
+    );
   });
 
   test('compiles Cucumber Expressions with offsets for every argument', () {

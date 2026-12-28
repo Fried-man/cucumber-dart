@@ -1094,40 +1094,19 @@ than a rewrite.
 
 ## 11. Gaps in the hosted `cucumber_expressions` (ADR-0020)
 
-The runner uses the published [`cucumber_expressions`][expressions] package (20.1.0). It lacks three things the
-runner needs. Each is worked around in `cucumber_core` or contributed to cucumber/cucumber-expressions.
+The runner uses [`cucumber_expressions`][expressions] 20.3.0 or later in the 20.x series.
+Three adaptations remain in `cucumber_core/lib/src/expressions/`:
 
-1. **Offsets for every group.**
-   - `Group.start` (and `end`) are only set on the root group, because `RegExpMatch` exposes no group offsets.
-   - The CCK `testCase.stepMatchArgumentsLists` needs `start` for every argument and nested group, e.g.
-     `{flight}` → `LHR`@0, `CDG`@4.
-   - Plan: `TreeRegexp` rewrites the pattern so that every top-level sibling and every alternative is captured, and
-     computes offsets from captured lengths.
-     - For a quantified group, the start is derived from the end of the enclosing capture.
-     - Numbered back-references are renumbered.
-     - Groups inside lookarounds are handled on a best-effort basis.
-   - Conformance fixtures with offsets will be added.
-2. **Non-nullable built-in parameter types.**
-   - Change `ParameterType<int?>` to `ParameterType<int>`, and likewise for `double` and `String`.
-   - This is needed for the reified type checks in §4.5. A top-level parameter group always participates in a
-     match, so its value is never null.
-3. **Parameter types before matching.**
-   - Expose an expression's parameter types (Cucumber Expression nodes, or regex top-level groups with resolved
-     types) before any match happens.
-   - This enables the arity and type checks when glue loads.
-
-Upstream contributions come with conformance fixtures and keep the API compatible. Until they are released, any
-workaround lives in `cucumber_core`, not in a fork.
-
-**Current workarounds in `cucumber_core`** (`lib/src/expressions/`):
-
-1. `TreeRegexp` parses the expression's `regexp` and rewrites it as planned above, then computes every group's
-   `start` from the measuring captures. If a pattern cannot be rewritten, nested groups get no `start`.
-2. The engine observes `ParameterTypeRegistry.defineParameterType` during initialization to reuse the hosted
+1. **Group offsets.** Upstream only reports root offsets. Cucumber Messages needs `start` for nested groups too,
+   e.g. `{flight}` → `LHR`@0, `CDG`@4. `TreeRegexp` rewrites the pattern with measuring captures and renumbers
+   back-references. If a pattern cannot be rewritten, nested groups get no `start`.
+2. **Built-in types.** The engine observes `ParameterTypeRegistry.defineParameterType` during initialization to reuse the hosted
    patterns, preferences and transformers. It adds non-nullable type checks for participating captures and
    preserves null for absent groups. A public registry iterator upstream would remove the initialization dependency.
-3. Parameter types are known when glue loads: Cucumber Expressions are scanned for their (already validated)
-   `{name}` references, and regular expression groups are typed by looking up their source in that registry.
+3. **Types before matching.** Glue checks arity and types at load time (§4.5). `createCucumberExpression` validates
+   the expression and compiles its regexp. Since the compiled object exposes types only after matching, the runner
+   also calls `CucumberExpressionParser` and reads parameter nodes in source order. For raw `RegExp` steps,
+   the runner looks up each top-level group's source in the registry.
 
 **Upstream wishlist** for the other Dart ports:
 - `cucumber_gherkin`: Markdown support and a default-dialect option.
