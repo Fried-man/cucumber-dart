@@ -32,7 +32,33 @@ void main() {
     expect(await transform('float', ['1.5']), 1.5);
     expect(await transform('biginteger', ['9']), BigInt.from(9));
     expect(await transform('string', [null, r"it\'s"]), "it's");
+    expect(await transform('string', [null, null]), isNull);
+    expect(await transform('string', ['', null]), '');
     expect(types.byName('int')!.witness.type, int);
+  });
+
+  test('all upstream built-ins retain their non-nullable glue types', () {
+    final types = ParameterTypes();
+    expect(
+      {for (final t in types.all) t.name: t.witness.type},
+      {
+        'int': int,
+        'byte': int,
+        'short': int,
+        'long': int,
+        'float': double,
+        'double': double,
+        'biginteger': BigInt,
+        'bigdecimal': String,
+        'word': String,
+        'string': String,
+        '': String,
+      },
+    );
+    expect(
+      types.compile(RegExp(r'^(\d+)$')).parameterTypes.single!.name,
+      'int',
+    );
   });
 
   test('reports undefined parameter types', () {

@@ -1123,8 +1123,9 @@ workaround lives in `cucumber_core`, not in a fork.
 
 1. `TreeRegexp` parses the expression's `regexp` and rewrites it as planned above, then computes every group's
    `start` from the measuring captures. If a pattern cannot be rewritten, nested groups get no `start`.
-2. `cucumber_core` keeps its own registry of the built-in types with non-nullable Dart types and transformers.
-   They mirror the hosted ones, which are still used for parsing and snippet generation.
+2. The engine observes `ParameterTypeRegistry.defineParameterType` during initialization to reuse the hosted
+   patterns, preferences and transformers. It adds non-nullable type checks for participating captures and
+   preserves null for absent groups. A public registry iterator upstream would remove the initialization dependency.
 3. Parameter types are known when glue loads: Cucumber Expressions are scanned for their (already validated)
    `{name}` references, and regular expression groups are typed by looking up their source in that registry.
 

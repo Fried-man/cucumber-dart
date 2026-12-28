@@ -94,96 +94,44 @@ final class ParameterTypeDefinition {
   final SourceReference? source;
 }
 
-int? _toInt(List<String?> values) {
-  final v = values.first;
-  return v == null ? null : int.parse(v);
+// Expressions 20.1 seeds its registry through defineParameterType but doesn't
+// expose enumeration. Observe those registrations once, before any user glue.
+final class _DefaultRegistry extends ce.ParameterTypeRegistry {
+  final types = <ce.ParameterType<Object?>>[];
+
+  @override
+  void defineParameterType<T>(ce.ParameterType<T> parameterType) {
+    super.defineParameterType(parameterType);
+    types.add(parameterType);
+  }
 }
 
-double? _toDouble(List<String?> values) {
-  final v = values.first;
-  return v == null ? null : double.parse(v);
+final _builtIns = _DefaultRegistry().types
+    .map(_builtIn)
+    .toList(growable: false);
+
+ParameterTypeDefinition _builtIn(ce.ParameterType<Object?> type) {
+  // Glue validation checks the participating capture's non-nullable type.
+  // Optional regexp groups are checked separately at execution time.
+  final witness = switch (type) {
+    ce.ParameterType<int?>() => const TypeWitness<int>(),
+    ce.ParameterType<double?>() => const TypeWitness<double>(),
+    ce.ParameterType<BigInt?>() => const TypeWitness<BigInt>(),
+    ce.ParameterType<String?>() => const TypeWitness<String>(),
+    _ => const TypeWitness<Object?>(),
+  };
+  return ParameterTypeDefinition(
+    name: type.name!,
+    regexps: type.regexpStrings,
+    typeName: type.type ?? 'Object?',
+    witness: witness,
+    transform: (values, _) =>
+        values.every((v) => v == null) ? null : type.transform(values),
+    useForSnippets: type.useForSnippets,
+    preferForRegexpMatch: type.preferForRegexpMatch,
+    isBuiltIn: true,
+  );
 }
-
-BigInt? _toBigInt(List<String?> values) {
-  final v = values.first;
-  return v == null ? null : BigInt.parse(v);
-}
-
-String? _toStringValue(List<String?> values) => values.first;
-
-String? _unquote(List<String?> values) {
-  if (values.every((v) => v == null)) return null;
-  final s1 = values.isNotEmpty ? values[0] : null;
-  final s2 = values.length > 1 ? values[1] : null;
-  return (s1 ?? s2 ?? '').replaceAll(r'\"', '"').replaceAll(r"\'", "'");
-}
-
-const List<String> _integerRegexps = [r'-?\d+', r'\d+'];
-const String _floatRegexp = r'[-+]?(?:\d+(?:\.\d+)?|\.\d+)(?:[E][+-]?\d+)?';
-const String _stringRegexp =
-    r'"([^"\\]*(\\.[^"\\]*)*)"'
-    r"|'([^'\\]*(\\.[^'\\]*)*)'";
-
-ParameterTypeDefinition _builtIn<T>(
-  String name,
-  Object regexps,
-  String typeName,
-  Object? Function(List<String?>) transform, {
-  bool useForSnippets = false,
-  bool preferForRegexpMatch = false,
-}) => ParameterTypeDefinition(
-  name: name,
-  regexps: regexps is List<String> ? regexps : [regexps as String],
-  typeName: typeName,
-  witness: TypeWitness<T>(),
-  transform: (values, _) => transform(values),
-  useForSnippets: useForSnippets,
-  preferForRegexpMatch: preferForRegexpMatch,
-  isBuiltIn: true,
-);
-
-/// The built-in parameter types, with non-nullable Dart types (design §11.2).
-///
-/// They mirror the types `package:cucumber_expressions` registers, which are
-/// declared nullable there.
-final List<ParameterTypeDefinition> builtInParameterTypes = [
-  _builtIn<int>(
-    'int',
-    _integerRegexps,
-    'int',
-    _toInt,
-    useForSnippets: true,
-    preferForRegexpMatch: true,
-  ),
-  _builtIn<double>(
-    'float',
-    _floatRegexp,
-    'double',
-    _toDouble,
-    useForSnippets: true,
-  ),
-  _builtIn<String>('word', r'[^\s]+', 'String', _toStringValue),
-  _builtIn<String>(
-    'string',
-    _stringRegexp,
-    'String',
-    _unquote,
-    useForSnippets: true,
-  ),
-  _builtIn<String>(
-    '',
-    '.*',
-    'String',
-    _toStringValue,
-    preferForRegexpMatch: true,
-  ),
-  _builtIn<double>('double', _floatRegexp, 'double', _toDouble),
-  _builtIn<String>('bigdecimal', _floatRegexp, 'String', _toStringValue),
-  _builtIn<int>('byte', _integerRegexps, 'int', _toInt),
-  _builtIn<int>('short', _integerRegexps, 'int', _toInt),
-  _builtIn<int>('long', _integerRegexps, 'int', _toInt),
-  _builtIn<BigInt>('biginteger', _integerRegexps, 'BigInt', _toBigInt),
-];
 
 int _compare(ParameterTypeDefinition a, ParameterTypeDefinition b) {
   if (a.preferForRegexpMatch && !b.preferForRegexpMatch) return -1;
@@ -193,13 +141,13 @@ int _compare(ParameterTypeDefinition a, ParameterTypeDefinition b) {
 
 /// The parameter types of a suite, and the compiler of step expressions.
 ///
-/// It keeps a `package:cucumber_expressions` registry in sync, in which every
-/// type is registered with an identity transformer: the engine calls the
+/// It keeps a `package:cucumber_expressions` registry in sync, in which each
+/// user type has an identity transformer: the engine calls the
 /// user's transformers itself, with the World available (ADR-0015).
 final class ParameterTypes {
   /// Creates a registry holding the built-in types.
   ParameterTypes() {
-    for (final type in builtInParameterTypes) {
+    for (final type in _builtIns) {
       _index(type);
     }
   }
