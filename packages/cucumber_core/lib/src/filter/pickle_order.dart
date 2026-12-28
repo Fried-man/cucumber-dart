@@ -5,10 +5,10 @@ sealed class PickleOrder {
   const PickleOrder();
 
   /// The order in which pickles are defined.
-  static const PickleOrder defined = DefinedOrder();
+  static const PickleOrder defined = _DefinedOrder();
 
   /// The reverse of the defined order.
-  static const PickleOrder reverse = ReverseOrder();
+  static const PickleOrder reverse = _ReverseOrder();
 
   /// Parses `defined`, `reverse`, `random` or `random:<seed>`.
   ///
@@ -37,9 +37,8 @@ sealed class PickleOrder {
 }
 
 /// Pickles run in the order they are defined.
-final class DefinedOrder extends PickleOrder {
-  /// Creates the defined order.
-  const DefinedOrder();
+final class _DefinedOrder extends PickleOrder {
+  const _DefinedOrder();
 
   @override
   List<T> apply<T>(List<T> items) => [...items];
@@ -49,9 +48,8 @@ final class DefinedOrder extends PickleOrder {
 }
 
 /// Pickles run in reverse definition order.
-final class ReverseOrder extends PickleOrder {
-  /// Creates the reverse order.
-  const ReverseOrder();
+final class _ReverseOrder extends PickleOrder {
+  const _ReverseOrder();
 
   @override
   List<T> apply<T>(List<T> items) => items.reversed.toList();

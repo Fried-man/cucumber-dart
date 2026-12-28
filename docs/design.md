@@ -179,14 +179,14 @@ Everything up to step 6 runs synchronously inside `main()`:
 | `UserCodeRunner` | Invoke user functions in guarded zones: parameter mapping, async, timeouts, uncaught-error capture | js `user_code_runner` |
 | `MessageBus` | Ordered `Envelope` delivery to plugins; buffering until the run starts | js event broadcaster |
 | `SnippetGenerator` | Dart snippets via `CucumberExpressionGenerator` | js snippet builder |
-| `SuitePlan` + `TestHost` | Tree of nodes that hosts declare. `SerialHost` executes a plan directly; it is used by the CCK harness and a future CLI. Hosts can pass `afterUserCode`, which runs after each step and hook body and fails it by throwing (the Flutter host rethrows the exceptions Flutter caught, ADR-0021). Once the run has started, `runPickle` only uses its caller's zone, so it can run inside `testWidgets`' fake-async zone | cucumber-jvm `CucumberExecutionContext` |
+| `SuitePlan` + `SerialHost` | Hosts register the plan's nodes with their test framework. `SerialHost.run` executes a plan directly for the CCK harness and a future CLI. Hosts can pass `afterUserCode`, which runs after each step and hook body and fails it by throwing (the Flutter host rethrows the exceptions Flutter caught, ADR-0021). Once the run has started, `runPickle` only uses its caller's zone, so it can run inside `testWidgets`' fake-async zone | cucumber-jvm `CucumberExecutionContext` |
 | `Plugin` | `onMessage(Envelope)`, `close()` | js formatter plugins |
 
 `cucumber_core` has two public libraries:
 
 - `package:cucumber_core/cucumber_core.dart`: the glue API (glue values, World, context objects, tables,
   pending/skip, plugins). `package:cucumber` re-exports it.
-- `package:cucumber_core/engine.dart`: the host API (`SuitePlan`, `TestHost`, `SerialHost`, `RunOptions`,
+- `package:cucumber_core/engine.dart`: the host API (`SuitePlan`, `SerialHost`, `RunOptions`,
   `FeatureSource`, filters, orders, ID schemes, `CucumberPlatform`, results). It re-exports the glue API.
 
 ---

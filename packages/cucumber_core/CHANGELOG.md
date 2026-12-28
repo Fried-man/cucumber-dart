@@ -11,6 +11,9 @@
 
 ### Migrating from earlier Git revisions
 
+- Use `SerialHost.run(plan)` for direct execution. Framework integrations declare the plan's
+  nodes themselves; the `TestHost` interface and `SerialHost.declare` have been removed.
+- Use `PickleOrder.defined` and `PickleOrder.reverse` in place of `DefinedOrder()` and `ReverseOrder()`.
 - Replace `skip()` with `skipScenario()` and `Status.isFailedish` with `Status.isFailure`.
 - Give step expressions a static type of `String`, `RegExp` or `Pattern`. Use `String?` for optional
   capture groups in custom transformers.

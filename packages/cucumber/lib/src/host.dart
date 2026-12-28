@@ -18,7 +18,7 @@ import 'package:test/test.dart';
 ///   SKIPPED is marked skipped, PENDING, UNDEFINED and AMBIGUOUS fail with a
 ///   [TestFailure], and FAILED rethrows the original error.
 /// - [declareScenario] declares the scenarios' tests (default: [test]).
-final class PackageTestHost implements TestHost {
+final class PackageTestHost {
   /// Creates a host for features below [packageRoot].
   const PackageTestHost({
     required this.packageRoot,
@@ -40,7 +40,7 @@ final class PackageTestHost implements TestHost {
   /// Declares the test of each scenario (and example row).
   final ScenarioTestDeclarer declareScenario;
 
-  @override
+  /// Registers [plan] synchronously. The test framework runs it later.
   void declare(SuitePlan plan) {
     var beforeAllHooks = 0;
     setUpAll(() async {

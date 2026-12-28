@@ -457,20 +457,11 @@ final class SuitePlan {
   }
 }
 
-/// Declares a [SuitePlan] in a test framework.
-abstract interface class TestHost {
-  /// Declares (or runs) [plan].
-  FutureOr<void> declare(SuitePlan plan);
-}
-
 /// Runs a [SuitePlan] directly, one pickle after another. Used by the
 /// compatibility kit harness and future command-line runners.
-final class SerialHost implements TestHost {
+final class SerialHost {
   /// Creates a serial host.
   const SerialHost();
-
-  @override
-  Future<TestRunResult> declare(SuitePlan plan) => run(plan);
 
   /// Runs every pickle of [plan] and returns the run's result.
   Future<TestRunResult> run(SuitePlan plan) async {

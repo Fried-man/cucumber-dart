@@ -25,7 +25,7 @@
 /// - [SuitePlan.create] parses [FeatureSource]s, loads the glue, and filters
 ///   and orders ([PickleOrder]) the pickles into a tree of
 ///   [PlanNode]s, configured by [RunOptions].
-/// - A [TestHost] declares that tree in a test framework and runs each
+/// - A host declares that tree in a test framework and runs each
 ///   [PickleNode] with the plan. [SerialHost] runs a plan directly and
 ///   returns its [TestRunResult].
 /// - [CucumberPlatform] supplies the clock and the `meta` facts, and
@@ -40,8 +40,7 @@
 library;
 
 export 'cucumber_core.dart';
-export 'src/filter/pickle_order.dart'
-    show DefinedOrder, PickleOrder, RandomOrder, ReverseOrder;
+export 'src/filter/pickle_order.dart' show PickleOrder, RandomOrder;
 export 'src/gherkin/gherkin_index.dart'
     show ExampleRowLocation, GherkinIndex, ScenarioLocation;
 export 'src/gherkin/source_loader.dart'
@@ -56,8 +55,7 @@ export 'src/plan/plan_nodes.dart'
         PlanGroup,
         PlanNode,
         RuleNode;
-export 'src/plan/suite_plan.dart'
-    show RunOptions, SerialHost, SuitePlan, TestHost;
+export 'src/plan/suite_plan.dart' show RunOptions, SerialHost, SuitePlan;
 export 'src/runtime/ids.dart'
     show IdGenerator, IdScheme, IncrementingIdGenerator, UuidIdGenerator;
 export 'src/runtime/platform.dart' show CucumberPlatform;
