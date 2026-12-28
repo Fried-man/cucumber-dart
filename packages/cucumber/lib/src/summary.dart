@@ -1,4 +1,5 @@
-import 'package:cucumber_core/engine.dart' show Plugin, SnippetGenerator;
+import 'package:cucumber_core/engine.dart'
+    show Plugin, formatSnippets, snippetKeyword;
 import 'package:cucumber_messages/cucumber_messages.dart' as messages;
 import 'package:cucumber_query/cucumber_query.dart';
 
@@ -281,8 +282,7 @@ final class _SummaryFormatter {
         beforePickleSteps = false;
         final pickleStep = query.findPickleStepBy(testStep);
         final step = pickleStep == null ? null : query.findStepBy(pickleStep);
-        final keyword =
-            step?.keyword ?? '${SnippetGenerator.keyword(pickleStep?.type)} ';
+        final keyword = step?.keyword ?? '${snippetKeyword(pickleStep?.type)} ';
         rows.add((
           result.status,
           '$keyword${pickleStep?.text ?? ''}',
@@ -385,7 +385,7 @@ final class _SummaryFormatter {
     if (pickleStep != null)
       for (final suggestion in query.findSuggestionsBy(pickleStep))
         if (suggestion.snippets.isNotEmpty)
-          SnippetGenerator.present([
+          formatSnippets([
             for (final snippet in suggestion.snippets) snippet.code,
           ]),
   ];

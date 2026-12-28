@@ -4,6 +4,39 @@ import 'package:cucumber_messages/cucumber_messages.dart' as messages;
 import 'package:test/test.dart';
 
 void main() {
+  test('a reporter can inspect glue and format undefined steps', () async {
+    final steps = <messages.StepDefinition>[];
+    final hooks = <messages.Hook>[];
+    final suggestions = <String>[];
+    final plan = SuitePlan.create(
+      features: const [
+        FeatureSource(
+          'a.feature',
+          'Feature: f\n  Scenario: s\n    Then missing',
+        ),
+      ],
+      glue: [Before(() {}), Given('known', () {})],
+      plugins: [
+        CallbackPlugin((event) {
+          if (event.stepDefinition case final step?) steps.add(step);
+          if (event.hook case final hook?) hooks.add(hook);
+          if (event.suggestion case final suggestion?) {
+            suggestions.add(
+              formatSnippets([
+                for (final snippet in suggestion.snippets) snippet.code,
+              ]),
+            );
+          }
+        }),
+      ],
+    );
+    final result = await const SerialHost().run(plan);
+    expect(steps.single.pattern.source, 'known');
+    expect(hooks, hasLength(1));
+    expect(result.testCases.single.status, Status.undefined);
+    expect(suggestions.single, startsWith("Then('missing'"));
+  });
+
   test('a host can only run scenarios selected by its own plan', () async {
     final events = <messages.Envelope>[];
     var runs = 0;

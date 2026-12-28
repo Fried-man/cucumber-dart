@@ -391,7 +391,7 @@ final class TestCaseRunner {
     }
     final keyword =
         step.gherkinStep?.keyword ??
-        '${SnippetGenerator.keyword(step.pickleStep!.type)} ';
+        '${snippetKeyword(step.pickleStep!.type)} ';
     return '$keyword${step.pickleStep!.text}';
   }
 

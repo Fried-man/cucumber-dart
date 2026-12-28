@@ -64,6 +64,9 @@ Windows 11, 16 processors, Dart 3.12.1, 2026-10-27. In-process phases: the media
 
 The fixes do not touch the phases from `SerialHost` run on, so their differences are noise.
 
+The current benchmark measures glue loading by creating a plan with no feature sources.
+It includes the fixed cost of plan creation, so compare new runs with each other for this phase.
+
 **`dart test`**
 
 | Run | Before | After |

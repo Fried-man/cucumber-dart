@@ -1,5 +1,5 @@
 /// The Cucumber engine API for hosts: plan a suite, declare it in a test
-/// framework, run it and collect its messages (ADR-0001).
+/// framework, run it and collect its messages.
 ///
 /// ```dart
 /// import 'package:cucumber_core/engine.dart';
@@ -23,7 +23,7 @@
 /// ```
 ///
 /// - [SuitePlan.create] parses [FeatureSource]s, loads the glue, and filters
-///   ([PickleFilter]) and orders ([PickleOrder]) the pickles into a tree of
+///   and orders ([PickleOrder]) the pickles into a tree of
 ///   [PlanNode]s, configured by [RunOptions].
 /// - A [TestHost] declares that tree in a test framework and runs each
 ///   [PickleNode] with the plan. [SerialHost] runs a plan directly and
@@ -31,19 +31,21 @@
 /// - [CucumberPlatform] supplies the clock and the `meta` facts, and
 ///   [IdScheme] allocates message IDs.
 ///
-/// `package:cucumber` builds its `dart test` host on this library. It
-/// re-exports the glue API of `package:cucumber_core/cucumber_core.dart`.
+/// To inspect registered definitions and hooks, pass a [Plugin] and read
+/// the `stepDefinition` and `hook` envelopes delivered when the plan starts.
+/// Import `package:cucumber_messages/cucumber_messages.dart` with a prefix
+/// to name the protocol types alongside the glue types.
+///
+/// This library includes the glue API of `package:cucumber_core/cucumber_core.dart`.
 library;
 
 export 'cucumber_core.dart';
-export 'src/filter/pickle_filter.dart' show PickleFilter;
 export 'src/filter/pickle_order.dart'
     show DefinedOrder, PickleOrder, RandomOrder, ReverseOrder;
 export 'src/gherkin/gherkin_index.dart'
     show ExampleRowLocation, GherkinIndex, ScenarioLocation;
 export 'src/gherkin/source_loader.dart'
     show FeatureSource, LoadedFeature, SourceLoader;
-export 'src/glue/support_code_library.dart' show SupportCodeLibrary;
 export 'src/plan/plan_nodes.dart'
     show
         ExamplesNode,
@@ -58,11 +60,10 @@ export 'src/plan/suite_plan.dart'
     show RunOptions, SerialHost, SuitePlan, TestHost;
 export 'src/runtime/ids.dart'
     show IdGenerator, IdScheme, IncrementingIdGenerator, UuidIdGenerator;
-export 'src/runtime/message_bus.dart' show MessageBus;
 export 'src/runtime/platform.dart' show CucumberPlatform;
 export 'src/runtime/results.dart'
     show StepResult, TestCaseResult, TestRunResult;
-export 'src/runtime/snippets.dart' show SnippetGenerator;
+export 'src/runtime/snippets.dart' show formatSnippets, snippetKeyword;
 export 'src/version.dart'
     show cucumberCoreVersion, implementationName, protocolVersion;
 export 'src/world/parameters.dart' show copyWorldParameters;

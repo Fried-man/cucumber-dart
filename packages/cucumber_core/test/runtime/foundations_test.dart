@@ -1,5 +1,6 @@
 import 'package:cucumber_core/engine.dart';
 import 'package:cucumber_core/src/runtime/ids.dart' show fnv64;
+import 'package:cucumber_core/src/runtime/message_bus.dart';
 import 'package:cucumber_messages/cucumber_messages.dart' as messages;
 import 'package:stack_trace/stack_trace.dart';
 import 'package:test/test.dart';

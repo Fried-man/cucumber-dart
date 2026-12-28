@@ -256,11 +256,12 @@ Future<BenchmarkResult> runBenchmark(
       'glue loading',
       repeat,
       () {},
-      (_) => SupportCodeLibrary.load<WarehouseWorld>(
-        warehouseGlue(),
-        ids: IdScheme.deterministic(),
+      (_) => SuitePlan.create(
+        features: const [],
+        glue: warehouseGlue(),
+        world: WarehouseWorld.new,
       ),
-      note: 'construct the glue values and SupportCodeLibrary.load',
+      note: 'construct and load glue in a plan with no feature sources',
     ),
   );
   SuitePlan plan([List<Plugin> plugins = const []]) =>
@@ -359,14 +360,8 @@ Future<BenchmarkResult> runBenchmark(
       0,
       (sum, node) => sum + node.pickle.steps.length,
     ),
-    stepDefinitions: created.library.stepDefinitions.length,
-    hooks:
-        created.library.beforeHooks.length +
-        created.library.afterHooks.length +
-        created.library.beforeStepHooks.length +
-        created.library.afterStepHooks.length +
-        created.library.beforeAllHooks.length +
-        created.library.afterAllHooks.length,
+    stepDefinitions: envelopes.where((e) => e.stepDefinition != null).length,
+    hooks: envelopes.where((e) => e.hook != null).length,
     envelopes: envelopes.length,
     ndjsonBytes: ndjsonBytes,
   );

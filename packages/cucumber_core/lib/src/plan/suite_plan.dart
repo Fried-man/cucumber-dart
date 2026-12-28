@@ -81,7 +81,6 @@ final class SuitePlan {
     required this.parseErrors,
     required this.features,
     required this.options,
-    required this.library,
     required MessageBus bus,
     required IdScheme ids,
     required TestCaseRunner runner,
@@ -205,7 +204,6 @@ final class SuitePlan {
       parseErrors: List.unmodifiable(parseErrors),
       features: List.unmodifiable(features),
       options: options,
-      library: library,
       bus: bus,
       ids: ids,
       runner: runner,
@@ -227,9 +225,6 @@ final class SuitePlan {
 
   /// The run options.
   final RunOptions options;
-
-  /// The loaded glue.
-  final SupportCodeLibrary library;
 
   final MessageBus _bus;
   final IdScheme _ids;
@@ -283,7 +278,7 @@ final class SuitePlan {
       ),
     );
     try {
-      for (final hook in library.beforeAllHooks) {
+      for (final hook in _runner.library.beforeAllHooks) {
         final result = await _runner.runTestRunHook(hook, _testRun, id);
         _hookResults.add(result);
         if (result.status.isFailedish) _beforeAllFailed = true;
@@ -402,7 +397,7 @@ final class SuitePlan {
     if (parseErrors.isNotEmpty) _success = false;
     if (_starting == null) return;
     await _starting;
-    for (final hook in library.afterAllHooks) {
+    for (final hook in _runner.library.afterAllHooks) {
       try {
         final result = await _runner.runTestRunHook(
           hook,

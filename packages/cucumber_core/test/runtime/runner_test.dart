@@ -703,10 +703,10 @@ When('I eat {int} {string} apples', (CountingWorld world, int int1, String strin
         .suggestion!;
     expect(suggestion.snippets.map((s) => s.language), ['dart', 'dart']);
     expect(
-      SnippetGenerator.present([for (final s in suggestion.snippets) s.code]),
+      formatSnippets([for (final s in suggestion.snippets) s.code]),
       testCase.snippets.single,
       reason: 'the suggestion presents as the snippet shown to users',
     );
-    expect(SnippetGenerator.present(const []), isEmpty);
+    expect(formatSnippets(const []), isEmpty);
   });
 }

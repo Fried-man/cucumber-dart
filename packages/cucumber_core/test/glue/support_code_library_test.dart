@@ -1,5 +1,6 @@
 import 'package:cucumber_core/engine.dart';
 import 'package:cucumber_core/src/glue/definitions.dart';
+import 'package:cucumber_core/src/glue/support_code_library.dart';
 import 'package:test/test.dart';
 
 class ShopWorld extends World {

@@ -3,6 +3,28 @@ import 'package:cucumber_messages/cucumber_messages.dart' as messages;
 
 import '../expressions/parameter_types.dart';
 
+/// The Dart step keyword for a pickle step [type].
+String snippetKeyword(messages.PickleStepType? type) => switch (type) {
+  messages.PickleStepType.action => 'When',
+  messages.PickleStepType.outcome => 'Then',
+  messages.PickleStepType.context ||
+  messages.PickleStepType.unknown ||
+  null => 'Given',
+};
+
+/// Formats the code snippets from one `suggestion` message.
+///
+/// Keeps the first snippet as code and adds the first line of each
+/// alternative as a comment. Returns an empty string for an empty list.
+String formatSnippets(List<String> snippets) {
+  if (snippets.isEmpty) return '';
+  return [
+    snippets.first,
+    if (snippets.length > 1) '// Or use one of these expressions:',
+    for (final snippet in snippets.skip(1)) '// ${snippet.split('\n').first}',
+  ].join('\n');
+}
+
 /// Generates Dart step definition snippets for undefined steps (design §7.5).
 ///
 /// ```dart
@@ -27,15 +49,6 @@ final class SnippetGenerator {
 
   final ce.CucumberExpressionGenerator _generator;
 
-  /// The keyword for a pickle step [type].
-  static String keyword(messages.PickleStepType? type) => switch (type) {
-    messages.PickleStepType.action => 'When',
-    messages.PickleStepType.outcome => 'Then',
-    messages.PickleStepType.context ||
-    messages.PickleStepType.unknown ||
-    null => 'Given',
-  };
-
   /// One snippet per generated expression, as reported in `suggestion`
   /// messages.
   List<String> generateAll(messages.PickleStep step) => [
@@ -44,24 +57,8 @@ final class SnippetGenerator {
 
   /// The snippet for [step] shown to users: the first generated expression as
   /// code, the others as comments.
-  String generate(messages.PickleStep step) => present(generateAll(step));
-
-  /// Combines the snippets of one step (as in a `suggestion` message, one per
-  /// expression) into the snippet shown to users: the first as code, and the
-  /// first line of each other as a comment (design §7.5).
-  ///
-  /// Returns an empty string when [snippets] is empty.
-  static String present(List<String> snippets) {
-    if (snippets.isEmpty) return '';
-    final alternatives = [
-      for (final snippet in snippets.skip(1)) '// ${snippet.split('\n').first}',
-    ];
-    return [
-      snippets.first,
-      if (alternatives.isNotEmpty) '// Or use one of these expressions:',
-      ...alternatives,
-    ].join('\n');
-  }
+  String generate(messages.PickleStep step) =>
+      formatSnippets(generateAll(step));
 
   static const List<String> _body = [
     '  // Write code here that turns the phrase above into concrete actions',
@@ -70,7 +67,7 @@ final class SnippetGenerator {
   ];
 
   List<String> _heads(messages.PickleStep step) {
-    final keyword = SnippetGenerator.keyword(step.type);
+    final keyword = snippetKeyword(step.type);
     final multiline = _multilineParameters(step.argument);
     return [
       for (final expression in _generator.generateExpressions(step.text))
