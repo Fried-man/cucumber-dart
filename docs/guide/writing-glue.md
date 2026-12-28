@@ -298,6 +298,12 @@ final shopHooks = <Glue>[
 | `BeforeStep`, `AfterStep` | Before and after each step. A skipped, pending or failed guard stops later guards and the body. `AfterStep` still sees that outcome. | `()`, `(World)`, `(Step)`, `(World, Step)` |
 | `BeforeAll`, `AfterAll` | Once, before the first scenario and after the last one | `()`, `(TestRun)` |
 
+For a hook that only needs its context, use `Before.scenario((s) => log(s.name))`,
+`BeforeStep.step((step) => log(step.text))` or `BeforeAll.run((run) => log('${run.parameters}'))`.
+The corresponding `After.scenario`, `AfterStep.step` and `AfterAll.run` constructors work the same way.
+Dart infers the parameter type. With the unnamed scenario and step hook constructors, a single required
+parameter that accepts both the World and the context (including an untyped parameter) receives the World.
+
 - **`tags`** is a tag expression that selects the scenarios the hook runs for, such as `'@slow'` or
   `'@db and not @readonly'`. Test-run hooks have no tags.
 - **`name`** names the hook in reports.

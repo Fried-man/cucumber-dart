@@ -25,6 +25,48 @@ class User {
 void main() {
   setUp(() => CountingWorld.instances = 0);
 
+  test(
+    'typed hooks receive context even for broad or optional callbacks',
+    () async {
+      final seen = <String>[];
+      final run = await runFeature(
+        '''
+Feature: Hooks
+  @shop
+  Scenario: Browse
+    Given open
+''',
+        [
+          BeforeAll.run((run) => run.parameters['shop'] = 'open'),
+          Before(
+            (Object value) =>
+                seen.add(value is DefaultWorld ? 'world' : 'other'),
+          ),
+          Before.scenario((Object value) => seen.add((value as Scenario).name)),
+          Before.scenario((s) => seen.add(s.name), tags: '@other'),
+          BeforeStep.step((step) async {
+            await Future<void>.value();
+            seen.add(step.text);
+          }),
+          Given('open', () => seen.add('body')),
+          AfterStep.step((step) => seen.add(step.status.name)),
+          After.scenario(([Scenario? s]) => seen.add(s!.name)),
+          AfterAll.run((run) => seen.add(run.parameters['shop']! as String)),
+        ],
+      );
+      expect(run.result.success, isTrue);
+      expect(seen, [
+        'world',
+        'Browse',
+        'open',
+        'body',
+        'passed',
+        'Browse',
+        'open',
+      ]);
+    },
+  );
+
   group('dry run', () {
     test('runs no user code but reports undefined steps', () async {
       final calls = <String>[];

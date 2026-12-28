@@ -484,6 +484,7 @@ final class _Loader<W extends Object> {
   }
 
   HookLayout? _hookLayout(HookGlue value) {
+    if (value.contextOnly) return HookLayout.context;
     final body = value.body;
     final arity = minimumArity(body);
     final (TypeWitness<Object> context, String accepted) = switch (value.kind) {

@@ -1,6 +1,8 @@
 ## 0.0.1 (unreleased)
 
 - Initial version: the runner-agnostic engine of Cucumber for Dart.
+  - Typed hook constructors: `Before.scenario`, `After.scenario`, `BeforeStep.step`, `AfterStep.step`,
+    `BeforeAll.run` and `AfterAll.run` infer the context without a parameter annotation.
   - Glue API: steps with Cucumber Expressions or regular expressions, scenario, step and test-run hooks, parameter
     types, typed data tables and doc strings, a typed World, attachments, `pending()` and `skipScenario()`.
   - Engine: `SuitePlan` (parsing, glue loading with arity and type checks, filtering by tags, names and lines,

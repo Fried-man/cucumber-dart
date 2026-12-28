@@ -6,6 +6,7 @@ import '../data/data_table.dart';
 import '../data/table_converter.dart';
 import '../expressions/parameter_types.dart';
 import '../source_reference.dart';
+import '../world/scenario.dart';
 
 /// A step, hook, parameter type, data table type or doc string type.
 ///
@@ -134,7 +135,17 @@ enum HookKind {
 /// ascending order and after-hooks in descending order.
 sealed class HookGlue extends Glue {
   HookGlue._(this.body, this.tags, this.name, this.order, this.timeout)
-    : super._();
+    : contextOnly = false,
+      super._();
+
+  HookGlue._context(this.body, this.tags, this.name, this.order, this.timeout)
+    : contextOnly = true,
+      super._();
+
+  /// A typed constructor explicitly requested the context, even for a
+  /// callback that also accepts the World or no arguments.
+  @internal
+  final bool contextOnly;
 
   /// The hook body.
   final Function body;
@@ -173,6 +184,8 @@ sealed class HookGlue extends Glue {
 /// `(W world, Scenario scenario)`.
 final class Before extends HookGlue {
   /// Defines a hook running [body].
+  /// A single parameter accepting both the World and the scenario gets the
+  /// World. Use [Before.scenario] to receive the scenario explicitly.
   Before(
     Function body, {
     String? tags,
@@ -180,6 +193,15 @@ final class Before extends HookGlue {
     int order = 0,
     Duration? timeout,
   }) : super._(body, tags, name, order, timeout);
+
+  /// Runs [body] with the current scenario.
+  Before.scenario(
+    FutureOr<void> Function(Scenario scenario) body, {
+    String? tags,
+    String? name,
+    int order = 0,
+    Duration? timeout,
+  }) : super._context(body, tags, name, order, timeout);
 
   @override
   HookKind get kind => HookKind.before;
@@ -191,6 +213,8 @@ final class Before extends HookGlue {
 /// `(W world, Scenario scenario)`.
 final class After extends HookGlue {
   /// Defines a hook running [body].
+  /// A single parameter accepting both the World and the scenario gets the
+  /// World. Use [After.scenario] to receive the scenario explicitly.
   After(
     Function body, {
     String? tags,
@@ -198,6 +222,15 @@ final class After extends HookGlue {
     int order = 0,
     Duration? timeout,
   }) : super._(body, tags, name, order, timeout);
+
+  /// Runs [body] with the current scenario.
+  After.scenario(
+    FutureOr<void> Function(Scenario scenario) body, {
+    String? tags,
+    String? name,
+    int order = 0,
+    Duration? timeout,
+  }) : super._context(body, tags, name, order, timeout);
 
   @override
   HookKind get kind => HookKind.after;
@@ -209,6 +242,8 @@ final class After extends HookGlue {
 /// `(W world, Step step)`.
 final class BeforeStep extends HookGlue {
   /// Defines a hook running [body].
+  /// A single parameter accepting both the World and the step gets the
+  /// World. Use [BeforeStep.step] to receive the step explicitly.
   BeforeStep(
     Function body, {
     String? tags,
@@ -216,6 +251,15 @@ final class BeforeStep extends HookGlue {
     int order = 0,
     Duration? timeout,
   }) : super._(body, tags, name, order, timeout);
+
+  /// Runs [body] with the current step.
+  BeforeStep.step(
+    FutureOr<void> Function(Step step) body, {
+    String? tags,
+    String? name,
+    int order = 0,
+    Duration? timeout,
+  }) : super._context(body, tags, name, order, timeout);
 
   @override
   HookKind get kind => HookKind.beforeStep;
@@ -227,6 +271,8 @@ final class BeforeStep extends HookGlue {
 /// `(W world, Step step)`.
 final class AfterStep extends HookGlue {
   /// Defines a hook running [body].
+  /// A single parameter accepting both the World and the step gets the
+  /// World. Use [AfterStep.step] to receive the step explicitly.
   AfterStep(
     Function body, {
     String? tags,
@@ -234,6 +280,15 @@ final class AfterStep extends HookGlue {
     int order = 0,
     Duration? timeout,
   }) : super._(body, tags, name, order, timeout);
+
+  /// Runs [body] with the current step.
+  AfterStep.step(
+    FutureOr<void> Function(Step step) body, {
+    String? tags,
+    String? name,
+    int order = 0,
+    Duration? timeout,
+  }) : super._context(body, tags, name, order, timeout);
 
   @override
   HookKind get kind => HookKind.afterStep;
@@ -246,6 +301,14 @@ final class BeforeAll extends HookGlue {
   /// Defines a hook running [body].
   BeforeAll(Function body, {String? name, int order = 0, Duration? timeout})
     : super._(body, null, name, order, timeout);
+
+  /// Runs [body] with the test run before any scenarios execute.
+  BeforeAll.run(
+    FutureOr<void> Function(TestRun run) body, {
+    String? name,
+    int order = 0,
+    Duration? timeout,
+  }) : super._context(body, null, name, order, timeout);
 
   @override
   HookKind get kind => HookKind.beforeAll;
@@ -260,6 +323,14 @@ final class AfterAll extends HookGlue {
   AfterAll(Function body, {String? name, int order = 0, Duration? timeout})
     : super._(body, null, name, order, timeout);
 
+  /// Runs [body] with the test run after the scenarios finish.
+  AfterAll.run(
+    FutureOr<void> Function(TestRun run) body, {
+    String? name,
+    int order = 0,
+    Duration? timeout,
+  }) : super._context(body, null, name, order, timeout);
+
   @override
   HookKind get kind => HookKind.afterAll;
 }
@@ -269,6 +340,10 @@ final class AfterAll extends HookGlue {
 // ---------------------------------------------------------------------------
 
 /// A parameter type for Cucumber Expressions.
+///
+/// This glue declaration supports asynchronous transforms and World injection.
+/// The engine registers it with `package:cucumber_expressions`, whose own
+/// `ParameterType` works on a list of capture values.
 ///
 /// [transformer] takes one `String` parameter per capture group of [regexp]
 /// (or a single `String` when it has none), optionally preceded by the World,
