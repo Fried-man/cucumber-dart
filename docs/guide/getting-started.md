@@ -3,7 +3,7 @@
 This page builds a small project that tests a belly: it growls when it has eaten enough cucumbers and waited long
 enough. The finished project is [`packages/cucumber/fixtures/getting_started`](../../packages/cucumber/fixtures/getting_started/).
 
-You need Dart 3.8 or later.
+You need Dart 3.9 or later.
 
 ## Install
 

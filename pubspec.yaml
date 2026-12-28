@@ -4,7 +4,7 @@ name: cucumber_workspace
 publish_to: none
 
 environment:
-  sdk: ^3.8.0
+  sdk: ^3.9.0
 
 workspace:
   - packages/cucumber_core

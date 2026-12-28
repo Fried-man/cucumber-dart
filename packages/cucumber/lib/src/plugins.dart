@@ -7,7 +7,6 @@ import 'package:path/path.dart' as p;
 
 import 'buffered_sink.dart';
 import 'configuration.dart';
-import 'html_report.dart';
 import 'report_merging.dart';
 import 'summary.dart';
 
@@ -68,7 +67,9 @@ final class HtmlPlugin implements Plugin {
 
   @override
   void onMessage(messages.Envelope envelope) {
-    (_writer ??= openHtmlReport(_sink = _open(path))).write(envelope);
+    final sink = _sink ??= _open(path);
+    final writer = _writer ??= MessagesToHtmlWriter(sink);
+    writer.write(envelope);
   }
 
   @override

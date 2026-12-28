@@ -6,9 +6,9 @@ import 'dart:io';
 
 import 'package:cucumber/cucumber.dart';
 import 'package:cucumber/src/discovery.dart';
-import 'package:cucumber/src/html_report.dart';
 import 'package:cucumber/src/suite.dart' show findPackageRoot;
 import 'package:cucumber_core/engine.dart';
+import 'package:cucumber_html_formatter/cucumber_html_formatter.dart';
 import 'package:cucumber_messages/cucumber_messages.dart' as messages;
 import 'package:path/path.dart' as p;
 
@@ -337,7 +337,7 @@ Future<BenchmarkResult> runBenchmark(
   );
   await phase(
     timePhase('HTML report', repeat, () {}, (_) {
-      final writer = openHtmlReport(_CountingSink());
+      final writer = MessagesToHtmlWriter(_CountingSink());
       envelopes.forEach(writer.write);
       writer.close();
     }, note: 'MessagesToHtmlWriter to an in-memory sink'),

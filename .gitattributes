@@ -22,6 +22,3 @@ packages/cucumber_compatibility_kit/features/** -text
 packages/cucumber_ci_environment/testdata/** -text
 packages/cucumber_ci_environment/lib/src/ci_environments.g.dart -text
 packages/cucumber_query/testdata/** -text
-
-# Preserve the generated upstream report assets byte-for-byte.
-packages/cucumber/assets/html_formatter/** -text

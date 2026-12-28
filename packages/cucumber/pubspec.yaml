@@ -17,7 +17,7 @@ topics:
   - testing
 
 environment:
-  sdk: ^3.8.0
+  sdk: ^3.9.0
 
 resolution: workspace
 
@@ -28,12 +28,11 @@ dependencies:
   cucumber_html_formatter:
     git:
       url: https://github.com/cucumber/html-formatter.git
-      ref: 230c708fd583abba85420b799ca82bd0343672f0
+      ref: 8ab1eb1bcad5aa8e4bae59cc93300cab268d9fe7
       path: dart
   cucumber_messages: ^35.0.0
   cucumber_query: ^16.1.1
   glob: ^2.1.0
-  package_config: '>=2.2.0 <4.0.0'
   path: ^1.9.0
   stack_trace: ^1.12.0
   test: ^1.31.0

@@ -11,7 +11,7 @@ import 'package:cucumber_messages/cucumber_messages.dart' as messages;
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
-import 'support/dart_test_runner.dart' show cucumberPackageDirectory;
+import 'support/dart_test_runner.dart' show readHtmlReport;
 
 void main() {
   late Directory root;
@@ -221,31 +221,11 @@ void main() {
       await const SerialHost().run(plan);
 
       final html = File(path).readAsStringSync();
-      expect(html, startsWith('<!DOCTYPE html>'));
       expect(html, contains('<title>Cucumber</title>'));
-      for (final asset in ['main.css', 'main.js']) {
-        final assetFile = File(
-          p.join(cucumberPackageDirectory, 'assets', 'html_formatter', asset),
-        );
-        expect(
-          html.contains(assetFile.readAsStringSync()),
-          isTrue,
-          reason: asset,
-        );
-      }
-      expect(html, endsWith('</html>\n'));
-
-      const start = 'window.CUCUMBER_MESSAGES = [';
-      final messagesText = html.substring(
-        html.indexOf(start) + start.length,
-        html.indexOf('];\n</script>'),
-      );
-      expect(messagesText, contains(r'\x3Cb>s\x3C/b>'));
-      expect(messagesText, isNot(contains('<')));
-      final embedded =
-          jsonDecode('[${messagesText.replaceAll(r'\x3C', r'\u003C')}]')
-              as List<Object?>;
-      expect(embedded, [
+      expect(html, contains(RegExp(r'<style>\s*[^<\s]')));
+      expect(html, contains(RegExp(r'</script>\s*<script>\s*[^<\s]')));
+      expect(html, contains(r'\x3Cb>s\x3C/b>'));
+      expect(readHtmlReport(path), [
         for (final envelope in collector.envelopes)
           jsonDecode(messages.envelopeToJsonString(envelope)),
       ]);

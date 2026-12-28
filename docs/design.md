@@ -90,7 +90,7 @@ components that already have Dart ports:
 
 ### 3.1 Packages
 
-This is a pub workspace with Dart SDK `^3.8.0`, which is the minimum required by `cucumber_gherkin`.
+This is a pub workspace with Dart SDK `^3.9.0`, the minimum required by `cucumber_html_formatter`.
 `cucumber_flutter` is the exception: it needs the Flutter SDK, so it is a pub workspace of its own (ADR-0021).
 
 ```
@@ -870,9 +870,11 @@ abstract interface class Plugin {
 ### 8.2 v1 outputs (ADR-0009)
 
 - **NDJSON (`message`):** the canonical stream (`cucumber_messages` `envelopeToJsonString`).
-- **HTML (`html`):** `cucumber_html_formatter` from [cucumber/html-formatter PR #588](https://github.com/cucumber/html-formatter/pull/588).
-  - `cucumber` ships the report assets built from the same commit and passes their directory to the formatter's
-    writer. The Git dependency does not include the generated assets.
+- **HTML (`html`):** `cucumber_html_formatter` pinned to a commit on
+  [dart/bundled-assets](https://github.com/cucumber/html-formatter/tree/dart/bundled-assets).
+  - The formatter embeds its template, icon, CSS and JavaScript in `lib/src/assets.g.dart`.
+    When updating the pin, build `dart/lib/src/assets.g.dart` and `dart/THIRD_PARTY_NOTICES.txt`
+    with the upstream Makefile and commit both on the formatter branch.
   - `MessagesToHtmlWriter` streams the messages as JSON with `<` escaped as `\x3C`, which is what the Java, Ruby
     and .NET wrappers do: the template head, then the comma-separated messages as the elements of
     `window.CUCUMBER_MESSAGES`, then the tail.
@@ -1194,7 +1196,7 @@ CI job checks the packages listed in §14.1. API docs are done: every public lib
 example, and `package:cucumber/cucumber.dart` introduces the whole API it re-exports from `cucumber_core`. The
 `api-docs` CI job runs `dart doc --validate-links` for each package and fails on any warning. It also requires the
 library doc comments, because dartdoc no longer reports missing ones. The CI matrix was already in place: the minimum
-SDK (3.8.0) and 3.12.0 on Linux, and 3.12.0 on macOS and Windows. The CCK report is published:
+SDK (3.9.0) and 3.12.0 on Linux, and 3.12.0 on macOS and Windows. The CCK report is published:
 [`docs/compatibility.md`](compatibility.md) lists every sample of CCK 31.0.0 with its result through `SerialHost`
 and through `dart test` (47 of 49 each, the M6 target) and justifies each skip (§10): `markdown` and
 `test-run-exception` for both hosts, and none only for `dart test`. `empty`, which had been left out of the
@@ -1259,7 +1261,6 @@ Publishing order, dependencies first:
   (and `cucumber`'s `benchmark/`, which a test imports).
   `.pubignore` leaves out `build/`, the synced upstream test data (`testdata/` of `cucumber_ci_environment` and
   `cucumber_query`) and the `fixtures/` of `cucumber` and `cucumber_flutter`, which are workspace packages.
-  `cucumber` includes the report assets in `assets/html_formatter/`.
   `repository` points at each package's directory.
 - **Can wait (not blocking).**
   - The tests that read the left-out data or the fixtures do not run from an archive.
