@@ -270,7 +270,7 @@ final class SuitePlan {
   }
 
   Future<void> _start() async {
-    _bus.start();
+    await _bus.start();
     final id = _testRunStartedId = _ids.newId();
     _bus.emit(
       messages.Envelope(

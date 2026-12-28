@@ -55,15 +55,35 @@ void main() {
       ),
     );
 
-    test('buffers until started', () {
+    test('buffers until started', () async {
       final plugin = CollectingPlugin();
       final bus = MessageBus([plugin])..emit(source('a'));
       expect(plugin.envelopes, isEmpty);
-      bus
-        ..start()
-        ..emit(source('b'));
+      await bus.start();
+      bus.emit(source('b'));
       expect(plugin.envelopes.map((e) => e.source!.uri), ['a', 'b']);
     });
+
+    test(
+      'replays large buffers in order without overrunning async plugins',
+      () async {
+        final seen = <String>[];
+        final bus = MessageBus([
+          CallbackPlugin((event) async {
+            await Future<void>.value();
+            seen.add(event.source!.uri);
+          }),
+        ]);
+        final expected = List.generate(8200, (i) => '$i');
+        for (final uri in expected) {
+          bus.emit(source(uri));
+        }
+        await bus.start();
+        expect(bus.errors, isEmpty);
+        expect(seen, expected);
+        await bus.close();
+      },
+    );
 
     test('discards the buffer when closed without starting', () async {
       final plugin = CollectingPlugin();

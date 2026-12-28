@@ -11,6 +11,8 @@ import 'plugin.dart';
 /// synchronously but only start a run when at least one test runs, so a suite
 /// whose tests are all filtered out writes nothing (design §6).
 final class MessageBus {
+  static const _maxBacklog = 4096;
+
   /// Creates a bus delivering to [plugins].
   MessageBus([List<Plugin> plugins = const []]) : _plugins = [...plugins];
 
@@ -52,13 +54,21 @@ final class MessageBus {
 
   /// Starts delivery, flushing buffered messages first. Calling it again does
   /// nothing.
-  void start() {
+  Future<void> start() async {
     if (_started) return;
     _started = true;
+    // A synchronous replay can fill even an immediately completing async
+    // writer's queue before its first microtask gets a chance to run.
+    var batchSize = 0;
     for (final envelope in _buffer) {
       _deliver(envelope);
+      if (++batchSize == _maxBacklog) {
+        await flush();
+        batchSize = 0;
+      }
     }
     _buffer.clear();
+    if (_writes.isNotEmpty) await flush();
   }
 
   /// Closes every plugin. Buffered messages are discarded if the bus was never
@@ -106,8 +116,8 @@ final class MessageBus {
       try {
         final queue = _queues[plugin];
         if (queue != null) {
-          if (queue.length >= 4096) {
-            throw StateError('Plugin backlog exceeded 4096 messages.');
+          if (queue.length >= _maxBacklog) {
+            throw StateError('Plugin backlog exceeded $_maxBacklog messages.');
           }
           queue.add(envelope);
           continue;
