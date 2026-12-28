@@ -91,6 +91,36 @@ Feature: f
   });
 
   group('filters', () {
+    test('plan options retain a deep snapshot of the selection and World', () {
+      final names = ['Browse'];
+      final lines = {
+        'features/shop.feature': {4},
+      };
+      final roles = ['reader'];
+      final plan = _plan(
+        options: RunOptions(
+          names: names,
+          lines: lines,
+          worldParameters: {'roles': roles},
+        ),
+      );
+      names.clear();
+      lines.values.single.clear();
+      roles.add('writer');
+      final options = plan.options;
+      expect(plan.pickles.single.name, 'Browse');
+      expect(options.names, ['Browse']);
+      expect(options.lines.values.single, {4});
+      expect(options.worldParameters['roles'], ['reader']);
+      expect(options.names.clear, throwsUnsupportedError);
+      expect(options.lines.clear, throwsUnsupportedError);
+      expect(options.lines.values.single.clear, throwsUnsupportedError);
+      expect(
+        (options.worldParameters['roles']! as List<Object?>).clear,
+        throwsUnsupportedError,
+      );
+    });
+
     List<String> names(SuitePlan plan) => [
       for (final p in plan.pickles) p.name,
     ];

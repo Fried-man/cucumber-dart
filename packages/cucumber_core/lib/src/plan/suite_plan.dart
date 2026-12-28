@@ -59,6 +59,20 @@ final class RunOptions {
 
   /// The world parameters (JSON-like values).
   final Map<String, Object?> worldParameters;
+
+  RunOptions _snapshot() => RunOptions(
+    tags: tags,
+    names: List.unmodifiable(names),
+    lines: Map.unmodifiable({
+      for (final entry in lines.entries)
+        entry.key: Set<int>.unmodifiable(entry.value),
+    }),
+    order: order,
+    retry: retry,
+    attemptTimeout: attemptTimeout,
+    dryRun: dryRun,
+    worldParameters: copyWorldParameters(worldParameters, readOnly: true),
+  );
 }
 
 /// A suite ready to run: parsed features, loaded glue, and the selected
@@ -150,12 +164,13 @@ final class SuitePlan {
     Iterable<FeatureSource> sources,
     List<Glue> glue,
     W Function() world,
-    RunOptions options,
+    RunOptions requestedOptions,
     List<Plugin> plugins,
     CucumberPlatform platform,
     IdScheme ids,
     FutureOr<void> Function()? afterUserCode,
   ) {
+    final options = requestedOptions._snapshot();
     if (options.retry < 0) {
       throw ArgumentError.value(options.retry, 'retry', 'Must not be negative');
     }
@@ -227,6 +242,7 @@ final class SuitePlan {
   final List<LoadedFeature> features;
 
   /// The run options.
+  /// Collections are frozen at creation, including nested World parameters.
   final RunOptions options;
 
   final MessageBus _bus;
