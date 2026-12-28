@@ -1,7 +1,7 @@
 import 'context.dart';
 import 'scenario.dart';
 
-/// Scenario state shared by steps and hooks (design §4.3, ADR-0003).
+/// Scenario state shared by steps and hooks.
 ///
 /// The suite creates a new World for every scenario attempt. Steps, hooks and
 /// parameter type transformers receive it as their optional first parameter.

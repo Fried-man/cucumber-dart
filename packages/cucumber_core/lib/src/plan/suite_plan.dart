@@ -41,7 +41,8 @@ final class RunOptions {
   /// Regular expressions, one of which must match a pickle's name.
   final List<String> names;
 
-  /// Lines selecting pickles, per feature file URI.
+  /// Lines selecting pickles, per feature file URI. A line can identify a
+  /// feature, rule, scenario, step, examples section or example row.
   final Map<String, Set<int>> lines;
 
   /// The order in which pickles run.
@@ -61,7 +62,7 @@ final class RunOptions {
 }
 
 /// A suite ready to run: parsed features, loaded glue, and the selected
-/// pickles arranged in a tree that hosts declare (ADR-0001).
+/// pickles arranged in a tree that hosts declare.
 ///
 /// Creating a plan is synchronous, so hosts can declare tests from it
 /// immediately. Messages are buffered until [start]:
@@ -73,7 +74,8 @@ final class RunOptions {
 ///    the plugins.
 ///
 /// If [start] is never called, [finish] closes the plugins without emitting
-/// anything.
+/// anything. Always await [finish] during teardown, even when a test throws.
+/// A finished plan cannot be reused for another run.
 final class SuitePlan {
   SuitePlan._({
     required this.children,
@@ -99,7 +101,7 @@ final class SuitePlan {
   /// - [plugins] receive the messages.
   /// - [platform] supplies the clock and `meta` facts.
   /// - [ids] allocates message IDs (default: deterministic static IDs and
-  ///   random dynamic ones, ADR-0018).
+  ///   random dynamic ones).
   /// - [afterUserCode] is called after each step and hook body (scenario,
   ///   step and test-run hooks) that returns normally, in the same guarded
   ///   zone and context. If it throws, that step or hook fails with the
@@ -108,7 +110,8 @@ final class SuitePlan {
   ///   the exceptions Flutter reports during a widget test.
   ///
   /// Throws a `GlueException` for invalid glue and an [ArgumentError] for
-  /// invalid options.
+  /// invalid options. Feature syntax errors are collected in [parseErrors]
+  /// so a host can report each failing file alongside the runnable tests.
   static SuitePlan create<W extends Object>({
     required Iterable<FeatureSource> features,
     required List<Glue> glue,
@@ -374,6 +377,9 @@ final class SuitePlan {
 
   /// Finishes the run: runs the `AfterAll` hooks, emits `testRunFinished` and
   /// closes the plugins. Calling it again returns the same future.
+  ///
+  /// Wait for all scenario bodies before calling this. Any still running
+  /// are treated as interrupted and fail the run.
   Future<TestRunResult> finish() => _finishing ??= _finish();
 
   Future<TestRunResult> _finish() async {
@@ -435,7 +441,7 @@ final class SuitePlan {
   }
 }
 
-/// Declares a [SuitePlan] in a test framework (ADR-0001).
+/// Declares a [SuitePlan] in a test framework.
 abstract interface class TestHost {
   /// Declares (or runs) [plan].
   FutureOr<void> declare(SuitePlan plan);

@@ -46,7 +46,7 @@ final class UuidIdGenerator implements IdGenerator {
   }
 }
 
-/// Decides how message IDs are allocated (design §7.2, ADR-0018).
+/// Decides how message IDs are allocated.
 ///
 /// - Static messages from feature files (Gherkin documents and pickles) use the
 ///   generator returned by [forSource].

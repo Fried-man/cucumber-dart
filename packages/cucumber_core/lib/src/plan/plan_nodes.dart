@@ -2,8 +2,7 @@ import 'package:cucumber_messages/cucumber_messages.dart' as messages;
 
 import '../gherkin/gherkin_index.dart';
 
-/// A node of a SuitePlan tree, which hosts declare as groups and tests
-/// (design §6).
+/// A node of a suite plan tree, declared by hosts as a group or test.
 ///
 /// Names follow cucumber-jvm's "short" strategy: a node's name, or its keyword
 /// when it has no name.
@@ -124,7 +123,8 @@ final class ExamplesNode extends PlanGroup {
 /// A pickle: a scenario or an example row. Hosts declare one test per pickle
 /// and run it with `SuitePlan.runPickle`.
 final class PickleNode extends PlanNode {
-  /// Creates a pickle node.
+  /// Creates a node for inspection. Only the original nodes selected by a
+  /// suite plan can be passed to its `runPickle` method.
   PickleNode(this.pickle, this.index)
     : scenario = index?.scenarioOf(pickle),
       exampleRow = index?.exampleRowOf(pickle);
@@ -173,8 +173,7 @@ final class PickleNode extends PlanNode {
   }
 }
 
-/// A feature file that failed to parse. Hosts declare a failing test for it
-/// (design §5.9).
+/// A feature file that failed to parse. Hosts declare a failing test for it.
 final class ParseErrorNode extends PlanNode {
   /// Creates a parse error node.
   const ParseErrorNode(this.uri, this.errors);

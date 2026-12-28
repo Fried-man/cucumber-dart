@@ -3,7 +3,7 @@ import 'package:meta/meta.dart';
 import 'table_converter.dart';
 import 'table_diff.dart';
 
-/// A data table: a step argument made of rows of string cells (design §4.6).
+/// A step argument made of rows of string cells.
 ///
 /// Tables passed to steps convert with the suite's `DataTableType`s; tables
 /// built with [DataTable.new] only convert to the built-in cell types

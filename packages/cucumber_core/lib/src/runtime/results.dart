@@ -118,16 +118,17 @@ final class TestRunResult {
 
   /// Whether the run succeeded: no final attempt ended PENDING, UNDEFINED,
   /// AMBIGUOUS or FAILED, no test-run hook failed and no feature file failed
-  /// to parse.
+  /// to parse. Host, engine and plugin errors also fail the run.
   final bool success;
 
-  /// The results of the pickles that ran, in run order.
+  /// The results of the pickles that ran, in completion order.
   final List<TestCaseResult> testCases;
 
   /// The results of the `BeforeAll` and `AfterAll` hooks, in run order.
   final List<StepResult> hooks;
 
-  /// An internal error that ended the run, if any.
+  /// The first recorded engine or host error, or otherwise the first plugin
+  /// error. For a step failure, inspect [testCases] instead.
   final Object? error;
 
   /// Failures delivering or closing plugins, including secondary failures.

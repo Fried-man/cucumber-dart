@@ -2,16 +2,17 @@ import 'dart:async';
 
 import 'package:cucumber_messages/cucumber_messages.dart' as messages;
 
-/// Receives the Cucumber Messages of a test run (design §8.1).
+/// Receives the Cucumber Messages of a test run.
 ///
-/// Formatters and report writers are plugins. They only consume messages.
+/// A delivery failure stops further messages to this plugin. Other plugins
+/// continue receiving messages. The final run result records plugin errors.
 abstract interface class Plugin {
   /// Called for each message, in emission order. Return a future to defer
   /// subsequent messages until this write completes. The bus fails a slow
   /// observer if more than 4096 messages accumulate behind a pending write.
   FutureOr<void> onMessage(messages.Envelope envelope);
 
-  /// Called once after the last message.
+  /// Called after pending writes finish, even if no messages were sent.
   FutureOr<void> close();
 }
 

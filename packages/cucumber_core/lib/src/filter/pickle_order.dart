@@ -1,6 +1,6 @@
 import 'dart:math';
 
-/// The order in which pickles run (design §5.10).
+/// The order of the selected scenarios and example rows in a plan.
 sealed class PickleOrder {
   const PickleOrder();
 

@@ -7,8 +7,9 @@ table and doc string types, World) and the engine that runs Gherkin pickles and 
 configuration and reports, and re-exports this package's glue API, so test code never imports `cucumber_core`
 directly.
 
-Depend on `cucumber_core` to build a host: a runner for another test framework or a command-line runner, or the
-future Flutter host. The engine is pure Dart. It does not use `dart:io`, `dart:mirrors`, Flutter or `package:test`,
+Depend on `cucumber_core` to build a host for another test framework or a command-line runner.
+For widget tests, [`cucumber_flutter`](../cucumber_flutter/) extends the `cucumber` host.
+The engine is pure Dart. It does not use `dart:io`, `dart:mirrors`, Flutter or `package:test`,
 and hosts provide the platform facts (clock, environment, feature file contents).
 
 ## Libraries
@@ -54,6 +55,25 @@ Feature: Belly
 
 [`example/cucumber_core_example.dart`](https://github.com/Fried-man/cucumber-dart/blob/main/packages/cucumber_core/example/cucumber_core_example.dart) also prints each scenario's status and
 the snippet for an undefined step.
+
+## Implementing a host
+
+`SuitePlan.create` runs synchronously so a host can register tests immediately. Invalid glue throws a
+`GlueException` listing the problems and their source locations. Feature syntax errors appear in
+`plan.parseErrors`; register a failing test for each one.
+
+Walk `plan.children` to preserve feature and rule groups, or use `plan.pickles` for a flat list.
+Keep the original `PickleNode` for each test. A node from another plan is rejected even if its ID matches.
+
+Call `start()` before running the first test, or let `runPickle(node)` start the plan automatically.
+Await each test's result and map `result.status` to the framework's outcome. After all tests complete,
+await `finish()` in teardown, including when a test throws. Finishing a plan that never started closes
+its plugins without writing any messages. Check the final `TestRunResult` for hook and plugin failures.
+
+For reports, pass a `Plugin` at plan creation. Import `package:cucumber_messages/cucumber_messages.dart`
+as `messages` to distinguish protocol types such as `messages.Step` from the running `Step`.
+The `stepDefinition` and `hook` envelopes describe registered glue. `formatSnippets` combines the code
+from a `suggestion` envelope for display.
 
 ## Conformance
 

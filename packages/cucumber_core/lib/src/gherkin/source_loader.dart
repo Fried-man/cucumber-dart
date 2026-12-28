@@ -51,7 +51,7 @@ final class LoadedFeature {
   bool get hasParseErrors => parseErrors.isNotEmpty;
 }
 
-/// Parses feature files with `package:cucumber_gherkin` (design §3.3).
+/// Parses feature files with `package:cucumber_gherkin`.
 final class SourceLoader {
   /// Creates a loader allocating AST and pickle IDs from [ids].
   const SourceLoader(this.ids);

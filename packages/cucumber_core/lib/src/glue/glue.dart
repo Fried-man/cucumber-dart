@@ -117,7 +117,7 @@ enum HookKind {
   /// Runs once after all scenarios.
   afterAll;
 
-  /// Whether hooks of this kind run in descending order (ADR-0014).
+  /// Whether hooks of this kind run in descending order.
   bool get isAfter => this == after || this == afterStep || this == afterAll;
 
   /// Whether this is a test-run hook.
@@ -131,7 +131,7 @@ enum HookKind {
 /// [AfterAll].
 ///
 /// Hooks are stably sorted by `(order, definition index)`; before-hooks run in
-/// ascending order and after-hooks in descending order (ADR-0014).
+/// ascending order and after-hooks in descending order.
 sealed class HookGlue extends Glue {
   HookGlue._(this.body, this.tags, this.name, this.order, this.timeout)
     : super._();
@@ -332,7 +332,7 @@ final class ParameterType<T> extends Glue {
   String toString() => 'ParameterType<$T>($name)';
 }
 
-/// Converts data tables to `T` (design §4.6, ADR-0011).
+/// Converts data tables to `T`.
 ///
 /// A step parameter of type `List<T>`, `List<List<T>>` or `T` (depending on
 /// the kind) receives the converted table.
@@ -385,7 +385,7 @@ final class DataTableType<T> extends Glue {
       }}';
 }
 
-/// Converts doc strings to `T` (design §4.6, ADR-0011).
+/// Converts doc strings to `T`.
 ///
 /// A step parameter of type `T` receives the converted doc string. When
 /// several types produce the same `T`, the one whose [contentType] matches the

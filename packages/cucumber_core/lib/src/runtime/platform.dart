@@ -4,7 +4,7 @@ import '../version.dart';
 
 /// Platform facts that a host injects into the engine.
 ///
-/// The core is pure Dart (ADR-0004), so it cannot read the environment, the
+/// The core is pure Dart, so it cannot read the environment, the
 /// operating system or files itself. Hosts such as `package:cucumber`
 /// subclass this to supply them. The defaults describe an unknown platform
 /// with the system clock.

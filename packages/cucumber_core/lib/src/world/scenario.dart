@@ -1,6 +1,6 @@
 import '../status.dart';
 
-/// The scenario currently running (design §4.4).
+/// The scenario currently running.
 ///
 /// `Before` and `After` hooks can receive it, and `World.scenario` returns it.
 abstract interface class Scenario {

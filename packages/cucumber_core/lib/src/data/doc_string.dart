@@ -2,8 +2,7 @@ import 'package:meta/meta.dart';
 
 import 'table_converter.dart';
 
-/// A doc string: a multi-line step argument with an optional media type
-/// (design §4.6).
+/// A multi-line step argument with an optional media type.
 final class DocString {
   /// Creates a doc string with [content] and an optional [mediaType].
   DocString(this.content, {this.mediaType}) : _converter = null;
