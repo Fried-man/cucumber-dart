@@ -623,6 +623,20 @@ Feature: Outline
       expect(plugin.toString(), 'summary');
     });
 
+    test('keeps summaries independent when reused across runs', () async {
+      final printed = <String>[];
+      final plugin = SummaryPlugin(output: printed.add);
+      for (final feature in [_shop, _passing]) {
+        final envelopes = await _run({
+          'features/a.feature': feature,
+        }, _shopGlue);
+        envelopes.forEach(plugin.onMessage);
+        plugin.close();
+        expect(printed.last, formatSummaryOf(envelopes));
+      }
+      expect(printed, hasLength(2));
+    });
+
     test('prints nothing when the run never starts', () async {
       final printed = <String>[];
       final plan = SuitePlan.create(

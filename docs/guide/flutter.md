@@ -31,8 +31,6 @@ dependency_overrides:
     git: {url: https://github.com/Fried-man/cucumber-dart, path: packages/cucumber_core}
   cucumber_ci_environment:
     git: {url: https://github.com/Fried-man/cucumber-dart, path: packages/cucumber_ci_environment}
-  cucumber_query:
-    git: {url: https://github.com/Fried-man/cucumber-dart, path: packages/cucumber_query}
 ```
 
 `package:cucumber_flutter/cucumber_flutter.dart` is the only Cucumber import a suite needs: it re-exports the API

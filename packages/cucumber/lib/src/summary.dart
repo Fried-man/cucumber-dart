@@ -20,20 +20,18 @@ final class SummaryPlugin implements Plugin {
     : _output = output ?? print;
 
   final void Function(String summary) _output;
-  final Query _query = Query();
-  bool _received = false;
+  Query? _query;
 
   @override
   void onMessage(messages.Envelope envelope) {
-    _received = true;
-    _query.update(envelope);
+    (_query ??= Query()).update(envelope);
   }
 
   @override
   void close() {
-    if (!_received) return;
-    _received = false;
-    _output(formatSummary(_query));
+    final query = _query;
+    _query = null;
+    if (query != null) _output(formatSummary(query));
   }
 
   @override
@@ -121,7 +119,7 @@ const Set<_Status> _failing = {
   _Status.pending,
 };
 
-final NamingStrategy _naming = namingStrategy(NamingStrategyLength.long);
+const _naming = NamingStrategy.long();
 
 final class _SummaryFormatter {
   _SummaryFormatter(this.query);
@@ -132,33 +130,27 @@ final class _SummaryFormatter {
   final Set<String> _snippets = {};
 
   String format() {
-    // The final (or current) attempt of each test case, in run order.
-    final finalAttempts = query.findAllTestCaseStarted();
     final retried = _retriedAttemptsByTestCaseId();
-
-    final failures = <String Function(String)>[];
-    final warnings = <String Function(String)>[];
-    final hooks = query.findAllTestRunHookFinished();
-    bool isAfterAll(messages.TestRunHookFinished hook) =>
-        query.findHookBy(hook)?.type == messages.HookType.afterTestRun;
-    void addHooks({required bool afterAll}) {
-      for (final hook in hooks) {
-        if (isAfterAll(hook) == afterAll &&
-            _failing.contains(hook.result.status)) {
-          failures.add((prefix) => _formatTestRunHook(prefix, hook));
-        }
+    final failures = <String>[];
+    final warnings = <String>[];
+    final afterAll = <messages.TestRunHookFinished>[];
+    for (final hook in query.findAllTestRunHookFinished()) {
+      if (!_failing.contains(hook.result.status)) continue;
+      if (query.findHookBy(hook)?.type == messages.HookType.afterTestRun) {
+        afterAll.add(hook);
+      } else {
+        failures.add(_formatTestRunHook(failures.length + 1, hook));
       }
     }
 
-    addHooks(afterAll: false);
     final scenarioCounts = <_Status, int>{};
     final stepCounts = <_Status, int>{};
-    for (final attempt in finalAttempts) {
+    for (final attempt in query.findAllTestCaseStarted()) {
       for (final earlier
           in retried[attempt.testCaseId] ??
               const <messages.TestCaseStarted>[]) {
         warnings.add(
-          (prefix) => _formatAttempt(prefix, earlier, willBeRetried: true),
+          _formatAttempt(warnings.length + 1, earlier, retried: true),
         );
       }
       final status = _statusOf(attempt);
@@ -170,25 +162,19 @@ final class _SummaryFormatter {
         }
       }
       if (_failing.contains(status)) {
-        failures.add(
-          (prefix) => _formatAttempt(prefix, attempt, willBeRetried: false),
-        );
+        failures.add(_formatAttempt(failures.length + 1, attempt));
       } else if (status == _Status.skipped) {
-        warnings.add(
-          (prefix) => _formatAttempt(prefix, attempt, willBeRetried: false),
-        );
+        warnings.add(_formatAttempt(warnings.length + 1, attempt));
       }
     }
-    addHooks(afterAll: true);
-
-    for (final attempt in finalAttempts) {
-      _collectSnippets(attempt);
+    for (final hook in afterAll) {
+      failures.add(_formatTestRunHook(failures.length + 1, hook));
     }
 
     final sections = [
       ?_formatUndefinedParameterTypes(),
-      ?_formatIssues('Failures', failures),
-      ?_formatIssues('Warnings', warnings),
+      if (failures.isNotEmpty) 'Failures:\n\n${failures.join('\n\n')}',
+      if (warnings.isNotEmpty) 'Warnings:\n\n${warnings.join('\n\n')}',
       [
         _formatCounts('scenario', scenarioCounts),
         _formatCounts('step', stepCounts),
@@ -206,9 +192,10 @@ final class _SummaryFormatter {
     final seen = <String>{};
     final byTestCaseId = <String, List<messages.TestCaseStarted>>{};
     for (final finished in query.findAllTestStepFinished()) {
+      if (!seen.add(finished.testCaseStartedId)) continue;
       final attempt = query.findTestCaseStartedBy(finished);
-      if (attempt == null || !seen.add(attempt.id)) continue;
-      if (query.findTestCaseFinishedBy(attempt)?.willBeRetried ?? false) {
+      if (attempt != null &&
+          (query.findTestCaseFinishedBy(attempt)?.willBeRetried ?? false)) {
         byTestCaseId.putIfAbsent(attempt.testCaseId, () => []).add(attempt);
       }
     }
@@ -246,26 +233,18 @@ final class _SummaryFormatter {
         '${byName.values.map((t) => '- "${t.name}" e.g. `${t.expression}`').join('\n')}';
   }
 
-  static String? _formatIssues(
-    String title,
-    List<String Function(String prefix)> issues,
-  ) {
-    if (issues.isEmpty) return null;
-    return '$title:\n\n'
-        '${[for (final (i, issue) in issues.indexed) issue('${i + 1}) ')].join('\n\n')}';
-  }
-
   /// A scenario attempt: its name and location, then its steps (with the
   /// messages of non-passing ones) and its non-passing hooks.
   String _formatAttempt(
-    String prefix,
+    int index,
     messages.TestCaseStarted attempt, {
-    required bool willBeRetried,
+    bool retried = false,
   }) {
+    final prefix = '$index) ';
     final pickle = query.findPickleBy(attempt);
     final number = attempt.attempt;
-    final attemptText = number > 0 || willBeRetried
-        ? ' (attempt ${number + 1}${willBeRetried ? ', retried' : ''})'
+    final attemptText = number > 0 || retried
+        ? ' (attempt ${number + 1}${retried ? ', retried' : ''})'
         : '';
     final location = pickle == null ? null : _pickleLocation(pickle);
     final header =
@@ -283,13 +262,17 @@ final class _SummaryFormatter {
         final pickleStep = query.findPickleStepBy(testStep);
         final step = pickleStep == null ? null : query.findStepBy(pickleStep);
         final keyword = step?.keyword ?? '${snippetKeyword(pickleStep?.type)} ';
+        final snippets = result.status == _Status.undefined && !retried
+            ? _snippetsOf(pickleStep)
+            : const <String>[];
+        _snippets.addAll(snippets);
         rows.add((
           result.status,
           '$keyword${pickleStep?.text ?? ''}',
           step == null || pickle == null
               ? null
               : '${pickle.uri}:${step.location.line}',
-          _stepMessage(result, hasSnippet: _snippetsOf(pickleStep).isNotEmpty),
+          _stepMessage(result, hasSnippet: snippets.isNotEmpty),
         ));
       } else if (result.status != _Status.passed) {
         final hook = query.findHookBy(testStep);
@@ -326,7 +309,8 @@ final class _SummaryFormatter {
   }
 
   /// A failed test run hook: its kind, name and location, and its message.
-  String _formatTestRunHook(String prefix, messages.TestRunHookFinished hook) {
+  String _formatTestRunHook(int index, messages.TestRunHookFinished hook) {
+    final prefix = '$index) ';
     final definition = query.findHookBy(hook);
     final kind = switch (definition?.type) {
       messages.HookType.afterTestRun => 'AfterAll',
@@ -366,18 +350,6 @@ final class _SummaryFormatter {
             : 'Skipped: $text',
       _Status.passed || _Status.unknown => null,
     };
-  }
-
-  /// Adds the snippets of [attempt]'s undefined steps.
-  void _collectSnippets(messages.TestCaseStarted attempt) {
-    for (final (finished, testStep) in query.findTestStepFinishedAndTestStepBy(
-      attempt,
-    )) {
-      if (finished.testStepResult.status == _Status.undefined &&
-          _isPickleStep(testStep)) {
-        _snippets.addAll(_snippetsOf(query.findPickleStepBy(testStep)));
-      }
-    }
   }
 
   /// The snippets suggested for [pickleStep], one per suggestion.

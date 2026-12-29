@@ -228,4 +228,4 @@ Each artifact is downloaded into its own directory, `parts/cucumber-parts-<shard
 
 - `mergeReportParts(parts)` merges the messages of several suites (`ReportPart`s) into one stream;
 - `formatSummaryOf(envelopes)` formats the summary of a stream, and `formatSummary(query)` the summary of a
-  [`cucumber_query`](../../packages/cucumber_query/) `Query`.
+  [`cucumber_query`](https://github.com/cucumber/query/tree/bb19bb661b4f96badc0d309b426b37a6ba498234/dart) `Query`.

@@ -188,10 +188,6 @@ jobs:
         working-directory: packages/cucumber_ci_environment
         run: dart run tool/sync.dart --check
 
-      - name: Verify cucumber_query matches pinned cucumber/query
-        working-directory: packages/cucumber_query
-        run: dart run tool/sync.dart --check
-
   # `dart pub publish --dry-run` for every package that no unpublished
   # dependency blocks (docs/design.md §14.1); warnings fail the job.
   # The ports keep `publish_to: none` (ADR-0005) and are checked so that they
@@ -207,7 +203,6 @@ jobs:
         package:
           - cucumber_ci_environment
           - cucumber_compatibility_kit
-          - cucumber_query
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -242,7 +237,6 @@ jobs:
           - cucumber_ci_environment
           - cucumber_compatibility_kit
           - cucumber_core
-          - cucumber_query
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

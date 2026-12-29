@@ -102,7 +102,6 @@ cucumber-dart/
    ├─ cucumber/                      dart test host, discovery, config, outputs, merge CLI; re-exports the core API
    ├─ cucumber_compatibility_kit/    CCK samples synced from npm + helpers (future compatibility-kit/dart)
    ├─ cucumber_ci_environment/       [M5] port of cucumber/ci-environment (meta.ci)
-   ├─ cucumber_query/                [M5] port of cucumber/query (summary, merge, future formatters)
    ├─ cucumber_flutter/              [M7] flutter_test widget-test host; outside the workspace, with its
    │                                 example and fixtures in a workspace of its own (ADR-0021); later integration_test
    └─ cucumber_builder/              [post-v1] annotations + build_runner codegen
@@ -114,8 +113,8 @@ cucumber ─────► cucumber_core ─────► cucumber_gherkin (p
    │                 ├─────────────► cucumber_expressions (pub.dev, ADR-0020)
    │                 └─────────────► cucumber_tag_expressions (pinned upstream Git dependency)
    ├──► test (package:test)
-   ├──► cucumber_ci_environment, cucumber_query (workspace)
-   └──► cucumber_html_formatter (pinned upstream Git dependency)
+   ├──► cucumber_ci_environment (workspace)
+   └──► cucumber_html_formatter, cucumber_query (pinned upstream Git dependencies)
 
 cucumber_flutter ──► cucumber (path), flutter_test          (M7, flutter pub get)
 cucumber_builder ──► cucumber_core, build, source_gen       (post-v1)
@@ -786,8 +785,7 @@ hooks. We emit each `testCase` just before its first `testCaseStarted`, for two 
 
 The host supplies these values; the core stays pure. It also supplies the clock: the `dart test` host's is the
 wall-clock time when the suite is declared plus a running `Stopwatch`, so timestamps are monotonic with microsecond
-resolution. (`DateTime.now()` can be as coarse as 15 ms on Windows, which gave quick scenarios equal timestamps, and
-`cucumber_query` orders test cases by timestamp, then by ID.)
+resolution. `DateTime.now()` can be as coarse as 15 ms on Windows, which gave quick scenarios equal timestamps.
 
 ### 7.4 Attachments
 
@@ -1025,11 +1023,14 @@ Scenario filters and tagged hooks use `cucumber_tag_expressions` from
 The upstream package runs the parser conformance suite. `cucumber_core` tests scenario selection, hook
 matching and error reporting.
 
+The summary plugin and merge CLI use `cucumber_query` from
+[cucumber/query PR #234](https://github.com/cucumber/query/pull/234). `cucumber` pins the Git revision
+and tests summaries and merged reports against the Compatibility Kit samples.
+
 | Package | Upstream | v1? | Shared test data used for conformance |
 |---|---|---|---|
 | `cucumber_compatibility_kit` | cucumber/compatibility-kit | yes | npm `@cucumber/compatibility-kit` 31.0.0 |
 | `cucumber_ci_environment` | cucumber/ci-environment | yes | `testdata/src/*.txt(.json)` and `CiEnvironments.json`, v15.0.0 |
-| `cucumber_query` | cucumber/query | yes (summary, merge) | `testdata/src/*.results.json` and `*.naming-strategy.*.txt`, v16.1.1 API, test data from `main` @ `08bf6f0` (CCK 31) |
 | `cucumber_junit_xml_formatter` | cucumber/junit-xml-formatter | later | `testdata/src/*.xml` |
 | `cucumber_pretty_formatter` | cucumber/pretty-formatter | later | `testdata/src/*` |
 
@@ -1041,12 +1042,8 @@ than a rewrite.
   extracted files). It writes them byte-for-byte to `testdata/` (and, for `cucumber_ci_environment`,
   `CiEnvironments.json` into `lib/src/ci_environments.g.dart`). `.gitattributes` marks them `-text`, and CI runs
   `tool/sync.dart --check`.
-- **Conformance.** `cucumber_ci_environment` runs every `testdata/src/*.txt` environment. `cucumber_query` runs the
-  41 queries of upstream `QueryAcceptanceTest.java` and the 5 naming strategies on every sample that has expected
-  results.
-- **Where implementations differ.** `cucumber_query` follows the JavaScript API (`Query.update(envelope)`; methods
-  that accept several kinds of message take an `Object`), but returns `null` rather than throwing for missing
-  references, as Java does. `cucumber_ci_environment` follows JavaScript, but falls back to `GITHUB_SHA` when a
+- **Conformance.** `cucumber_ci_environment` runs every `testdata/src/*.txt` environment.
+  It follows JavaScript, but falls back to `GITHUB_SHA` when a
   GitHub pull request event cannot be read, as Java does.
 
 ---
@@ -1174,8 +1171,8 @@ Three adaptations remain in `cucumber_core/lib/src/expressions/`:
 `SerialHost` (`packages/cucumber_core/test/compatibility/`). M3
 is implemented in `package:cucumber` (entrypoint, configuration, discovery, `package:test` mapping, NDJSON plugin).
 Its end-to-end tests run `dart test` on `packages/cucumber/fixtures/e2e` and on the example project, and the same 47 CCK
-samples pass through the real host (`fixtures/cck`). M5 (reports) is complete: `cucumber_ci_environment` (sets `meta.ci` in the `dart test` host) and
-`cucumber_query` are implemented, and their upstream conformance suites are green (§9). The `summary` plugin (§8.2)
+samples pass through the real host (`fixtures/cck`). M5 (reports) is complete: `cucumber_ci_environment` sets
+`meta.ci` in the `dart test` host (§9). The `summary` plugin (§8.2)
 is implemented on `cucumber_query`: unit tests cover its formatter (including retry, undefined, ambiguous, pending,
 an empty run and every CCK sample's messages), and the end-to-end tests check what it prints through `dart test`.
 The `html:<path>` plugin (§8.2) uses the upstream Dart formatter. Plugin tests cover escaping and asset embedding,
@@ -1248,19 +1245,19 @@ Publishing order, dependencies first:
 |---|---|---|---|---|
 | 0 | `cucumber_messages`, `cucumber_gherkin`, `cucumber_expressions` | none | On pub.dev (publisher `cucumber.io`) | n/a |
 | 1 | `cucumber_core` | `cucumber_tag_expressions` (dev: `cucumber_compatibility_kit`) | Blocked until `cucumber_tag_expressions` is on pub.dev | `none` |
-| 2 | `cucumber_ci_environment`, `cucumber_query` | none | Dry run passes. To be published upstream by the Cucumber organisation (ADR-0005, M10), not from here | `none` |
+| 2 | `cucumber_ci_environment` | none | Dry run passes. To be published upstream by the Cucumber organisation (ADR-0005, M10), not from here | `none` |
 | 2 | `cucumber_compatibility_kit` | none | As above. Only ever a dev dependency, so it does not block step 3 | `none` |
 | 3 | `cucumber` | `cucumber_core`, `cucumber_ci_environment`, `cucumber_html_formatter`, `cucumber_query` | Blocked until all four are on pub.dev | `none` |
 | 4 | `cucumber_flutter` | `cucumber` (and its four) | Blocked until `cucumber` is on pub.dev. It depends on `cucumber` by path, which pub.dev rejects, so its dependency becomes `cucumber: ^0.0.1` when it is published | `none` |
 
 - **CI.** The `publish-dry-run` job runs `dart pub publish --dry-run` for step 2, and warnings fail it.
   `cucumber_core` and `cucumber` have Git dependencies; `cucumber_flutter` has a path dependency.
-- **Until step 3.** Users depend on `cucumber` from Git, overriding its three workspace dependencies with Git
+- **Until step 3.** Users depend on `cucumber` from Git, overriding its two workspace dependencies with Git
   dependencies as well (`packages/cucumber/README.md`).
 - **Contents.** Each archive has the README, CHANGELOG, LICENSE, `example/`, `lib/`, `bin/`, `test/` and `tool/`
   (and `cucumber`'s `benchmark/`, which a test imports).
-  `.pubignore` leaves out `build/`, the synced upstream test data (`testdata/` of `cucumber_ci_environment` and
-  `cucumber_query`) and the `fixtures/` of `cucumber` and `cucumber_flutter`, which are workspace packages.
+  `.pubignore` leaves out `build/`, the synced upstream test data (`testdata/` of `cucumber_ci_environment`)
+  and the `fixtures/` of `cucumber` and `cucumber_flutter`, which are workspace packages.
   `repository` points at each package's directory.
 - **Can wait (not blocking).**
   - The tests that read the left-out data or the fixtures do not run from an archive.

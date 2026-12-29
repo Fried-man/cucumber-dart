@@ -32,5 +32,3 @@ dependency_overrides:
     path: ../cucumber_ci_environment
   cucumber_core:
     path: ../cucumber_core
-  cucumber_query:
-    path: ../cucumber_query

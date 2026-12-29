@@ -31,7 +31,11 @@ dependencies:
       ref: 8ab1eb1bcad5aa8e4bae59cc93300cab268d9fe7
       path: dart
   cucumber_messages: ^35.0.0
-  cucumber_query: ^16.1.1
+  cucumber_query:
+    git:
+      url: https://github.com/cucumber/query.git
+      ref: bb19bb661b4f96badc0d309b426b37a6ba498234
+      path: dart
   glob: ^2.1.0
   path: ^1.9.0
   stack_trace: ^1.12.0

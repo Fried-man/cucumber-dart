@@ -17,7 +17,6 @@ workspace:
   - packages/cucumber/fixtures/merge
   - packages/cucumber_compatibility_kit
   - packages/cucumber_ci_environment
-  - packages/cucumber_query
 
 dev_dependencies:
   # Older test runners allow 3.x, which expects a removed SDK snapshot.

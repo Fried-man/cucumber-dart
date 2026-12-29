@@ -21,4 +21,3 @@ packages/cucumber_compatibility_kit/features/** -text
 # byte-for-byte.
 packages/cucumber_ci_environment/testdata/** -text
 packages/cucumber_ci_environment/lib/src/ci_environments.g.dart -text
-packages/cucumber_query/testdata/** -text
