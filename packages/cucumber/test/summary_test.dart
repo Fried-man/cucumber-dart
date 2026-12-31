@@ -1,6 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
-import 'dart:isolate';
 
 import 'package:cucumber/cucumber.dart';
 import 'package:cucumber/src/summary.dart' show formatDuration;
@@ -8,6 +6,8 @@ import 'package:cucumber_core/engine.dart';
 import 'package:cucumber_messages/cucumber_messages.dart' as messages;
 import 'package:cucumber_query/cucumber_query.dart';
 import 'package:test/test.dart';
+
+import '../../cucumber_core/test/compatibility/kit.dart';
 
 const _shop = '''
 Feature: Shop
@@ -125,33 +125,8 @@ Future<String> _summarise(
 );
 
 /// The messages of the Cucumber Compatibility Kit sample [name].
-List<messages.Envelope> _cck(String name) {
-  final library = Isolate.resolvePackageUriSync(
-    Uri.parse(
-      'package:cucumber_compatibility_kit/cucumber_compatibility_kit.dart',
-    ),
-  )!;
-  final file = File.fromUri(library.resolve('../features/$name/$name.ndjson'));
-  return [
-    for (final line in file.readAsLinesSync())
-      if (line.trim().isNotEmpty)
-        messages.Envelope.fromJson(jsonDecode(line) as Map<String, Object?>),
-  ];
-}
-
-List<String> _cckSamples() {
-  final library = Isolate.resolvePackageUriSync(
-    Uri.parse(
-      'package:cucumber_compatibility_kit/cucumber_compatibility_kit.dart',
-    ),
-  )!;
-  return [
-    for (final dir in Directory.fromUri(
-      library.resolve('../features/'),
-    ).listSync().whereType<Directory>())
-      dir.uri.pathSegments.lastWhere((s) => s.isNotEmpty),
-  ]..sort();
-}
+Future<List<messages.Envelope>> _cck(String name) =>
+    kit.sample(name).messages.toList();
 
 void main() {
   group('formatSummary', () {
@@ -521,9 +496,9 @@ Feature: Outline
     });
 
     group('Compatibility Kit samples', () {
-      test('retry', () {
+      test('retry', () async {
         expect(
-          _withoutDuration(formatSummaryOf(_cck('retry'))),
+          _withoutDuration(formatSummaryOf(await _cck('retry'))),
           allOf(
             contains(
               '4 scenarios (1 failed, 3 passed)\n'
@@ -547,13 +522,13 @@ Feature: Outline
         ('retry-pending', '1 scenario (1 pending)\n1 step (1 pending)'),
         ('retry-ambiguous', '1 scenario (1 ambiguous)\n1 step (1 ambiguous)'),
       ]) {
-        test(name, () {
-          expect(formatSummaryOf(_cck(name)), contains(counts));
+        test(name, () async {
+          expect(formatSummaryOf(await _cck(name)), contains(counts));
         });
       }
 
-      test('undefined: snippets come from the suggestions', () {
-        final summary = formatSummaryOf(_cck('undefined'));
+      test('undefined: snippets come from the suggestions', () async {
+        final summary = formatSummaryOf(await _cck('undefined'));
         expect(
           summary,
           endsWith(
@@ -570,9 +545,10 @@ Feature: Outline
         );
       });
 
-      test('every sample can be summarised', () {
-        for (final name in _cckSamples()) {
-          final envelopes = _cck(name);
+      test('every sample can be summarised', () async {
+        for (final sample in kit.samples) {
+          final name = sample.name;
+          final envelopes = await sample.messages.toList();
           final scenarios = envelopes
               .map((envelope) => envelope.testCaseFinished)
               .nonNulls

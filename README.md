@@ -19,7 +19,6 @@ reports (NDJSON, HTML and a console summary). 47 of the 49
 | [`cucumber_flutter`](packages/cucumber_flutter/) | What Flutter widget-test suites depend on: features as `testWidgets` tests, with the `WidgetTester` in the World |
 | [`cucumber_core`](packages/cucumber_core/) | The runner-agnostic engine and glue API, for building other hosts |
 | [`cucumber_ci_environment`](packages/cucumber_ci_environment/) | A port of [cucumber/ci-environment](https://github.com/cucumber/ci-environment) |
-| [`cucumber_compatibility_kit`](packages/cucumber_compatibility_kit/) | The Compatibility Kit's samples |
 
 The packages are not on pub.dev yet ([design §14.1](docs/design.md#141-publishing)).
 [`packages/cucumber/README.md`](packages/cucumber/README.md#install) shows how to depend on them from Git.

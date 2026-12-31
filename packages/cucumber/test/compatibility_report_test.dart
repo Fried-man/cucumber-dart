@@ -1,5 +1,5 @@
 // Keeps docs/compatibility.md, the published compatibility kit conformance
-// report, in step with the synced samples and with the skip lists that the
+// report, in step with the upstream samples and with the skip lists that the
 // conformance tests use: skippedSamples (the SerialHost, in
 // packages/cucumber_core/test/compatibility/) and skippedThroughDartTest
 // (test/compatibility_host_test.dart). Those tests fail if a sample that is
@@ -8,9 +8,9 @@
 // When a table no longer matches, the failure shows the expected table.
 import 'dart:io';
 
-import 'package:cucumber_compatibility_kit/cucumber_compatibility_kit.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
+import 'package:yaml/yaml.dart';
 
 import '../../cucumber_core/test/compatibility/cck.dart';
 import 'support/compatibility_skips.dart';
@@ -29,7 +29,18 @@ void main() {
     p.join(cucumberPackageDirectory, '..', '..', _reportPath),
   ).readAsStringSync().replaceAll('\r\n', '\n');
   final sections = _sections(report);
-  final names = sampleDirectories().map(sampleName).toList();
+  final names = kit.samples.map((sample) => sample.name).toList();
+  final pubspec =
+      loadYaml(
+            File(
+              p.join(cucumberPackageDirectory, 'pubspec.yaml'),
+            ).readAsStringSync(),
+          )
+          as YamlMap;
+  final dependencies = pubspec['dev_dependencies'] as YamlMap;
+  final dependency = dependencies['cucumber_compatibility_kit'] as YamlMap;
+  final ref = (dependency['git'] as YamlMap)['ref'] as String;
+  final upstream = 'https://github.com/cucumber/compatibility-kit/tree/$ref';
 
   String section(String heading) {
     final body = sections[heading];
@@ -41,7 +52,7 @@ void main() {
     expect(
       report,
       contains(
-        '`@cucumber/compatibility-kit` $compatibilityKitVersion '
+        '[`cucumber_compatibility_kit`]($upstream/dart) '
         '(${names.length} samples)',
       ),
     );
@@ -108,19 +119,15 @@ void main() {
       const ['Sample', 'Arguments', '`SerialHost`', '`dart test` host'],
       _resultsHeading,
       [
-        for (final dir in sampleDirectories())
+        for (final sample in kit.samples)
           [
-            '[`${sampleName(dir)}`](../packages/cucumber_compatibility_kit/'
-                'features/${sampleName(dir)}/)',
-            switch (File(
-              p.join(dir.path, '${sampleName(dir)}.arguments.txt'),
-            )) {
-              final file when file.existsSync() =>
-                '`${file.readAsStringSync().trim()}`',
-              _ => '',
+            '[`${sample.name}`]($upstream/devkit/samples/${sample.name}/)',
+            switch (sample.arguments) {
+              [] => '',
+              final args => '`${args.join(' ')}`',
             },
-            result(skippedSamples.containsKey(sampleName(dir))),
-            result(_skippedThroughDartTest(sampleName(dir))),
+            result(skippedSamples.containsKey(sample.name)),
+            result(_skippedThroughDartTest(sample.name)),
           ],
       ],
     );

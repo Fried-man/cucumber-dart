@@ -148,26 +148,6 @@ jobs:
           dart doc --validate-links --output "$RUNNER_TEMP/api" 2>&1 | tee "$RUNNER_TEMP/dart-doc.log"
           grep -q '^Found 0 warnings and 0 errors\.$' "$RUNNER_TEMP/dart-doc.log"
 
-  compatibility-kit-samples:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: dart-lang/setup-dart@6afc89df92d6eb3834022f73cd65adc8cdfcb92d # v1.8.1
-        with:
-          sdk: "3.12.0"
-
-      - name: Install dependencies
-        run: dart pub get
-
-      - name: Verify samples match the pinned compatibility kit
-        working-directory: packages/cucumber_compatibility_kit
-        run: dart run tool/sync.dart --check
-
   ported-library-testdata:
     runs-on: ubuntu-latest
     permissions:
@@ -202,7 +182,6 @@ jobs:
       matrix:
         package:
           - cucumber_ci_environment
-          - cucumber_compatibility_kit
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -235,7 +214,6 @@ jobs:
         package:
           - cucumber
           - cucumber_ci_environment
-          - cucumber_compatibility_kit
           - cucumber_core
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

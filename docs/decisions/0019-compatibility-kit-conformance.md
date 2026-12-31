@@ -15,15 +15,14 @@ TypeScript. The first-party harnesses differ in how strict they are:
 | cucumber-jvm | Compares leaf by leaf, per message type, in relative order | About 10 |
 | cucumber-ruby | Compares only key sets | — |
 
-No Dart package of the CCK exists.
+The upstream Dart package is available on `feature/add_dart`.
 
 ## Decision (proposed)
 
 - **Samples.**
-  - They are synced byte-for-byte from the pinned npm tarball `@cucumber/compatibility-kit@31.0.0` into
-    `packages/cucumber_compatibility_kit/features/`, with the SHA-512 integrity verified.
-  - The sync is done by `tool/sync.dart`, and CI runs `tool/sync.dart --check` to catch drift.
-  - The samples are marked `-text` in `.gitattributes`.
+  - Both hosts pin the same Git revision of `cucumber_compatibility_kit` as a dev dependency.
+  - The upstream Dart loader reads `devkit/samples` from that checkout. The harness normalises feature
+    file line endings to LF for Git checkouts on Windows.
 - **Harness.**
   - Each sample has Dart glue equivalent to its reference `.ts` file.
   - It runs through the core `SerialHost` with incrementing IDs.
@@ -46,4 +45,4 @@ No Dart package of the CCK exists.
 ## Consequences
 
 - A stricter check than any first-party harness, with a published target of 47 out of 49 samples.
-- The sample package and its sync tool are the starting point for an upstream `compatibility-kit/dart` package.
+- Updating the Git pin updates the Dart loader and the reference samples together.

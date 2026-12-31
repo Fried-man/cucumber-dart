@@ -10,12 +10,6 @@
 *.pdf binary
 *.png binary
 
-# Compatibility kit samples are synced byte-for-byte from the pinned upstream
-# npm tarball (packages/cucumber_compatibility_kit/tool/sync.dart). Expected
-# messages embed exact file bytes (e.g. base64 attachments), so git must never
-# rewrite them.
-packages/cucumber_compatibility_kit/features/** -text
-
 # Acceptance test data of the ported libraries, synced byte-for-byte from
 # pinned upstream commits by their tool/sync.dart, which checks for drift
 # byte-for-byte.

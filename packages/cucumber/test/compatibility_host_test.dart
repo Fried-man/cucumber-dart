@@ -16,22 +16,28 @@ import 'support/dart_test_runner.dart';
 final String _fixture = fixtureDirectory('cck');
 
 void main() {
-  final directories = sampleDirectories();
   final skipped = {...skippedSamples, ...skippedThroughDartTest};
   final samples = [
-    for (final dir in directories)
-      if (!skipped.containsKey(sampleName(dir))) dir,
+    for (final sample in kit.samples)
+      if (!skipped.containsKey(sample.name)) sample,
   ];
   late DartTestRun run;
 
   setUpAll(() async {
     final target = Directory(p.join(_fixture, 'samples'));
     if (target.existsSync()) target.deleteSync(recursive: true);
-    for (final dir in samples) {
-      final copy = Directory(p.join(target.path, sampleName(dir)))
+    for (final sample in samples) {
+      final copy = Directory(p.join(target.path, sample.name))
         ..createSync(recursive: true);
-      for (final file in dir.listSync().whereType<File>()) {
-        file.copySync(p.join(copy.path, p.basename(file.path)));
+      for (final file in sample.directory.listSync().whereType<File>()) {
+        final path = p.join(copy.path, p.basename(file.path));
+        if (file.path.endsWith('.feature')) {
+          File(
+            path,
+          ).writeAsStringSync(file.readAsStringSync().replaceAll('\r\n', '\n'));
+        } else if (!file.path.endsWith('.ts')) {
+          file.copySync(path);
+        }
       }
     }
     final build = Directory(p.join(_fixture, 'build'));
@@ -39,7 +45,7 @@ void main() {
 
     run = await runDartTest(
       _fixture,
-      environment: {'CCK_SAMPLES': samples.map(sampleName).join(',')},
+      environment: {'CCK_SAMPLES': samples.map((s) => s.name).join(',')},
     );
   });
 
@@ -48,14 +54,14 @@ void main() {
   });
 
   // Skipped samples are reported as skipped tests, as in cucumber_core.
-  for (final dir in directories) {
-    final name = sampleName(dir);
-    test(name, skip: skipped[name], () {
+  for (final sample in kit.samples) {
+    final name = sample.name;
+    test(name, skip: skipped[name], () async {
       final file = File(p.join(_fixture, 'build', 'cck', '$name.ndjson'));
       expect(file.existsSync(), isTrue, reason: run.describe());
       final actual = readNdjson(file.path);
       final problems = [
-        ...compareMessages(expectedMessages(dir), actual),
+        ...compareMessages(await expectedMessages(sample), actual),
         ...partialOrderProblems(actual),
       ];
       if (problems.isNotEmpty) {

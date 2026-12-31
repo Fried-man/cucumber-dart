@@ -3,13 +3,11 @@
 This report lists every sample of the [Cucumber Compatibility Kit][cck] (CCK) and its result through each of
 cucumber-dart's hosts, with the reason for each sample that is skipped.
 
-- **Kit:** `@cucumber/compatibility-kit` 31.0.0 (49 samples), synced byte for byte into
-  [`packages/cucumber_compatibility_kit/features/`](../packages/cucumber_compatibility_kit/features/). CI runs
-  `tool/sync.dart --check` there, so the samples cannot drift from the pinned tarball.
+- **Kit:** [`cucumber_compatibility_kit`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/dart) (49 samples), pinned to a commit from `feature/add_dart`.
 - **Plan:** [design §10][design-10] and [ADR-0019](decisions/0019-compatibility-kit-conformance.md). The target of
   milestone M6, 47 of 49 samples ([design §14][design-14]), is met by both hosts.
 - **Kept current by** [`packages/cucumber/test/compatibility_report_test.dart`][report-test], which fails when this
-  report no longer lists the synced samples or the skip lists that the conformance tests use. The conformance tests
+  report no longer lists the upstream samples or the skip lists that the conformance tests use. The conformance tests
   fail when a sample that is not skipped does not pass, so "passes" below means "passes in CI".
 
 ## How a sample is checked
@@ -59,55 +57,55 @@ passes through the `SerialHost` also passes through `dart test`, including `empt
 
 | Sample | Arguments | `SerialHost` | `dart test` host |
 |---|---|---|---|
-| [`all-statuses`](../packages/cucumber_compatibility_kit/features/all-statuses/) |  | passes | passes |
-| [`ambiguous`](../packages/cucumber_compatibility_kit/features/ambiguous/) |  | passes | passes |
-| [`attachments`](../packages/cucumber_compatibility_kit/features/attachments/) |  | passes | passes |
-| [`backgrounds`](../packages/cucumber_compatibility_kit/features/backgrounds/) |  | passes | passes |
-| [`cdata`](../packages/cucumber_compatibility_kit/features/cdata/) |  | passes | passes |
-| [`data-tables`](../packages/cucumber_compatibility_kit/features/data-tables/) |  | passes | passes |
-| [`data-tables-doc-strings`](../packages/cucumber_compatibility_kit/features/data-tables-doc-strings/) |  | passes | passes |
-| [`data-tables-with-expression`](../packages/cucumber_compatibility_kit/features/data-tables-with-expression/) |  | passes | passes |
-| [`doc-strings`](../packages/cucumber_compatibility_kit/features/doc-strings/) |  | passes | passes |
-| [`doc-strings-with-expression`](../packages/cucumber_compatibility_kit/features/doc-strings-with-expression/) |  | passes | passes |
-| [`empty`](../packages/cucumber_compatibility_kit/features/empty/) |  | passes | passes |
-| [`examples-tables`](../packages/cucumber_compatibility_kit/features/examples-tables/) |  | passes | passes |
-| [`examples-tables-attachment`](../packages/cucumber_compatibility_kit/features/examples-tables-attachment/) |  | passes | passes |
-| [`examples-tables-undefined`](../packages/cucumber_compatibility_kit/features/examples-tables-undefined/) |  | passes | passes |
-| [`examples-tables-undefined-multiple`](../packages/cucumber_compatibility_kit/features/examples-tables-undefined-multiple/) |  | passes | passes |
-| [`failedish-combinations`](../packages/cucumber_compatibility_kit/features/failedish-combinations/) |  | passes | passes |
-| [`global-hooks`](../packages/cucumber_compatibility_kit/features/global-hooks/) |  | passes | passes |
-| [`global-hooks-afterall-error`](../packages/cucumber_compatibility_kit/features/global-hooks-afterall-error/) |  | passes | passes |
-| [`global-hooks-attachments`](../packages/cucumber_compatibility_kit/features/global-hooks-attachments/) |  | passes | passes |
-| [`global-hooks-beforeall-error`](../packages/cucumber_compatibility_kit/features/global-hooks-beforeall-error/) |  | passes | passes |
-| [`hooks`](../packages/cucumber_compatibility_kit/features/hooks/) |  | passes | passes |
-| [`hooks-attachment`](../packages/cucumber_compatibility_kit/features/hooks-attachment/) |  | passes | passes |
-| [`hooks-conditional`](../packages/cucumber_compatibility_kit/features/hooks-conditional/) |  | passes | passes |
-| [`hooks-named`](../packages/cucumber_compatibility_kit/features/hooks-named/) |  | passes | passes |
-| [`hooks-skipped`](../packages/cucumber_compatibility_kit/features/hooks-skipped/) |  | passes | passes |
-| [`hooks-undefined`](../packages/cucumber_compatibility_kit/features/hooks-undefined/) |  | passes | passes |
-| [`markdown`](../packages/cucumber_compatibility_kit/features/markdown/) |  | skipped | skipped |
-| [`minimal`](../packages/cucumber_compatibility_kit/features/minimal/) |  | passes | passes |
-| [`multiple-features`](../packages/cucumber_compatibility_kit/features/multiple-features/) |  | passes | passes |
-| [`multiple-features-reversed`](../packages/cucumber_compatibility_kit/features/multiple-features-reversed/) | `--order reverse` | passes | passes |
-| [`parameter-types`](../packages/cucumber_compatibility_kit/features/parameter-types/) |  | passes | passes |
-| [`pending`](../packages/cucumber_compatibility_kit/features/pending/) |  | passes | passes |
-| [`pending-exception`](../packages/cucumber_compatibility_kit/features/pending-exception/) |  | passes | passes |
-| [`regular-expression`](../packages/cucumber_compatibility_kit/features/regular-expression/) |  | passes | passes |
-| [`retry`](../packages/cucumber_compatibility_kit/features/retry/) | `--retry 2` | passes | passes |
-| [`retry-ambiguous`](../packages/cucumber_compatibility_kit/features/retry-ambiguous/) | `--retry 2` | passes | passes |
-| [`retry-pending`](../packages/cucumber_compatibility_kit/features/retry-pending/) | `--retry 2` | passes | passes |
-| [`retry-undefined`](../packages/cucumber_compatibility_kit/features/retry-undefined/) | `--retry 2` | passes | passes |
-| [`rules`](../packages/cucumber_compatibility_kit/features/rules/) |  | passes | passes |
-| [`rules-backgrounds`](../packages/cucumber_compatibility_kit/features/rules-backgrounds/) |  | passes | passes |
-| [`skipped`](../packages/cucumber_compatibility_kit/features/skipped/) |  | passes | passes |
-| [`skipped-exception`](../packages/cucumber_compatibility_kit/features/skipped-exception/) |  | passes | passes |
-| [`skipped-failing-hook`](../packages/cucumber_compatibility_kit/features/skipped-failing-hook/) |  | passes | passes |
-| [`stack-traces`](../packages/cucumber_compatibility_kit/features/stack-traces/) |  | passes | passes |
-| [`test-run-exception`](../packages/cucumber_compatibility_kit/features/test-run-exception/) | `--error` | skipped | skipped |
-| [`undefined`](../packages/cucumber_compatibility_kit/features/undefined/) |  | passes | passes |
-| [`undefined-multiple`](../packages/cucumber_compatibility_kit/features/undefined-multiple/) |  | passes | passes |
-| [`unknown-parameter-type`](../packages/cucumber_compatibility_kit/features/unknown-parameter-type/) |  | passes | passes |
-| [`unused-steps`](../packages/cucumber_compatibility_kit/features/unused-steps/) |  | passes | passes |
+| [`all-statuses`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/all-statuses/) |  | passes | passes |
+| [`ambiguous`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/ambiguous/) |  | passes | passes |
+| [`attachments`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/attachments/) |  | passes | passes |
+| [`backgrounds`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/backgrounds/) |  | passes | passes |
+| [`cdata`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/cdata/) |  | passes | passes |
+| [`data-tables`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/data-tables/) |  | passes | passes |
+| [`data-tables-doc-strings`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/data-tables-doc-strings/) |  | passes | passes |
+| [`data-tables-with-expression`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/data-tables-with-expression/) |  | passes | passes |
+| [`doc-strings`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/doc-strings/) |  | passes | passes |
+| [`doc-strings-with-expression`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/doc-strings-with-expression/) |  | passes | passes |
+| [`empty`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/empty/) |  | passes | passes |
+| [`examples-tables`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/examples-tables/) |  | passes | passes |
+| [`examples-tables-attachment`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/examples-tables-attachment/) |  | passes | passes |
+| [`examples-tables-undefined`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/examples-tables-undefined/) |  | passes | passes |
+| [`examples-tables-undefined-multiple`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/examples-tables-undefined-multiple/) |  | passes | passes |
+| [`failedish-combinations`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/failedish-combinations/) |  | passes | passes |
+| [`global-hooks`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/global-hooks/) |  | passes | passes |
+| [`global-hooks-afterall-error`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/global-hooks-afterall-error/) |  | passes | passes |
+| [`global-hooks-attachments`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/global-hooks-attachments/) |  | passes | passes |
+| [`global-hooks-beforeall-error`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/global-hooks-beforeall-error/) |  | passes | passes |
+| [`hooks`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/hooks/) |  | passes | passes |
+| [`hooks-attachment`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/hooks-attachment/) |  | passes | passes |
+| [`hooks-conditional`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/hooks-conditional/) |  | passes | passes |
+| [`hooks-named`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/hooks-named/) |  | passes | passes |
+| [`hooks-skipped`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/hooks-skipped/) |  | passes | passes |
+| [`hooks-undefined`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/hooks-undefined/) |  | passes | passes |
+| [`markdown`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/markdown/) |  | skipped | skipped |
+| [`minimal`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/minimal/) |  | passes | passes |
+| [`multiple-features`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/multiple-features/) |  | passes | passes |
+| [`multiple-features-reversed`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/multiple-features-reversed/) | `--order reverse` | passes | passes |
+| [`parameter-types`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/parameter-types/) |  | passes | passes |
+| [`pending`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/pending/) |  | passes | passes |
+| [`pending-exception`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/pending-exception/) |  | passes | passes |
+| [`regular-expression`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/regular-expression/) |  | passes | passes |
+| [`retry`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/retry/) | `--retry 2` | passes | passes |
+| [`retry-ambiguous`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/retry-ambiguous/) | `--retry 2` | passes | passes |
+| [`retry-pending`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/retry-pending/) | `--retry 2` | passes | passes |
+| [`retry-undefined`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/retry-undefined/) | `--retry 2` | passes | passes |
+| [`rules`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/rules/) |  | passes | passes |
+| [`rules-backgrounds`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/rules-backgrounds/) |  | passes | passes |
+| [`skipped`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/skipped/) |  | passes | passes |
+| [`skipped-exception`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/skipped-exception/) |  | passes | passes |
+| [`skipped-failing-hook`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/skipped-failing-hook/) |  | passes | passes |
+| [`stack-traces`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/stack-traces/) |  | passes | passes |
+| [`test-run-exception`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/test-run-exception/) | `--error` | skipped | skipped |
+| [`undefined`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/undefined/) |  | passes | passes |
+| [`undefined-multiple`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/undefined-multiple/) |  | passes | passes |
+| [`unknown-parameter-type`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/unknown-parameter-type/) |  | passes | passes |
+| [`unused-steps`](https://github.com/cucumber/compatibility-kit/tree/d1e6ab01075b55b7cd236ec5568953c133e733e9/devkit/samples/unused-steps/) |  | passes | passes |
 
 [cck]: https://github.com/cucumber/compatibility-kit
 [devkit]: https://github.com/cucumber/compatibility-kit/tree/main/devkit

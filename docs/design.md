@@ -100,7 +100,6 @@ cucumber-dart/
 └─ packages/
    ├─ cucumber_core/                 runner-agnostic engine + public glue API (pure Dart)
    ├─ cucumber/                      dart test host, discovery, config, outputs, merge CLI; re-exports the core API
-   ├─ cucumber_compatibility_kit/    CCK samples synced from npm + helpers (future compatibility-kit/dart)
    ├─ cucumber_ci_environment/       [M5] port of cucumber/ci-environment (meta.ci)
    ├─ cucumber_flutter/              [M7] flutter_test widget-test host; outside the workspace, with its
    │                                 example and fixtures in a workspace of its own (ADR-0021); later integration_test
@@ -1029,7 +1028,6 @@ and tests summaries and merged reports against the Compatibility Kit samples.
 
 | Package | Upstream | v1? | Shared test data used for conformance |
 |---|---|---|---|
-| `cucumber_compatibility_kit` | cucumber/compatibility-kit | yes | npm `@cucumber/compatibility-kit` 31.0.0 |
 | `cucumber_ci_environment` | cucumber/ci-environment | yes | `testdata/src/*.txt(.json)` and `CiEnvironments.json`, v15.0.0 |
 | `cucumber_junit_xml_formatter` | cucumber/junit-xml-formatter | later | `testdata/src/*.xml` |
 | `cucumber_pretty_formatter` | cucumber/pretty-formatter | later | `testdata/src/*` |
@@ -1051,10 +1049,10 @@ than a rewrite.
 ## 10. Compatibility kit plan (ADR-0019, Proposed)
 
 - **Samples.**
-  - `packages/cucumber_compatibility_kit/features/` is synced byte-for-byte from the pinned npm tarball by
-    `tool/sync.dart`, which verifies the SHA-512 integrity.
-  - `.gitattributes` marks the samples `-text`, so Windows checkouts keep LF.
-  - CI runs `tool/sync.dart --check` to catch drift.
+  - `cucumber_core` and `cucumber` pin the same commit from `feature/add_dart` of [the CCK][cck]
+    as a Git dev dependency (`cucumber_compatibility_kit`, path `dart`).
+  - The Git checkout contains `devkit/samples`. The test harness redirects the upstream loader there
+    because `dart/features` is generated during packaging.
 - **Harness.**
   - Each sample has its own Dart glue (equivalent to the sample's reference `.ts` file).
   - The harness runs the core `SerialHost` with incrementing IDs and compares the emitted messages with the
@@ -1155,7 +1153,7 @@ Three adaptations remain in `cucumber_core/lib/src/expressions/`:
 
 | Milestone | Scope | Exit criteria |
 |---|---|---|
-| **M0 Scaffold** | Workspace, package skeletons, hosted `cucumber_expressions` dependency, CCK sample sync tool, `.gitattributes`, lints, CI | `dart analyze` clean; samples synced and drift-checked |
+| **M0 Scaffold** | Workspace, package skeletons, hosted `cucumber_expressions` dependency, upstream CCK dependency, `.gitattributes`, lints, CI | `dart analyze` clean; samples available through the pinned kit |
 | **M1 Foundations** | Expressions gaps (§11), upstream or in `cucumber_core`; tag expressions; ID generators; glue value types with source references; arity and type checking | Unit tests for filters, hooks and glue validation |
 | **M2 Engine** | `SupportCodeLibrary`, source loading, filtering, ordering, assembly, `TestCaseRunner` (§5), messages (§7), snippets, World, Scenario, attachments, basic tables and doc strings; `SerialHost`; CCK harness | ≥ 40 CCK samples passing through `SerialHost` |
 | **M3 `dart test` host** | `cucumber()`, `CucumberOptions`, `CucumberSuite`, discovery, `path:line`, configuration (YAML profiles + env), test tree, names, locations, tag mapping, outcome mapping, NDJSON plugin | End-to-end example project; CCK subset green through `dart test` |
@@ -1187,19 +1185,18 @@ sample merged with itself still answers `cucumber_query`'s queries consistently)
 summary and the exit codes, and the end-to-end tests run it on the parts left by `fixtures/merge` (reproducing the
 automatic merge, and merging them with a copy as a second shard). End-to-end tests verify that automatic merging
 preserves other runs regardless of age. M6 (v1 hardening) has started with publish readiness
-(§14.1). Every package has a README, a CHANGELOG, an example (run by a test, except for the compatibility kit's
-listing and `cucumber`'s example project, which the end-to-end tests run) and a `.pubignore`. The `publish-dry-run`
+(§14.1). Every package has a README, a CHANGELOG, an example and a `.pubignore`. The `publish-dry-run`
 CI job checks the packages listed in §14.1. API docs are done: every public library has a library doc comment with an
 example, and `package:cucumber/cucumber.dart` introduces the whole API it re-exports from `cucumber_core`. The
 `api-docs` CI job runs `dart doc --validate-links` for each package and fails on any warning. It also requires the
 library doc comments, because dartdoc no longer reports missing ones. The CI matrix was already in place: the minimum
 SDK (3.9.0) and 3.12.0 on Linux, and 3.12.0 on macOS and Windows. The CCK report is published:
-[`docs/compatibility.md`](compatibility.md) lists every sample of CCK 31.0.0 with its result through `SerialHost`
+[`docs/compatibility.md`](compatibility.md) lists every pinned CCK sample with its result through `SerialHost`
 and through `dart test` (47 of 49 each, the M6 target) and justifies each skip (§10): `markdown` and
 `test-run-exception` for both hosts, and none only for `dart test`. `empty`, which had been left out of the
 `dart test` run, passes there too. A test in `package:cucumber` fails when the report no longer matches the samples
-or the skip lists that the harnesses use, so the CI test job keeps it current. The READMEs of `cucumber_core`,
-`cucumber` and `cucumber_compatibility_kit` link to it. The user guide is in [`docs/guide/`](guide/README.md):
+or the skip lists that the harnesses use, so the CI test job keeps it current. The READMEs of `cucumber_core`
+and `cucumber` link to it. The user guide is in [`docs/guide/`](guide/README.md):
 getting started, writing glue, configuration (every option in code, `cucumber.yaml` and `CUCUMBER_*` variables),
 reports (plugins, merging across test files and CI shards) and the mapping to `package:test` (§6). The root README and
 those of `cucumber` and `cucumber_core` link to it. Its examples are excerpts of two fixture projects,
@@ -1246,7 +1243,6 @@ Publishing order, dependencies first:
 | 0 | `cucumber_messages`, `cucumber_gherkin`, `cucumber_expressions` | none | On pub.dev (publisher `cucumber.io`) | n/a |
 | 1 | `cucumber_core` | `cucumber_tag_expressions` (dev: `cucumber_compatibility_kit`) | Blocked until `cucumber_tag_expressions` is on pub.dev | `none` |
 | 2 | `cucumber_ci_environment` | none | Dry run passes. To be published upstream by the Cucumber organisation (ADR-0005, M10), not from here | `none` |
-| 2 | `cucumber_compatibility_kit` | none | As above. Only ever a dev dependency, so it does not block step 3 | `none` |
 | 3 | `cucumber` | `cucumber_core`, `cucumber_ci_environment`, `cucumber_html_formatter`, `cucumber_query` | Blocked until all four are on pub.dev | `none` |
 | 4 | `cucumber_flutter` | `cucumber` (and its four) | Blocked until `cucumber` is on pub.dev. It depends on `cucumber` by path, which pub.dev rejects, so its dependency becomes `cucumber: ^0.0.1` when it is published | `none` |
 
@@ -1261,9 +1257,6 @@ Publishing order, dependencies first:
   `repository` points at each package's directory.
 - **Can wait (not blocking).**
   - The tests that read the left-out data or the fixtures do not run from an archive.
-  - `dart pub get` in an extracted `cucumber_core` or `cucumber` fails until
-    `cucumber_compatibility_kit` is published, because of the dev dependency. Their tests only run in this
-    repository.
   - The examples of `cucumber` and `cucumber_flutter` keep `resolution: workspace`; their READMEs say to remove it
     outside the repository.
 - **Before uploading `cucumber_core`:** choose the uploader (a verified publisher or a personal account) and replace

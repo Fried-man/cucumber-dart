@@ -449,13 +449,9 @@ void main() {
   });
 
   group('merging a Compatibility Kit sample with itself', () {
-    for (final dir in sampleDirectories()) {
-      final name = sampleName(dir);
-      test(name, () {
-        final sample = [
-          for (final json in expectedMessages(dir))
-            messages.Envelope.fromJson(json),
-        ];
+    for (final fixture in kit.samples) {
+      test(fixture.name, () async {
+        final sample = await fixture.messages.toList();
         final merged = mergeReportParts([
           ReportPart('a', sample),
           ReportPart('b', sample),

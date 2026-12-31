@@ -43,4 +43,8 @@ dependencies:
   yaml: ^3.1.0
 
 dev_dependencies:
-  cucumber_compatibility_kit: ^31.0.0
+  cucumber_compatibility_kit:
+    git:
+      url: https://github.com/cucumber/compatibility-kit.git
+      ref: d1e6ab01075b55b7cd236ec5568953c133e733e9
+      path: dart

@@ -6,10 +6,8 @@ import 'cck.dart';
 import 'samples.dart';
 
 void main() {
-  final directories = sampleDirectories();
-
   test('every sample has Dart glue or is skipped', () {
-    final names = directories.map(sampleName).toSet();
+    final names = kit.samples.map((s) => s.name).toSet();
     expect(names, hasLength(49));
     expect(
       names.difference({...sampleGlue.keys, ...skippedSamples.keys}),
@@ -18,10 +16,10 @@ void main() {
   });
 
   group('the harness', () {
-    final minimal = directories.firstWhere((d) => sampleName(d) == 'minimal');
+    final minimal = kit.sample('minimal');
 
-    test('accepts the expected messages themselves', () {
-      final expected = expectedMessages(minimal);
+    test('accepts the expected messages themselves', () async {
+      final expected = await expectedMessages(minimal);
       expect(compareMessages(expected, expected), isEmpty);
       expect(partialOrderProblems(expected), isEmpty);
     });
@@ -43,7 +41,10 @@ void main() {
           else
             e,
       ];
-      expect(compareMessages(expectedMessages(minimal), mutated), isNotEmpty);
+      expect(
+        compareMessages(await expectedMessages(minimal), mutated),
+        isNotEmpty,
+      );
     });
 
     test('detects a wrong reference', () async {
@@ -60,7 +61,10 @@ void main() {
           else
             e,
       ];
-      expect(compareMessages(expectedMessages(minimal), mutated), isNotEmpty);
+      expect(
+        compareMessages(await expectedMessages(minimal), mutated),
+        isNotEmpty,
+      );
       expect(partialOrderProblems(mutated), isNotEmpty);
     });
 
@@ -72,7 +76,10 @@ void main() {
         for (final e in actual)
           if (e['testCase'] != null) _replaceStart(e, 7, 8) else e,
       ];
-      expect(compareMessages(expectedMessages(minimal), mutated), isNotEmpty);
+      expect(
+        compareMessages(await expectedMessages(minimal), mutated),
+        isNotEmpty,
+      );
     });
 
     test('detects messages out of order', () async {
@@ -84,12 +91,12 @@ void main() {
     });
   });
 
-  for (final dir in directories) {
-    final name = sampleName(dir);
+  for (final sample in kit.samples) {
+    final name = sample.name;
     test(name, skip: skippedSamples[name], () async {
-      final actual = toJson(await runSample(dir));
+      final actual = toJson(await runSample(sample));
       final problems = [
-        ...compareMessages(expectedMessages(dir), actual),
+        ...compareMessages(await expectedMessages(sample), actual),
         ...partialOrderProblems(actual),
       ];
       if (problems.isNotEmpty) {

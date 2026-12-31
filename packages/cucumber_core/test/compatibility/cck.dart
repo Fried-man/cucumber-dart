@@ -1,13 +1,14 @@
 // Compatibility kit comparison: normalisation, canonical IDs, per-type
 // comparison and partial-order assertions (design §10, ADR-0019).
 import 'dart:convert';
-import 'dart:io';
-import 'dart:isolate';
 
+import 'package:cucumber_compatibility_kit/cucumber_compatibility_kit.dart';
 import 'package:cucumber_core/engine.dart';
 import 'package:cucumber_messages/cucumber_messages.dart' as messages;
 
 import 'samples.dart';
+
+export 'kit.dart';
 
 /// Samples that cannot pass yet, with the reason (design §10).
 ///
@@ -21,46 +22,20 @@ const Map<String, String> skippedSamples = {
       "depends on fake-cucumber's --error switch (docs/compatibility.md)",
 };
 
-/// The directory holding the synced samples.
-Directory samplesDirectory() {
-  final library = Isolate.resolvePackageUriSync(
-    Uri.parse(
-      'package:cucumber_compatibility_kit/cucumber_compatibility_kit.dart',
-    ),
-  )!;
-  return Directory.fromUri(library.resolve('../features/'));
-}
-
-/// The sample directories, sorted by name.
-List<Directory> sampleDirectories() =>
-    samplesDirectory().listSync().whereType<Directory>().toList()
-      ..sort((a, b) => a.path.compareTo(b.path));
-
-String sampleName(Directory dir) =>
-    dir.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
-
-/// Runs [dir]'s sample through the [SerialHost] with incrementing IDs.
-Future<List<messages.Envelope>> runSample(Directory dir) async {
-  final name = sampleName(dir);
-  final files =
-      dir
-          .listSync()
-          .whereType<File>()
-          .where((f) => f.path.endsWith('.feature'))
-          .toList()
-        ..sort((a, b) => a.path.compareTo(b.path));
+/// Runs [sample] through the [SerialHost] with incrementing IDs.
+Future<List<messages.Envelope>> runSample(Sample sample) async {
+  final name = sample.name;
   final features = [
-    for (final file in files)
+    for (final file in sample.features)
       FeatureSource(
         'samples/$name/${file.uri.pathSegments.last}',
-        file.readAsStringSync(),
+        file.readAsStringSync().replaceAll('\r\n', '\n'),
       ),
   ];
 
   var options = const RunOptions();
-  final arguments = File('${dir.path}/$name.arguments.txt');
-  if (arguments.existsSync()) {
-    final args = arguments.readAsStringSync().trim().split(RegExp(r'\s+'));
+  final args = sample.arguments;
+  if (args.isNotEmpty) {
     var retry = 0;
     PickleOrder order = PickleOrder.defined;
     for (var i = 0; i < args.length; i++) {
@@ -79,7 +54,7 @@ Future<List<messages.Envelope>> runSample(Directory dir) async {
   final collector = CollectingPlugin();
   final plan = SuitePlan.create(
     features: features,
-    glue: sampleGlue[name]!(dir),
+    glue: sampleGlue[name]!(sample.directory),
     world: CckWorld.new,
     options: options,
     plugins: [collector],
@@ -89,14 +64,8 @@ Future<List<messages.Envelope>> runSample(Directory dir) async {
   return collector.envelopes;
 }
 
-/// Reads the expected messages of [dir]'s sample.
-List<Map<String, Object?>> expectedMessages(Directory dir) {
-  final name = sampleName(dir);
-  return [
-    for (final line in File('${dir.path}/$name.ndjson').readAsLinesSync())
-      if (line.trim().isNotEmpty) jsonDecode(line) as Map<String, Object?>,
-  ];
-}
+Future<List<Map<String, Object?>>> expectedMessages(Sample sample) async =>
+    toJson(await sample.messages.toList());
 
 /// Converts envelopes to JSON maps.
 List<Map<String, Object?>> toJson(List<messages.Envelope> envelopes) => [
