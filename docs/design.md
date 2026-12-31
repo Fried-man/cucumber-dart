@@ -100,7 +100,6 @@ cucumber-dart/
 └─ packages/
    ├─ cucumber_core/                 runner-agnostic engine + public glue API (pure Dart)
    ├─ cucumber/                      dart test host, discovery, config, outputs, merge CLI; re-exports the core API
-   ├─ cucumber_ci_environment/       [M5] port of cucumber/ci-environment (meta.ci)
    ├─ cucumber_flutter/              [M7] flutter_test widget-test host; outside the workspace, with its
    │                                 example and fixtures in a workspace of its own (ADR-0021); later integration_test
    └─ cucumber_builder/              [post-v1] annotations + build_runner codegen
@@ -112,7 +111,7 @@ cucumber ─────► cucumber_core ─────► cucumber_gherkin (p
    │                 ├─────────────► cucumber_expressions (pub.dev, ADR-0020)
    │                 └─────────────► cucumber_tag_expressions (pinned upstream Git dependency)
    ├──► test (package:test)
-   ├──► cucumber_ci_environment (workspace)
+   ├──► cucumber_ci_environment (pinned upstream Git dependency)
    └──► cucumber_html_formatter, cucumber_query (pinned upstream Git dependencies)
 
 cucumber_flutter ──► cucumber (path), flutter_test          (M7, flutter pub get)
@@ -1026,23 +1025,18 @@ The summary plugin and merge CLI use `cucumber_query` from
 [cucumber/query PR #234](https://github.com/cucumber/query/pull/234). `cucumber` pins the Git revision
 and tests summaries and merged reports against the Compatibility Kit samples.
 
+`cucumber` pins the `dart` package from the `feature/add_dart` branch of
+[cucumber/ci-environment](https://github.com/cucumber/ci-environment). `IoCucumberPlatform` converts the
+detected build to a Cucumber Messages `Ci` for `meta.ci`. The upstream package owns the detection templates
+and conformance tests. The host tests check the emitted metadata both on and off CI.
+
 | Package | Upstream | v1? | Shared test data used for conformance |
 |---|---|---|---|
-| `cucumber_ci_environment` | cucumber/ci-environment | yes | `testdata/src/*.txt(.json)` and `CiEnvironments.json`, v15.0.0 |
 | `cucumber_junit_xml_formatter` | cucumber/junit-xml-formatter | later | `testdata/src/*.xml` |
 | `cucumber_pretty_formatter` | cucumber/pretty-formatter | later | `testdata/src/*` |
 
 Each port follows the upstream API and its language-neutral test data, so contributing it upstream is a move rather
 than a rewrite.
-
-- **Sync.** Each port's `tool/sync.dart` downloads the GitHub source archive of a pinned upstream commit and checks
-  a SHA-256 digest of the files it uses (archives are not guaranteed to be byte-stable, so the digest covers the
-  extracted files). It writes them byte-for-byte to `testdata/` (and, for `cucumber_ci_environment`,
-  `CiEnvironments.json` into `lib/src/ci_environments.g.dart`). `.gitattributes` marks them `-text`, and CI runs
-  `tool/sync.dart --check`.
-- **Conformance.** `cucumber_ci_environment` runs every `testdata/src/*.txt` environment.
-  It follows JavaScript, but falls back to `GITHUB_SHA` when a
-  GitHub pull request event cannot be read, as Java does.
 
 ---
 
@@ -1185,12 +1179,12 @@ sample merged with itself still answers `cucumber_query`'s queries consistently)
 summary and the exit codes, and the end-to-end tests run it on the parts left by `fixtures/merge` (reproducing the
 automatic merge, and merging them with a copy as a second shard). End-to-end tests verify that automatic merging
 preserves other runs regardless of age. M6 (v1 hardening) has started with publish readiness
-(§14.1). Every package has a README, a CHANGELOG, an example and a `.pubignore`. The `publish-dry-run`
-CI job checks the packages listed in §14.1. API docs are done: every public library has a library doc comment with an
+(§14.1). Every package has a README, a CHANGELOG, an example and a `.pubignore`.
+Every public library has a library doc comment with an
 example, and `package:cucumber/cucumber.dart` introduces the whole API it re-exports from `cucumber_core`. The
-`api-docs` CI job runs `dart doc --validate-links` for each package and fails on any warning. It also requires the
-library doc comments, because dartdoc no longer reports missing ones. The CI matrix was already in place: the minimum
-SDK (3.9.0) and 3.12.0 on Linux, and 3.12.0 on macOS and Windows. The CCK report is published:
+`test-dart` and `test-flutter` workflows run `dart doc --validate-links` and fail on any warning. They also require
+library doc comments, because dartdoc no longer reports missing ones. The Dart matrix runs 3.9.0 and 3.14.0 on
+Linux and 3.14.0 on macOS and Windows. The CCK report is published:
 [`docs/compatibility.md`](compatibility.md) lists every pinned CCK sample with its result through `SerialHost`
 and through `dart test` (47 of 49 each, the M6 target) and justifies each skip (§10): `markdown` and
 `test-run-exception` for both hosts, and none only for `dart test`. `empty`, which had been left out of the
@@ -1225,8 +1219,8 @@ a widget failing its step, snippets with a `FlutterWorld`, group locations at th
 at the entry file), the summary of each suite, and, without `CUCUMBER_RUN_ID`, one run directory with a part per test
 file and one merged NDJSON and HTML report. They also check `--tags` and that the example app passes with its
 reports (the M7 exit criterion). The guide page [`guide/flutter.md`](guide/flutter.md) is excerpted from the example
-app, and `test/docs_test.dart` runs its `flutter` commands when the Flutter SDK is on the PATH. The `flutter` CI job
-(Flutter 3.44.1, the minimum) analyzes, tests and documents `cucumber_flutter` and runs that page's checks; the other
+app, and `test/docs_test.dart` runs its `flutter` commands when the Flutter SDK is on the PATH. The `test-flutter` job
+(Flutter 3.44.1 and stable) analyzes, tests and documents `cucumber_flutter` and runs that page's checks; the other
 jobs skip it.
 
 ### 14.1 Publishing
@@ -1242,21 +1236,20 @@ Publishing order, dependencies first:
 |---|---|---|---|---|
 | 0 | `cucumber_messages`, `cucumber_gherkin`, `cucumber_expressions` | none | On pub.dev (publisher `cucumber.io`) | n/a |
 | 1 | `cucumber_core` | `cucumber_tag_expressions` (dev: `cucumber_compatibility_kit`) | Blocked until `cucumber_tag_expressions` is on pub.dev | `none` |
-| 2 | `cucumber_ci_environment` | none | Dry run passes. To be published upstream by the Cucumber organisation (ADR-0005, M10), not from here | `none` |
+| 2 | `cucumber_ci_environment` | none | Pinned to Git pending upstream publication | n/a |
 | 3 | `cucumber` | `cucumber_core`, `cucumber_ci_environment`, `cucumber_html_formatter`, `cucumber_query` | Blocked until all four are on pub.dev | `none` |
 | 4 | `cucumber_flutter` | `cucumber` (and its four) | Blocked until `cucumber` is on pub.dev. It depends on `cucumber` by path, which pub.dev rejects, so its dependency becomes `cucumber: ^0.0.1` when it is published | `none` |
 
-- **CI.** The `publish-dry-run` job runs `dart pub publish --dry-run` for step 2, and warnings fail it.
-  `cucumber_core` and `cucumber` have Git dependencies; `cucumber_flutter` has a path dependency.
-- **Until step 3.** Users depend on `cucumber` from Git, overriding its two workspace dependencies with Git
-  dependencies as well (`packages/cucumber/README.md`).
+- **CI.** Enable `dart pub publish --dry-run` as each package becomes publishable. `cucumber_core` and
+  `cucumber` have Git dependencies; `cucumber_flutter` has a path dependency.
+- **Until step 3.** Users depend on `cucumber` from Git and override `cucumber_core` with its Git
+  dependency (`packages/cucumber/README.md`).
 - **Contents.** Each archive has the README, CHANGELOG, LICENSE, `example/`, `lib/`, `bin/`, `test/` and `tool/`
   (and `cucumber`'s `benchmark/`, which a test imports).
-  `.pubignore` leaves out `build/`, the synced upstream test data (`testdata/` of `cucumber_ci_environment`)
-  and the `fixtures/` of `cucumber` and `cucumber_flutter`, which are workspace packages.
+  `.pubignore` leaves out `build/` and the `fixtures/` of `cucumber` and `cucumber_flutter`, which are workspace packages.
   `repository` points at each package's directory.
 - **Can wait (not blocking).**
-  - The tests that read the left-out data or the fixtures do not run from an archive.
+  - The tests that read the fixtures do not run from an archive.
   - The examples of `cucumber` and `cucumber_flutter` keep `resolution: workspace`; their READMEs say to remove it
     outside the repository.
 - **Before uploading `cucumber_core`:** choose the uploader (a verified publisher or a personal account) and replace

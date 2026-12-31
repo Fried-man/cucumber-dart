@@ -36,7 +36,8 @@ void main() {
     );
   });
 
-  test('declares each scenario with the declarer and the default World', () {
+  // Check the registered scenarios only after their bodies have run.
+  tearDownAll(() {
     expect(declared, hasLength(1));
     final (name, location, tags, timeout) = declared.single;
     expect(name, 'declared by the host');

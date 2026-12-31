@@ -26,8 +26,6 @@ dev_dependencies:
 dependency_overrides:
   cucumber_core:
     git: {url: https://github.com/Fried-man/cucumber-dart, path: packages/cucumber_core}
-  cucumber_ci_environment:
-    git: {url: https://github.com/Fried-man/cucumber-dart, path: packages/cucumber_ci_environment}
 ```
 
 ## Quick start

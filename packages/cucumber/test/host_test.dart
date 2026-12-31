@@ -231,10 +231,20 @@ void main() {
     expect((scenarioLocation.line, scenarioLocation.column), (6, 3));
   });
 
-  // The host declares a plan inside this test file; the group's tearDownAll
-  // finishes the run before the next test checks it.
-  final collector = CollectingPlugin();
   group('a declared plan', () {
+    final collector = CollectingPlugin();
+    // Teardowns run in reverse registration order, after the host closes the run.
+    tearDownAll(() {
+      expect(collector.isClosed, isTrue);
+      final types = [
+        for (final e in collector.envelopes) e.toJson().keys.single,
+      ];
+      expect(types.first, 'meta');
+      expect(types.where((t) => t == 'testCaseFinished'), hasLength(2));
+      expect(types.last, 'testRunFinished');
+      expect(collector.envelopes.last.testRunFinished!.success, isTrue);
+    });
+
     final plan = SuitePlan.create(
       features: [
         const FeatureSource('features/declared.feature', '''
@@ -250,14 +260,5 @@ Feature: Declared
       plugins: [collector],
     );
     PackageTestHost(packageRoot: p.current).declare(plan);
-  });
-
-  test('ran in setUpAll and finished in tearDownAll', () {
-    expect(collector.isClosed, isTrue);
-    final types = [for (final e in collector.envelopes) e.toJson().keys.single];
-    expect(types.first, 'meta');
-    expect(types.where((t) => t == 'testCaseFinished'), hasLength(2));
-    expect(types.last, 'testRunFinished');
-    expect(collector.envelopes.last.testRunFinished!.success, isTrue);
   });
 }

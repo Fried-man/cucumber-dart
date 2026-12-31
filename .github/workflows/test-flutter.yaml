@@ -1,0 +1,69 @@
+name: test-flutter
+
+permissions: {}
+
+on:
+  push:
+    branches: [main, renovate/**]
+    paths:
+      - packages/**
+      - docs/guide/flutter.md
+      - pubspec.*
+      - analysis_options.yaml
+      - .gitattributes
+      - .github/**
+  pull_request:
+    branches: [main]
+    paths:
+      - packages/**
+      - docs/guide/flutter.md
+      - pubspec.*
+      - analysis_options.yaml
+      - .gitattributes
+      - .github/**
+
+jobs:
+  test-flutter:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # Minimum supported release and rolling stable.
+        flutter: ["3.44.1", ""]
+
+    defaults:
+      run:
+        working-directory: packages/cucumber_flutter
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ matrix.flutter }}
+
+      - name: Install Dart workspace dependencies for the guide tests
+        working-directory: .
+        run: dart pub get --enforce-lockfile
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: dart analyze --fatal-infos
+
+      - name: Test
+        run: flutter test
+
+      - name: Check Flutter guide
+        working-directory: packages/cucumber
+        run: dart test test/docs_test.dart --name 'docs/guide/flutter.md'
+
+      - name: Validate API docs
+        working-directory: .
+        run: bash .github/check-docs.sh cucumber_flutter

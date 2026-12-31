@@ -1,0 +1,96 @@
+name: test-dart
+
+permissions: {}
+
+on:
+  push:
+    branches: [main, renovate/**]
+    paths:
+      - packages/**
+      - docs/**
+      - README.md
+      - pubspec.*
+      - analysis_options.yaml
+      - .gitattributes
+      - .github/**
+  pull_request:
+    branches: [main]
+    paths:
+      - packages/**
+      - docs/**
+      - README.md
+      - pubspec.*
+      - analysis_options.yaml
+      - .gitattributes
+      - .github/**
+
+jobs:
+  test-dart:
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        dart: ["3.9.0", "3.14.0"]
+        include:
+          - os: windows-latest
+            dart: "3.14.0"
+          - os: macos-latest
+            dart: "3.14.0"
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
+        with:
+          sdk: ${{ matrix.dart }}
+
+      - name: Install dependencies
+        run: dart pub get --enforce-lockfile
+
+      # The SDKs disagree on line wrapping.
+      - name: Verify formatting
+        if: matrix.dart == '3.14.0' && runner.os == 'Linux'
+        run: dart format --output=none --set-exit-if-changed .
+
+      - name: Analyze
+        run: dart analyze --fatal-infos
+
+      - name: Test & validate coverage of cucumber_core
+        working-directory: packages/cucumber_core
+        run: >-
+          dart run coverage:test_with_coverage --fail-under 89
+          -- --test-randomize-ordering-seed=random
+
+      - name: Test & validate coverage of cucumber
+        working-directory: packages/cucumber
+        run: >-
+          dart run coverage:test_with_coverage --fail-under 94
+          -- --test-randomize-ordering-seed=random
+
+      - name: Validate API docs
+        if: matrix.dart == '3.14.0' && runner.os == 'Linux'
+        run: |
+          bash .github/check-docs.sh cucumber_core
+          bash .github/check-docs.sh cucumber
+
+  lower-bounds:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
+        with:
+          sdk: stable
+      - run: dart pub downgrade
+      - run: dart test test/compatibility
+        working-directory: packages/cucumber_core
+      - run: dart test test/compatibility_host_test.dart
+        working-directory: packages/cucumber

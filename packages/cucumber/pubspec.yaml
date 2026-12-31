@@ -23,7 +23,11 @@ resolution: workspace
 
 dependencies:
   args: ^2.7.0
-  cucumber_ci_environment: ^15.0.0
+  cucumber_ci_environment:
+    git:
+      url: https://github.com/cucumber/ci-environment.git
+      ref: f4ae8c8fc7cd880b4079b8e8a0147ccc135d2a70
+      path: dart
   cucumber_core: ^0.0.1
   cucumber_html_formatter:
     git:

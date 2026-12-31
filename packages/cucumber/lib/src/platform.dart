@@ -48,7 +48,10 @@ final class IoCucumberPlatform extends CucumberPlatform {
   messages.Product get cpu => messages.Product(name: cpuArchitecture());
 
   @override
-  messages.Ci? get ci => detectCiEnvironment(environment);
+  messages.Ci? get ci {
+    final build = detectCiEnvironment(environment);
+    return build == null ? null : messages.Ci.fromJson(build.toJson());
+  }
 }
 
 /// The version number at the start of [platformVersion], which looks like

@@ -28,7 +28,5 @@ dev_dependencies:
   path: ^1.9.0
 
 dependency_overrides:
-  cucumber_ci_environment:
-    path: ../cucumber_ci_environment
   cucumber_core:
     path: ../cucumber_core

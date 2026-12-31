@@ -476,5 +476,19 @@ Future<void> writeReport(
 
 void _writeAtomically(String path, String contents) {
   final temporary = File('$path.$pid.tmp')..writeAsStringSync(contents);
-  temporary.renameSync(path);
+  // A starting suite can be reading the previous manifest outside the merge
+  // lock. Windows can deny replacement until that reader closes its handle.
+  for (var attempt = 0; ; attempt++) {
+    try {
+      temporary.renameSync(path);
+      return;
+    } on FileSystemException catch (error) {
+      if (!Platform.isWindows ||
+          attempt >= 5 ||
+          !const {5, 32}.contains(error.osError?.errorCode)) {
+        rethrow;
+      }
+      sleep(Duration(milliseconds: 1 << attempt));
+    }
+  }
 }

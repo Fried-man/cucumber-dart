@@ -8,8 +8,7 @@ You need Dart 3.9 or later.
 ## Install
 
 `cucumber` is not on pub.dev yet, because the packages it depends on are not published yet
-([design §14.1](../design.md#141-publishing)). Until they are, depend on it from Git, and override those dependencies
-with Git dependencies too:
+([design §14.1](../design.md#141-publishing)). Until then, use Git for `cucumber` and override `cucumber_core`:
 
 <!-- checked: install -->
 ```yaml
@@ -23,8 +22,6 @@ dev_dependencies:
 dependency_overrides:
   cucumber_core:
     git: {url: https://github.com/Fried-man/cucumber-dart, path: packages/cucumber_core}
-  cucumber_ci_environment:
-    git: {url: https://github.com/Fried-man/cucumber-dart, path: packages/cucumber_ci_environment}
 ```
 
 Then run `dart pub get`. The project will have these files:

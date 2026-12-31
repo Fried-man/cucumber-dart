@@ -15,9 +15,9 @@ workspace:
   - packages/cucumber/fixtures/getting_started
   - packages/cucumber/fixtures/guide
   - packages/cucumber/fixtures/merge
-  - packages/cucumber_ci_environment
 
 dev_dependencies:
+  coverage: 1.16.2
   # Older test runners allow 3.x, which expects a removed SDK snapshot.
   frontend_server_client: ^4.0.0
   lints: ^6.0.0

@@ -7,8 +7,10 @@ build/
 
 # Compatibility kit samples, copied in by packages/cucumber/test/compatibility_host_test.dart.
 packages/cucumber/fixtures/cck/samples/
-# If you're building an application, you may want to check-in your pubspec.lock
+# Pin the Dart workspace for CI. Flutter resolves against its SDK.
 pubspec.lock
+!/pubspec.lock
+coverage/
 
 # Directory created by dartdoc
 # If you don't generate documentation locally you can remove this line.
