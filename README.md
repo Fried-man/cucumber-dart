@@ -33,22 +33,28 @@ Run the coverage checks from the respective package directories:
 | Directory | Command |
 |---|---|
 | `packages/cucumber_core` | `dart ../../tool/coverage.dart` |
-| `packages/cucumber` | `dart ../../tool/coverage.dart` |
+| `packages/cucumber` | `dart ../../tool/coverage.dart --matrix` (omit `--matrix` for a strict single-platform check) |
 | `packages/cucumber_flutter` | `flutter pub get` then `dart ../../tool/coverage.dart` |
 
 `packages/cucumber_flutter` has its own workspace. Run `dart analyze --fatal-infos` there too.
 
-The checks run randomized tests, collect branch diagnostics and require every executable line in `lib/`
-and `bin/` to be hit. Inspect `coverage/lcov.info` for the Dart results. The Dart host combines raw
+The checks run randomized tests and enforce line and branch-line coverage in `lib/`
+and `bin/`. See the [measurement limits and audited gaps](docs/coverage.md).
+Inspect `coverage/lcov.info` for the Dart results. The Dart host combines raw
 VM coverage from the suite, fixture processes and `bin/merge.dart --help`. Flutter emits separate
-LCOV files (`lcov`, `timer` and `outcomes`) in `coverage/`; the check resolves each against its
-project and combines the lines. To replay a seed, run `dart test --test-randomize-ordering-seed=SEED`
+LCOV files (`lcov`, `timer`, `reset` and `outcomes`) in `coverage/`; the check resolves each against its
+project and combines the lines and branch locations. To replay a seed, run `dart test --test-randomize-ordering-seed=SEED`
 or `flutter test --test-randomize-ordering-seed=SEED`.
 
 Windows alone retries manifest replacement on sharing violations. For `cucumber` on Linux or macOS,
 use `dart ../../tool/coverage.dart --matrix` to validate the inputs and list local gaps. CI downloads
 all four Dart matrix artifacts into `packages/cucumber/coverage/<os>-<sdk>/` and runs
-`dart ../../tool/coverage.dart --combined` there to require 100% across platforms.
+`dart ../../tool/coverage.dart --combined` there to require full combined line coverage.
+Branch lines are checked separately in each environment.
+
+From the root, run `dart test tool/coverage_test.dart` to test the checker and
+`python3 tool/mutate.py cucumber_core` to run the [targeted mutation checks](docs/coverage.md#mutation-checks).
+Substitute `cucumber` or `cucumber_flutter` for the other packages.
 
 ## More
 

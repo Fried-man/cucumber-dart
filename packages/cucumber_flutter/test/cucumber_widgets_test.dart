@@ -64,6 +64,8 @@ List<Glue> glue<W extends FlutterWorld>(List<String> seen) => [
 ];
 
 void main() {
+  final originalReporter = reportTestException;
+  tearDownAll(() => expect(reportTestException, same(originalReporter)));
   group('retrying a mounted counter', () {
     final attempts = <TapWorld>[];
     final events = <String>[];
@@ -120,6 +122,8 @@ void main() {
   final worlds = <String, TapWorld>{};
   final messages = CollectingPlugin();
   group('with a FlutterWorld', () {
+    var executed = 0;
+    setUp(() => executed++);
     tearDownAll(() {
       expect(
         typed.first,
@@ -127,7 +131,11 @@ void main() {
         'cucumberWidgets suite is running.',
       );
       final order = worlds.keys.toList();
-      expect(order, unorderedEquals(['tapping a button', 'a new widget tree']));
+      expect(order, hasLength(executed));
+      expect(
+        order,
+        everyElement(isIn(['tapping a button', 'a new widget tree'])),
+      );
       expect(typed.skip(1), [
         for (final name in order) ...[
           'Before: WidgetTester',
@@ -135,11 +143,11 @@ void main() {
           'After: WidgetTester',
         ],
       ]);
-      final first = worlds['tapping a button']!;
-      expect(first.testers, hasLength(3));
-      expect(first.testers.toSet(), hasLength(1), reason: 'one tester');
-      expect(worlds['a new widget tree']!.testers, hasLength(1));
-      _checkReport(messages);
+      for (final MapEntry(key: name, value: world) in worlds.entries) {
+        expect(world.testers, hasLength(name == 'tapping a button' ? 3 : 1));
+        expect(world.testers.toSet(), hasLength(1), reason: 'one tester');
+      }
+      _checkReport(messages, order);
     });
     cucumberWidgets(
       features: ['test/features/widgets.feature'],
@@ -165,12 +173,21 @@ void main() {
     );
   });
 
+  void checkHooks(List<String> events) {
+    var executed = 0;
+    setUp(() => executed++);
+    tearDownAll(() {
+      expect(events.where((s) => s.startsWith('Before:')), hasLength(executed));
+      expect(events.where((s) => s.startsWith('After:')), hasLength(executed));
+      if (executed == 2) {
+        expect(events, contains('scenario: a new widget tree'));
+      }
+    });
+  }
+
   final defaulted = <String>[];
   group('without a world', () {
-    tearDownAll(() {
-      expect(defaulted, contains('scenario: a new widget tree'));
-      expect(defaulted.where((s) => s.startsWith('After')), hasLength(2));
-    });
+    checkHooks(defaulted);
     cucumberWidgets(
       features: ['test/features/widgets.feature'],
       glue: glue<FlutterWorld>(defaulted),
@@ -180,10 +197,7 @@ void main() {
 
   final mixed = <String>[];
   group('with FlutterWorld mixed in', () {
-    tearDownAll(() {
-      expect(mixed, contains('scenario: a new widget tree'));
-      expect(mixed.where((s) => s.startsWith('Before:')), hasLength(2));
-    });
+    checkHooks(mixed);
     cucumberWidgets(
       features: ['test/features/widgets.feature'],
       world: MixedWorld.new,
@@ -193,21 +207,36 @@ void main() {
   });
 }
 
-void _checkReport(CollectingPlugin messages) {
+void _checkReport(CollectingPlugin messages, List<String> scenarios) {
+  expect(
+    messages.envelopes.map((e) => e.pickle?.name).nonNulls,
+    unorderedEquals(['tapping a button', 'a new widget tree']),
+  );
   final statuses = [
     for (final e in messages.envelopes)
       if (e.testStepFinished case final finished?)
         finished.testStepResult.status.value,
   ];
   expect(statuses, everyElement('PASSED'));
-  // Two Before and two After hooks per scenario, plus four steps.
-  expect(statuses, hasLength(12));
+  // Four hooks per selected scenario, plus its steps.
+  expect(
+    statuses,
+    hasLength(
+      scenarios.fold<int>(0, (n, s) => n + (s == 'tapping a button' ? 7 : 5)),
+    ),
+  );
   expect(
     [
       for (final e in messages.envelopes)
         if (e.attachment case final attachment?) attachment.body,
     ],
-    ['pumped', 'taps', 'https://example.org/counter'],
+    [
+      if (scenarios.contains('tapping a button')) ...[
+        'pumped',
+        'taps',
+        'https://example.org/counter',
+      ],
+    ],
   );
   expect(messages.envelopes.last.testRunFinished?.success, isTrue);
 }

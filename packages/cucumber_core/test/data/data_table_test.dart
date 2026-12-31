@@ -208,6 +208,51 @@ Feature: Sales
   ];
 
   group('DataTable', () {
+    test('empty tables need neither headers nor an entry callback', () {
+      final empty = table([], [
+        DataTableType<Person>.entry((_) => fail('no rows')),
+      ]);
+      expect(empty.asMaps<String, int>(), isEmpty);
+      expect(empty.asList<Person>(), isEmpty);
+    });
+
+    test(
+      'typed matrices and maps preserve nullable cells and numeric keys',
+      () {
+        final numbers = DataTable([
+          ['1', '2'],
+          ['3', '4'],
+        ]);
+        expect(numbers.convert<List<List<int>>>(), [
+          [1, 2],
+          [3, 4],
+        ]);
+        expect(numbers.convert<Map<int, int>>(), {1: 2, 3: 4});
+        expect(numbers.convert<List<Map<int, int>>>(), [
+          {1: 3, 2: 4},
+        ]);
+        final missing = DataTable([
+          ['1', ''],
+        ]);
+        expect(missing.convert<List<List<int?>>>(), [
+          [1, null],
+        ]);
+        expect(missing.convert<Map<int, int?>>(), {1: null});
+        expect(missing.asList<Pattern>(), ['1', '']);
+      },
+    );
+
+    test('nested conversion preserves the original failure and cause', () {
+      final failure = ConversionException('unknown currency', ArgumentError());
+      final prices = table(
+        [
+          ['USD'],
+        ],
+        [DataTableType<Money>.cell((_) => throw failure)],
+      );
+      expect(prices.asList<Money>, throwsA(same(failure)));
+    });
+
     test('exposes rows, columns and cells', () {
       final t = DataTable(people);
       expect(t.width, 2);
@@ -243,6 +288,19 @@ Feature: Sales
       expect(DataTable(people), DataTable(people));
       expect(DataTable(people).hashCode, DataTable(people).hashCode);
       expect(DataTable(people), isNot(DataTable(people.sublist(1))));
+      final names = DataTable(people).columns(0, 1);
+      expect(names, isNot(DataTable(people)));
+      expect(names, isNot(DataTable(people).columns(1, 2)));
+      expect(
+        () => names.diff(people),
+        throwsA(
+          isA<TableDiffException>().having(
+            (e) => e.diff,
+            'removed column',
+            contains('age'),
+          ),
+        ),
+      );
     });
 
     test('untyped conversions return strings', () {
@@ -509,6 +567,20 @@ Feature: Sales
       final a = DocStringType<Person>((s) => Person(s, 1), contentType: 'a');
       final b = DocStringType<Person>((s) => Person(s, 2), contentType: 'b');
       final people = TableConverter(docStringTypes: [a.spec, b.spec]);
+      final fallback = DocStringType<Person>((s) => Person(s, 0));
+      final mixed = TableConverter(docStringTypes: [fallback.spec, a.spec]);
+      expect(
+        DocString.withConverter(
+          'Ada',
+          mixed,
+          mediaType: 'other',
+        ).convert<Person>(),
+        Person('Ada', 0),
+      );
+      expect(
+        DocString.withConverter('Ada', mixed, mediaType: 'a').convert<Person>(),
+        Person('Ada', 1),
+      );
       expect(
         DocString.withConverter(
           'x',
@@ -606,12 +678,20 @@ Feature: f
         '''
 Feature: f
   Scenario: s
+    Given the raw payload:
+      """text/plain
+      raw
+      """
     Given the payload:
       """application/json
       {"ok": true}
       """
 ''',
         [
+          Given('the raw payload:', (DocString doc) {
+            expect(doc.content, 'raw');
+            expect(doc.mediaType, 'text/plain');
+          }),
           DocStringType<Map<String, Object?>>(
             (s) => jsonDecode(s) as Map<String, Object?>,
             contentType: 'application/json',

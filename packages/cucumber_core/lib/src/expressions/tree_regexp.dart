@@ -84,12 +84,13 @@ final class TreeRegexp {
     return _capturingChildren(ast).length;
   }
 
-  /// Analyses [regexp].
-  factory TreeRegexp(RegExp regexp) {
+  /// Analyses [regexp]. In a [composed] Cucumber Expression, an incomplete
+  /// escape in one parameter must not consume another parameter's delimiter.
+  factory TreeRegexp(RegExp regexp, {bool composed = false}) {
     final _Alternation ast;
     final List<_GroupNode> capturing;
     try {
-      final parser = _Parser(regexp.pattern);
+      final parser = _Parser(regexp.pattern, composed: composed);
       ast = parser.parse();
       capturing = parser.capturingGroups;
     } on FormatException catch (error) {
@@ -366,10 +367,12 @@ final class _GroupNode {
 final RegExp _braceQuantifier = RegExp(r'\{\d+(?:,\d*)?\}');
 
 final class _Parser {
-  _Parser(this.pattern);
+  _Parser(this.pattern, {this.composed = false});
 
   final String pattern;
+  final bool composed;
   int _pos = 0;
+  int _captureDepth = 0;
   final List<_GroupNode> capturingGroups = [];
 
   _Alternation parse() {
@@ -446,12 +449,23 @@ final class _Parser {
       final close = c == 'k' ? '>' : '}';
       final end = pattern.indexOf(close, _pos);
       if (end < 0) throw FormatException('Unterminated escape', pattern, start);
+      // Parentheses cannot belong to a group name or Unicode escape. In
+      // legacy mode the VM accepts identity escapes such as \k<(a)>; the
+      // parentheses still delimit real captures. Preserve the arity diagnostic
+      // for a fragment spanning two separately compiled parameters.
+      final boundary = _parenthesis.firstMatch(pattern.substring(_pos, end));
+      if (boundary != null &&
+          (!composed || _captureDepth > 1 || boundary[0] == '(')) {
+        return _Atom(pattern.substring(start, _pos));
+      }
       _pos = end + 1;
     }
     return _Atom(pattern.substring(start, _pos));
   }
 
   bool _peek(String s) => pattern.startsWith(s, _pos);
+
+  static final _parenthesis = RegExp('[()]');
 
   _GroupNode _group() {
     final open = _pos;
@@ -495,8 +509,12 @@ final class _Parser {
       prefix,
       capturing ? capturingGroups.length + 1 : null,
     );
-    if (capturing) capturingGroups.add(node);
+    if (capturing) {
+      capturingGroups.add(node);
+      _captureDepth++;
+    }
     node.body = _alternation();
+    if (capturing) _captureDepth--;
     if (_pos >= pattern.length || pattern[_pos] != ')') {
       throw FormatException('Unmatched (', pattern, open);
     }

@@ -20,6 +20,18 @@ final class _Chunks implements StreamConsumer<List<int>> {
 
 void main() {
   group('BufferedFileSink', () {
+    test('every write method flushes exactly at the boundary', () async {
+      final target = _Chunks();
+      final sink = BufferedFileSink(IOSink(target), chunkSize: 3)
+        ..write('abc')
+        ..writeAll(['d', 'e'], ',')
+        ..write('fg')
+        ..writeCharCode(0x68)
+        ..writeln('ij')
+        ..write('k');
+      await sink.close();
+      expect(target.chunks, ['abc', 'd,e', 'fgh', 'ij\n', 'k']);
+    });
     test('passes the text on once chunkSize characters collect', () async {
       final target = _Chunks();
       final sink = BufferedFileSink(IOSink(target), chunkSize: 10);

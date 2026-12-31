@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -11,6 +12,32 @@ import 'package:stack_trace/stack_trace.dart';
 import 'package:test/test.dart';
 
 import 'support/dart_test_runner.dart' show readHtmlReport, readNdjson;
+
+/// Simulate another process removing an entry just after enumeration.
+class _ChangingDirectory implements Directory {
+  _ChangingDirectory(this.directory, this.removed);
+  final Directory directory;
+  final FileSystemEntity removed;
+
+  @override
+  bool existsSync() => directory.existsSync();
+
+  @override
+  List<FileSystemEntity> listSync({
+    bool recursive = false,
+    bool followLinks = true,
+  }) {
+    final entries = directory.listSync(
+      recursive: recursive,
+      followLinks: followLinks,
+    );
+    removed.deleteSync();
+    return entries;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 class _UnwritableFile implements File {
   @override
@@ -93,6 +120,70 @@ void main() {
   ];
 
   group('MergedReportPlugin', () {
+    test('a disappearing manifest does not discard the other suites', () async {
+      await runSuite('cart', 'cart.feature', _cart);
+      final layout = merging('cart');
+      final removed = File(layout.manifestPath('gone'))
+        ..writeAsStringSync('{}');
+      final parts = Directory(layout.partsDirectory);
+      final output = ReportOutput(
+        ReportFormat.message,
+        path('build/cucumber/messages.ndjson'),
+      );
+      File(output.path).deleteSync();
+      final parent = Zone.current;
+      await IOOverrides.runZoned(
+        () => mergeReports(layout, [output]),
+        createDirectory: (name) => name == parts.path
+            ? _ChangingDirectory(parts, removed)
+            : parent.run(() => Directory(name)),
+      );
+      expect(pickleNames(readNdjson(output.path)), ['add']);
+    });
+    test(
+      'absent parts produce an empty report; invalid JSON is ignored',
+      () async {
+        final layout = merging('shop');
+        final report = File(path('merged.ndjson'))..writeAsStringSync('stale');
+        final output = ReportOutput(ReportFormat.message, report.path);
+        await mergeReports(layout, [output]);
+        expect(report.readAsStringSync(), isEmpty);
+        File(layout.manifestPath('broken'))
+          ..createSync(recursive: true)
+          ..writeAsStringSync('{');
+        await runSuite('cart', 'cart.feature', _cart);
+        expect(
+          pickleNames(readNdjson(path('build/cucumber/messages.ndjson'))),
+          ['add'],
+        );
+      },
+    );
+
+    test(
+      'a closed part records the producing revision and byte count',
+      () async {
+        final layout = ReportMerging(
+          outputDirectory: path('build'),
+          runId: 'ci',
+          suiteId: 'cart',
+          revision: 'abc123',
+        );
+        final plugin = MergedReportPlugin(layout, [
+          ReportOutput(ReportFormat.message, path('cart.ndjson')),
+        ]);
+        plugin.onMessage(
+          messages.Envelope(meta: const CucumberPlatform().meta()),
+        );
+        await plugin.close();
+        final manifest =
+            jsonDecode(File(layout.manifestPath('cart')).readAsStringSync())
+                as Map<String, Object?>;
+        expect(manifest['revision'], 'abc123');
+        expect(manifest['closed'], isTrue);
+        expect(manifest['bytes'], File(layout.partPath('cart')).lengthSync());
+      },
+    );
+
     test(
       'cleanup errors cannot mask a write failure or truncate the old report',
       () async {
@@ -301,6 +392,15 @@ void main() {
   });
 
   group('pruneReportParts', () {
+    test('failure opening the runs directory cannot fail the suite', () {
+      final layout = merging('cart');
+      final deleted = IOOverrides.runZoned(
+        () => pruneReportParts(layout),
+        createDirectory: (_) =>
+            throw const FileSystemException('access denied'),
+      );
+      expect(deleted, isEmpty);
+    });
     final old = DateTime.now().subtract(const Duration(hours: 2));
 
     /// Creates the file [relative] (below `build/.cucumber/parts/`),
@@ -314,6 +414,19 @@ void main() {
     }
 
     String run(String runId) => path('build/.cucumber/parts/$runId');
+
+    test('a concurrently removed run does not prevent pruning other runs', () {
+      final layout = merging('current');
+      file('old/cart.ndjson', modified: old);
+      final vanished = Directory(run('gone'))..createSync();
+      final parts = Directory(layout.runsDirectory);
+      final deleted = IOOverrides.runZoned(
+        () => pruneReportParts(layout),
+        createDirectory: (_) => _ChangingDirectory(parts, vanished),
+      );
+      expect(deleted, [run('old')]);
+      expect(Directory(run('old')).existsSync(), isFalse);
+    });
 
     test('deletes the runs that have not changed for an hour, except the '
         'current one', () {

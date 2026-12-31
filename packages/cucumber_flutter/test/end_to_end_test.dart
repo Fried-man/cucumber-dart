@@ -11,6 +11,47 @@ import 'package:path/path.dart' as p;
 import 'support/flutter_test_runner.dart';
 
 void main() {
+  test(
+    'failed retry reset skips application setup but still runs cleanup',
+    () async {
+      final directory = projectDirectory('fixtures/e2e');
+      final run = await runFlutterTest(
+        directory,
+        arguments: ['probes/reset_test.dart'],
+        coverageName: 'reset',
+        environment: {'CUCUMBER_PLUGIN': 'message:build/reset.ndjson'},
+      );
+      expect(run.exitCode, 1, reason: run.describe());
+      expect(
+        run.test('Outcomes passed').output,
+        contains('application reset failed'),
+      );
+      final messages = readNdjson(p.join(directory, 'build', 'reset.ndjson'));
+      expect(ofType(messages, 'testRunFinished').single['success'], isFalse);
+      expect(
+        ofType(messages, 'testCaseFinished').map((e) => e['willBeRetried']),
+        [true, false],
+      );
+      expect(ofType(messages, 'attachment').map((e) => e['body']), [
+        'setup 0',
+        'cleanup 0',
+        'cleanup 1',
+      ]);
+      final failures = [
+        for (final step in ofType(messages, 'testStepFinished'))
+          if (step['testStepResult'] case {
+            'status': 'FAILED',
+            'message': final String message,
+          })
+            message.split('\n').first,
+      ];
+      expect(failures, [
+        'Bad state: retry me',
+        'Bad state: application reset failed',
+      ]);
+    },
+  );
+
   test('pending timers fail both the native process and the run', () async {
     final directory = projectDirectory('fixtures/e2e');
     final run = await runFlutterTest(
@@ -159,7 +200,7 @@ void main() {
         {for (final source in ofType(envelopes, 'source')) source['uri']},
         {'features/outcomes.feature', 'features/second.feature'},
       );
-      // 8 scenarios, 2 of them retried once; then the flaky one passed.
+      // 8 scenarios, 3 of them retried once; then the flaky one passed.
       expect(ofType(envelopes, 'testCaseStarted'), hasLength(8 + 3));
       expect(
         {

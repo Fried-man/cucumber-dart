@@ -33,6 +33,42 @@ void _expectConsistent(String pattern, String text) {
 }
 
 void main() {
+  test('legacy identity escapes do not swallow native captures', () {
+    final pattern = RegExp(r'\k<(a)>');
+    expect(pattern.firstMatch('k<a>')!.group(1), 'a');
+    expect(TreeRegexp(pattern).match('k<a>')!.children.single.value, 'a');
+  });
+
+  test('a legacy escape cannot join adjacent native captures', () {
+    expect(_match(r'(a\k<)(b>)', 'ak<b>'), 'ak<b>@0[ak<@0, b>@3]');
+    expect(_match(r'(a\p{)(b})', 'ap{b}'), 'ap{b}@0[ap{@0, b}@3]');
+    expect(TreeRegexp.parameterCount(r'(a\k<)(b>)'), 2);
+  });
+
+  test('equal match spans can disagree about participating captures', () {
+    // Native \2 is octal. The extra measuring group makes it a backreference.
+    final group = TreeRegexp(RegExp(r'(a)\2|aa')).match('aa')!;
+    expect(group.value, 'aa');
+    expect(group.children.single.value, isNull);
+    expect(group.children.single.start, isNull);
+  });
+
+  test('a literal brace after a capture does not quantify it', () {
+    expect(_match('(ab){x}(cd)', ' ab{x}cd'), 'ab{x}cd@1[ab@1, cd@6]');
+  });
+
+  test('registration diagnoses a missing group name terminator', () {
+    expect(
+      () => TreeRegexp.parameterCount('(?<name'),
+      throwsA(
+        isA<FormatException>().having(
+          (e) => e.message,
+          'reason',
+          'Unterminated group name',
+        ),
+      ),
+    );
+  });
   test(
     'native captures survive when measurement exceeds the VM capture limit',
     () {

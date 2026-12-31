@@ -54,12 +54,28 @@ void main() {
     expect(displayed, file.toString());
   });
 
+  test('source capture survives a working directory removed by the host', () {
+    expect(SourceReference.capture()?.uri, endsWith('foundations_test.dart'));
+    final reference = IOOverrides.runZoned(
+      () => SourceReference.capture(),
+      getCurrentDirectory: () =>
+          throw const FileSystemException('Working directory removed'),
+    );
+    expect(reference, isNull);
+  });
+
   test('browser traces identify user frames and tolerate SDK-only stacks', () {
     expect(
       sourceFromTrace('    at open (https://example.org/app.dart:13:5)'),
       const SourceReference('https://example.org/app.dart', 13, 5),
     );
     expect(sourceFromTrace('dart:async 1:2  scheduleMicrotask'), isNull);
+    expect(
+      sourceFromTrace(
+        '#0      native (native)\n#1      open (package:shop/app.dart:7:3)',
+      ),
+      const SourceReference('package:shop/app.dart', 7, 3),
+    );
   });
   test(
     'the default platform exposes no host environment or CI credentials',
@@ -177,14 +193,19 @@ void main() {
         final bus = MessageBus()..emit(source('before'));
         final early = CollectingPlugin();
         final late = CollectingPlugin();
+        var closes = 0;
+        bus.addPlugin(CallbackPlugin((_) {}, onClose: () => closes++));
         bus.addPlugin(early);
         expect(bus.isStarted, isFalse);
         await bus.start();
         expect(bus.isStarted, isTrue);
+        await bus.start();
         bus
           ..addPlugin(late)
           ..emit(source('after'));
         await bus.close();
+        await bus.close();
+        expect(closes, 1);
         expect(early.envelopes.map((e) => e.source!.uri), ['before', 'after']);
         expect(late.envelopes.single.source!.uri, 'after');
         expect(() => bus.addPlugin(CollectingPlugin()), throwsStateError);

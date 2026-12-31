@@ -1,0 +1,41 @@
+name: Targeted mutations
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '27 4 * * 1'
+
+permissions: {}
+
+jobs:
+  mutations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [cucumber_core, cucumber, cucumber_flutter]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
+        if: matrix.package != 'cucumber_flutter'
+        with:
+          sdk: '3.14.0'
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        if: matrix.package == 'cucumber_flutter'
+        with:
+          channel: stable
+      - name: Run control and contract mutations
+        env:
+          PACKAGE: ${{ matrix.package }}
+        run: python3 tool/mutate.py "$PACKAGE"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: mutation-${{ matrix.package }}
+          path: coverage/mutation/
+          retention-days: 7

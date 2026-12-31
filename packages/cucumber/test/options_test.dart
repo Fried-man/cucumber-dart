@@ -89,8 +89,59 @@ void main() {
       expect(merged.suiteName, 'base');
       expect(merged.profile, 'ci');
       expect(merged.mapTags, isFalse);
+      final diagnostic = '$merged';
+      for (final field in [
+        'glue: 1 values',
+        'world: ',
+        'features: [other/]',
+        'names: [a]',
+        'order: reverse',
+        'dryRun: true',
+        'plugins: [message:b.ndjson]',
+        'suiteName: base',
+        'profile: ci',
+        'mapTags: false',
+        'scenarioTimeout: ${base.scenarioTimeout}',
+      ]) {
+        expect(diagnostic, contains(field));
+      }
+      expect(diagnostic, isNot(contains('a step')));
       expect(merged.scenarioTimeout, const Timeout(Duration(seconds: 5)));
     });
+
+    test(
+      'merge: an explicit suite can replace factories and clear filters',
+      () {
+        final base = CucumberOptions(
+          glue: [Given('old', () {})],
+          world: _World.new,
+          names: ['checkout'],
+          order: 'reverse',
+          suiteName: 'local',
+          profile: 'smoke',
+          scenarioTimeout: const Timeout.factor(2),
+        );
+        final world = _World();
+        final merged = base.merge(
+          CucumberOptions(
+            glue: [],
+            world: () => world,
+            names: [],
+            order: 'defined',
+            suiteName: 'shard',
+            profile: 'ci',
+            scenarioTimeout: Timeout.none,
+          ),
+        );
+        expect(merged.glue, isEmpty);
+        expect(merged.world!(), same(world));
+        expect(merged.names, isEmpty);
+        expect(merged.order, 'defined');
+        expect(merged.suiteName, 'shard');
+        expect(merged.profile, 'ci');
+        expect(merged.scenarioTimeout, Timeout.none);
+      },
+    );
 
     test('merge: unset values do not override', () {
       final base = CucumberOptions(retry: 3, features: ['x/'], tags: '@a');

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cucumber_core/engine.dart';
+import 'package:cucumber_core/src/expressions/parameter_types.dart';
 import 'package:cucumber_core/src/glue/support_code_library.dart';
 import 'package:cucumber_core/src/runtime/message_bus.dart';
 import 'package:cucumber_core/src/runtime/snippets.dart';
@@ -30,6 +31,149 @@ void main() {
   setUp(() => CountingWorld.instances = 0);
 
   const scenario = 'Feature: f\n Scenario: browse\n  Given open';
+
+  test('composed parameter keeps both legacy regexp captures', () async {
+    final received = <String>[];
+    final run = await runFeature('Feature: f\n Scenario: s\n  Given ak<b>', [
+      ParameterType<String>(
+        'pair',
+        r'(a\k<)(b>)',
+        (String a, String b) => '$a:$b',
+      ),
+      Given('{pair}', (String value) => received.add(value)),
+    ]);
+    expect(run.result.success, isTrue);
+    expect(received, ['ak<:b>']);
+  });
+
+  test(
+    'retry budgets are unused for passed, skipped and undefined cases',
+    () async {
+      for (final (status, glue) in [
+        (Status.passed, [Given('open', () {})]),
+        (Status.skipped, [Given('open', () => skipScenario('closed'))]),
+        (Status.undefined, <Glue>[]),
+      ]) {
+        final run = await runFeature(
+          scenario,
+          glue,
+          options: const RunOptions(retry: 2),
+        );
+        final result = run.result.testCases.single;
+        expect(result.status, status);
+        expect(result.attempts, 1);
+        expect(
+          run.envelopes
+              .map((e) => e.testCaseFinished)
+              .nonNulls
+              .single
+              .willBeRetried,
+          isFalse,
+        );
+      }
+    },
+  );
+
+  test('snippets order multiline arguments by their Messages indexes', () {
+    const step = messages.PickleStep(
+      id: 'upload',
+      astNodeIds: [],
+      text: 'upload',
+      argument: messages.PickleStepArgument(
+        docString: messages.PickleDocString(content: 'body', argumentIndex: 0),
+        dataTable: messages.PickleTable(rows: [], argumentIndex: 1),
+      ),
+    );
+    expect(
+      SnippetGenerator(ParameterTypes()).generate(step),
+      contains('(DocString docString, DataTable dataTable)'),
+    );
+  });
+
+  test(
+    'late errors fail the run without attaching to a finished case',
+    () async {
+      final release = Completer<void>();
+      final error = StateError('background failed');
+      final collector = CollectingPlugin();
+      final plan = SuitePlan.create(
+        features: [const FeatureSource('open.feature', scenario)],
+        glue: [
+          Given('open', () {
+            unawaited(release.future.then<void>((_) => throw error));
+          }),
+        ],
+        plugins: [collector],
+      );
+      expect((await plan.runPickle(plan.pickles.single)).status, Status.passed);
+      release.complete();
+      await Future<void>.delayed(Duration.zero);
+      expect((await plan.finish()).success, isFalse);
+      expect(
+        collector.envelopes.last.testRunFinished!.message,
+        contains('background failed'),
+      );
+      expect(collector.envelopes.map((e) => e.attachment).nonNulls, isEmpty);
+    },
+  );
+
+  test(
+    'a preferred regexp transformer wins in either registration order',
+    () async {
+      final preferred = ParameterType<String>.single(
+        'door',
+        'open',
+        (s) => 'door:$s',
+        preferForRegexpMatch: true,
+      );
+      final other = ParameterType<String>.single(
+        'state',
+        'open',
+        (s) => 'state:$s',
+      );
+      for (final types in [
+        [preferred, other],
+        [other, preferred],
+      ]) {
+        String? received;
+        final run = await runFeature(scenario, [
+          ...types,
+          Given(RegExp('(open)'), (String value) => received = value),
+        ]);
+        expect(run.result.success, isTrue);
+        expect(received, 'door:open');
+      }
+    },
+  );
+
+  test(
+    'a transformer resolving after interruption cannot invoke its step',
+    () async {
+      final entered = Completer<void>();
+      final release = Completer<String>();
+      var calls = 0;
+      final plan = SuitePlan.create(
+        features: [const FeatureSource('door.feature', scenario)],
+        glue: [
+          ParameterType<String>.single('action', 'open', (text) {
+            entered.complete();
+            return release.future;
+          }),
+          Given('{action}', (String action) => calls++),
+        ],
+      );
+      await plan.start();
+      final node = plan.pickles.single;
+      final pending = plan.runPickle(node);
+      await entered.future;
+      plan.abortPickle(node);
+      release.complete('open');
+      expect((await pending).status, Status.failed);
+      await Future<void>.delayed(Duration.zero);
+      expect(calls, 0);
+      expect((await plan.finish()).success, isFalse);
+    },
+  );
 
   test('an expired attempt cannot invoke further hooks', () async {
     var cleaned = false;
@@ -408,21 +552,21 @@ Feature: f
     test(
       'the enclosing error zone receives errors after run closure',
       () async {
-        final received = Completer<Object>();
+        final received = <Object>[];
+        final failure = StateError('after close');
         final trigger = Completer<void>();
         await runZonedGuarded(() async {
           await runFeature('Feature: f\n Scenario: s\n  Given a\n', [
             Given('a', () {
-              unawaited(
-                trigger.future.then<void>(
-                  (_) => throw StateError('after close'),
-                ),
-              );
+              unawaited(trigger.future.then<void>((_) => throw failure));
             }),
           ]);
-        }, (error, stack) => received.complete(error));
+        }, (error, stack) => received.add(error));
         trigger.complete();
-        expect((await received.future).toString(), contains('after close'));
+        // The trigger and uncaught error propagate through microtasks.
+        // Wait for the next event even if a broken runner loses the error.
+        await Future<void>.delayed(Duration.zero);
+        expect(received, [same(failure)]);
       },
     );
 
@@ -655,6 +799,19 @@ Feature: f
       expect(run.result.testCases.single.attempts, 3);
       expect(worlds.toSet(), hasLength(3));
       expect(worlds.map((w) => w.value), [1, 1, 1]);
+      final starts = run.envelopes.map((e) => e.testCaseStarted).nonNulls;
+      expect(starts.map((s) => s.attempt), [0, 1, 2]);
+      expect(starts.map((s) => s.id).toSet(), hasLength(3));
+      expect(starts.map((s) => s.testCaseId).toSet(), [
+        run.envelopes.map((e) => e.testCase).nonNulls.single.id,
+      ]);
+      expect(
+        run.envelopes
+            .map((e) => e.testCaseFinished)
+            .nonNulls
+            .map((f) => f.testCaseStartedId),
+        starts.map((s) => s.id),
+      );
       expect(
         run.envelopes
             .where((e) => e.testCaseFinished != null)
@@ -754,7 +911,14 @@ Feature: f
         ],
       );
       expect(run.attachments.every((a) => a.timestamp != null), isTrue);
-      expect(run.attachments.every((a) => a.testCaseStartedId != null), isTrue);
+      final started = run.envelopes
+          .map((e) => e.testStepStarted)
+          .nonNulls
+          .single;
+      for (final attachment in run.attachments) {
+        expect(attachment.testCaseStartedId, started.testCaseStartedId);
+        expect(attachment.testStepId, started.testStepId);
+      }
     });
 
     test('reject unsupported data', () async {
@@ -895,9 +1059,10 @@ When('I eat {int} {string} apples', (CountingWorld world, int int1, String strin
 // Or use one of these expressions:
 // When('I eat {float} {string} apples', (CountingWorld world, double float1, String string1, DocString docString) {''',
     );
-    final suggestion = run.envelopes
-        .firstWhere((e) => e.suggestion != null)
-        .suggestion!;
+    final suggestions = run.envelopes.map((e) => e.suggestion).nonNulls;
+    expect(suggestions, hasLength(1));
+    final suggestion = suggestions.single;
+    expect(suggestion.pickleStepId, testCase.pickle.steps.single.id);
     expect(suggestion.snippets.map((s) => s.language), ['dart', 'dart']);
     expect(
       formatSnippets([for (final s in suggestion.snippets) s.code]),

@@ -130,6 +130,25 @@ Future<List<messages.Envelope>> _cck(String name) =>
 
 void main() {
   group('formatSummary', () {
+    test(
+      'reports failed hooks even when the definitions are missing',
+      () async {
+        final envelopes = await _run(
+          {'shop.feature': 'Feature: Shop\n Scenario: visit\n  Given a shop'},
+          [
+            ..._shopGlue,
+            Before(() => throw StateError('setup failed')),
+            After(() => throw StateError('cleanup failed')),
+            AfterAll(() => throw StateError('shutdown failed')),
+          ],
+        );
+        final text = formatSummaryOf(envelopes.where((e) => e.hook == null));
+        expect(text, contains('Before hook\n'));
+        expect(text, contains('After hook\n'));
+        expect(text, contains('Test run hook (failed)\n'));
+        expect(text, contains('shutdown failed'));
+      },
+    );
     test('lists failures and warnings, counts, and snippets', () async {
       final summary = await _summarise(
         {'features/shop.feature': _shop},

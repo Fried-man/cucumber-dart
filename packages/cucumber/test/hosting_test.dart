@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:cucumber/cucumber.dart';
 import 'package:cucumber/hosting.dart';
+import 'package:cucumber/src/suite.dart' show findPackageRoot;
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
@@ -12,6 +15,11 @@ class HostWorld extends World {
 }
 
 void main() {
+  test('outside any package the starting directory is the discovery root', () {
+    final temp = Directory.systemTemp.createTempSync('no_package_');
+    addTearDown(() => temp.deleteSync(recursive: true));
+    expect(findPackageRoot(p.join(temp.path, '.')), temp.absolute.path);
+  });
   test(
     'suite declaration diagnoses missing glue and mismatched World factories',
     () {
@@ -57,6 +65,7 @@ void main() {
         suiteName: 'hosting_test',
       ),
       defaultWorld: HostWorld.new,
+      retryGuard: () => Before(() => steps.add('guard')),
       registerHostFailures: (report) => registered = true,
       declareScenario: (name, body, {required location, tags, timeout}) {
         declared.add((name, location, tags, timeout));
@@ -83,9 +92,13 @@ void main() {
       expect(tags, isNull);
       // retry: 1 doubles the timeout, as for package:test tests.
       expect(timeout, const Timeout.factor(2));
-      expect(steps, ['a step', 'another step']);
+      expect(steps, ['guard', 'a step', 'another step']);
       expect(HostWorld.created, 1);
-      expect(checks, 2, reason: 'afterUserCode runs after each step');
+      expect(
+        checks,
+        3,
+        reason: 'afterUserCode runs after the guard and each step',
+      );
     });
   });
 }

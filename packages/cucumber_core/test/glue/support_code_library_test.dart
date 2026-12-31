@@ -148,6 +148,9 @@ void main() {
       replaceWithEmptyString: '[blank]',
     );
     final table = DataTableType<Color>.table((t) => Color(t.cell(0, 0)));
+    final entry = DataTableType<({String name})>.entry(
+      (e) => (name: e['name']!),
+    );
     expect(cell.replaceWithEmptyString, '[blank]');
     expect(
       () => load([
@@ -155,18 +158,25 @@ void main() {
         table,
         cell,
         table,
+        entry,
+        entry,
+        After((int x, int y) {}, name: 'finish'),
+        BeforeStep((int x, int y) {}, name: 'prepare'),
         When('x {int}', () {}),
         Then('x {int}', () {}),
         AfterAll((int n) {}, name: 'cleanup'),
       ]),
       throwsGlueError(
-        allOf(
+        allOf([
           contains('DataTableType<Color>.cell'),
           contains('DataTableType<Color>.table'),
+          contains('>.entry'),
+          contains('After(finish)'),
+          contains('BeforeStep(prepare)'),
           contains("When('x {int}')"),
           contains("Then('x {int}')"),
           contains('AfterAll(cleanup)'),
-        ),
+        ]),
       ),
     );
     expect(HookKind.values.where((k) => k.isStep), [
@@ -398,6 +408,10 @@ void main() {
   });
 
   group('hooks', () {
+    test('an untyped World defers a concrete hook parameter to execution', () {
+      final library = load<Object>([Before((ShopWorld world) {})]);
+      expect(library.beforeHooks.single.layout, HookLayout.world);
+    });
     test('resolve their bodies', () {
       final library = load<ShopWorld>([
         Before(() {}),

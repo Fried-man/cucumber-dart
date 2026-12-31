@@ -4,7 +4,10 @@ import 'dart:io';
 
 import 'package:coverage/coverage.dart';
 
-Future<void> _run(String command, List<String> arguments) async {
+import 'lcov.dart';
+
+/// Fail before processing output from an unsuccessful producer.
+Future<void> runChecked(String command, List<String> arguments) async {
   final process = await Process.start(
     command,
     arguments,
@@ -60,17 +63,17 @@ Future<void> _mergeCli() async {
   }
 }
 
-Future<void> _dartTests(String package) async {
+Future<void> _dartTests(String package, Counts lines, Counts branches) async {
   final dart = Platform.resolvedExecutable;
-  await _run(dart, [
+  await runChecked(dart, [
     'test',
     '--test-randomize-ordering-seed=random',
     '--branch-coverage',
-    '--coverage-package=^$package\$',
+    '--coverage-package=^${package == 'cucumber' ? 'cucumber(_core)?' : package}\$',
     '--coverage=coverage/raw/unit',
   ]);
   if (package == 'cucumber') await _mergeCli();
-  for (final name in [
+  final expected = {
     for (final test in Directory(
       'test',
     ).listSync(recursive: true).whereType<File>())
@@ -81,13 +84,51 @@ Future<void> _dartTests(String package) async {
       'cleanup/probes/cleanup_test.dart.vm.json',
       'cli.json',
     ],
-  ]) {
+  };
+  final rawFiles = Directory(
+    'coverage/raw',
+  ).listSync(recursive: true).whereType<File>();
+  if (rawFiles.length != expected.length) {
+    throw StateError(
+      'Expected ${expected.length} raw reports, found ${rawFiles.length}',
+    );
+  }
+  final cli = File('bin/merge.dart').absolute.uri.toString();
+  final prefix = 'package:$package/';
+  for (final name in expected) {
     final raw = File('coverage/raw/$name');
     if (!raw.existsSync() || raw.lengthSync() == 0) {
       throw StateError('Missing coverage for $name');
     }
+    final data = jsonDecode(raw.readAsStringSync());
+    if (data case {
+      'type': 'CodeCoverage',
+      'coverage': final List<Object?> records,
+    }) {
+      final scope = name.endsWith('core_consumer_test.dart.vm.json')
+          ? 'cucumber_core'
+          : package;
+      var measured = false;
+      for (final record in records.cast<Map<String, Object?>>()) {
+        final source = record['source'] as String;
+        final hits = record['hits'] as List<Object?>;
+        final branchHits = record['branchHits'] as List<Object?>;
+        final target = name == 'cli.json'
+            ? source == cli
+            : source.startsWith('package:$scope/');
+        if (target && hits.isNotEmpty && branchHits.isNotEmpty) measured = true;
+        if (source != cli && !source.startsWith(prefix)) continue;
+        final path = source == cli
+            ? 'bin/merge.dart'
+            : 'lib/${source.substring(prefix.length)}';
+        lines.addVmHits(path, hits);
+        branches.addVmHits(path, branchHits);
+      }
+      if (measured) continue;
+    }
+    throw FormatException('Missing production coverage in $name');
   }
-  await _run(dart, [
+  await runChecked(dart, [
     'run',
     'coverage:format_coverage',
     '--lcov',
@@ -98,146 +139,120 @@ Future<void> _dartTests(String package) async {
   ]);
 }
 
-// The VM emits no line records for export libraries, constants or abstract
-// declarations. Still inspect these paths on every run and count any records
-// they acquire. New files must appear in coverage.
-const _declarations = {
-  'cucumber_core': {
-    'lib/cucumber_core.dart',
-    'lib/engine.dart',
-    'lib/src/version.dart',
-    'lib/src/world/scenario.dart',
-  },
-  'cucumber': {'lib/cucumber.dart', 'lib/hosting.dart'},
-  'cucumber_flutter': {'lib/cucumber_flutter.dart'},
+// Measured misses are reported and retained in the denominator. See docs/coverage.md.
+const _coreGaps = {
+  'lib/src/expressions/parameter_types.dart:121',
+  'lib/src/expressions/tree_regexp.dart:196',
+  'lib/src/glue/support_code_library.dart:490',
 };
 
-/// Flutter emits LCOV directly, relative to each fixture. Preserve the union
-/// of executable lines, including zeros unique to one process.
-void _check(
-  String package,
-  Map<String, String> reports, {
-  bool requireFull = true,
-}) {
-  final root = Directory.current.absolute.uri;
-  final sources = {
-    for (final dir in [Directory('lib'), Directory('bin')])
-      if (dir.existsSync())
-        for (final file in dir.listSync(recursive: true).whereType<File>())
-          if (file.path.endsWith('.dart')) file.absolute.uri: file,
-  };
-  final lines = <File, Map<int, int>>{};
-  for (final MapEntry(key: name, value: base) in reports.entries) {
-    final seen = <File>{};
-    final report = File('coverage/$name.info').readAsStringSync().trim();
-    if (!report.endsWith('end_of_record')) {
-      throw FormatException('Incomplete $name report');
+final _windowsLines = {
+  'lib/src/merge_command.dart:301',
+  for (final line in [481, 487, 488, 491]) 'lib/src/report_merging.dart:$line',
+};
+
+void _combined(Map<String, String> sources) {
+  final lines = Counts();
+  for (final id in [
+    'linux-3.14.0',
+    'macos-3.14.0',
+    'windows-3.14.0',
+    'linux-3.9.0',
+  ]) {
+    final base = 'coverage/$id/lcov';
+    final text = File('$base.info').readAsStringSync();
+    if (File('$base.json').readAsStringSync() !=
+        provenance(sources, text, id)) {
+      throw StateError('Stale or incompatible report: $id');
     }
-    var hits = 0;
-    for (final record in report.split('end_of_record')) {
-      if (record.trim().isEmpty) continue;
-      final fields = const LineSplitter().convert(record.trim());
-      final uri = root
-          .resolve(base)
-          .resolveUri(
-            Uri.file(fields.first.substring(3).replaceAll(r'\', '/')),
-          );
-      final file = sources[uri];
-      if (!fields.first.startsWith('SF:') || file == null) {
-        throw FormatException('Unexpected source $uri in $name');
-      }
-      if (!seen.add(file)) {
-        throw FormatException('Duplicate source $uri in $name');
-      }
-      final counts = lines.putIfAbsent(file, () => {});
-      final records = <int>{};
-      final length = file.readAsLinesSync().length;
-      var covered = 0;
-      for (final field in fields.where((s) => s.startsWith('DA:'))) {
-        final [line, count] = field
-            .substring(3)
-            .split(',')
-            .map(int.parse)
-            .toList();
-        if (line < 1 || line > length || count < 0 || !records.add(line)) {
-          throw FormatException('Invalid $field for $uri in $name');
-        }
-        counts[line] = (counts[line] ?? 0) + count;
-        if (count > 0) covered++;
-      }
-      if (records.isEmpty ||
-          !fields.contains('LF:${records.length}') ||
-          !fields.contains('LH:$covered')) {
-        throw FormatException('Invalid line totals for $uri in $name');
-      }
-      hits += covered;
-    }
-    if (hits == 0) throw StateError('No coverage in $name');
-    for (final file in sources.values) {
-      if (!seen.contains(file) &&
-          !_declarations[package]!.contains(file.path.replaceAll(r'\', '/'))) {
-        throw StateError('Missing ${file.path} in $name');
-      }
-    }
+    final branches = Counts();
+    readLcov(id, text, sources, lines, branches);
+    branches.check('$id branch lines');
   }
-  var missed = 0;
-  var total = 0;
-  for (final file in sources.values) {
-    final path = file.path.replaceAll(r'\', '/');
-    final counts = lines[file];
-    if (counts == null || counts.isEmpty) {
-      print('$path: declarations only');
-      continue;
-    }
-    final gaps = counts.keys.where((line) => counts[line] == 0).toList()
-      ..sort();
-    total += counts.length;
-    missed += gaps.length;
-    print(
-      '$path: ${counts.length - gaps.length}/${counts.length}${gaps.isEmpty ? '' : ' missed $gaps'}',
-    );
-  }
-  print('$package: ${total - missed}/$total lines');
-  if (total == 0 || requireFull && missed > 0) {
-    throw StateError('100% line coverage required');
-  }
+  lines.check('combined lines');
 }
 
 Future<void> main(List<String> args) async {
   final package = Directory.current.uri.pathSegments.reversed.skip(1).first;
-  if (!_declarations.containsKey(package)) {
+  if (!['cucumber', 'cucumber_core', 'cucumber_flutter'].contains(package)) {
     throw StateError('Run from a package directory');
   }
-  if (package == 'cucumber' && args.join() == '--combined') {
-    _check(package, {
-      for (final os in ['ubuntu', 'macos', 'windows'])
-        '$os-latest-3.14.0/lcov': './',
-      'ubuntu-latest-3.9.0/lcov': './',
-    });
-    return;
+  final sources = inventory();
+  if (package == 'cucumber' &&
+      args.length == 1 &&
+      args.single == '--combined') {
+    return _combined(sources);
   }
-  final matrix = package == 'cucumber' && args.join() == '--matrix';
+  final matrix =
+      package == 'cucumber' && args.length == 1 && args.single == '--matrix';
   if (args.isNotEmpty && !matrix) throw ArgumentError.value(args);
   final raw = Directory('coverage/raw');
   if (raw.existsSync()) raw.deleteSync(recursive: true);
   final flutter = package == 'cucumber_flutter';
   final reports = {
-    'lcov': './',
-    if (flutter) ...{'timer': 'fixtures/e2e/', 'outcomes': 'fixtures/e2e/'},
+    'lcov': '',
+    if (flutter) ...{
+      'timer': '../../',
+      'outcomes': '../../',
+      'reset': '../../',
+    },
   };
+  final metadata = File('coverage/lcov.json');
+  if (metadata.existsSync()) metadata.deleteSync();
   for (final name in reports.keys) {
     final file = File('coverage/$name.info');
     if (file.existsSync()) file.deleteSync();
   }
+  final rawLines = Counts();
+  final rawBranches = Counts();
   if (flutter) {
-    await _run('flutter', [
+    await runChecked('flutter', [
       'test',
       '--no-pub',
       '--branch-coverage',
       '--test-randomize-ordering-seed=random',
     ]);
   } else {
-    await _dartTests(package);
+    await _dartTests(package, rawLines, rawBranches);
   }
-  _check(package, reports, requireFull: !matrix);
+  final lines = Counts();
+  final branches = Counts();
+  for (final MapEntry(key: name, value: prefix) in reports.entries) {
+    final text = File('coverage/$name.info').readAsStringSync();
+    if (name != 'lcov') {
+      // Flutter fixtures use the same SDK, package sources and instrumentation.
+      final fixtureLines = Counts();
+      final fixtureBranches = Counts();
+      readLcov(
+        name,
+        text,
+        sources,
+        fixtureLines,
+        fixtureBranches,
+        prefix: prefix,
+      );
+      lines.verify(fixtureLines, compareHits: false);
+      branches.verify(fixtureBranches, compareHits: false);
+    }
+    readLcov(name, text, sources, lines, branches, prefix: prefix);
+  }
+  if (!flutter) {
+    rawLines.verify(lines);
+    rawBranches.verify(branches);
+  }
+  lines.check(
+    '$package lines',
+    known: matrix && !Platform.isWindows ? _windowsLines : {},
+  );
+  branches.check(
+    '$package branch lines',
+    known: package == 'cucumber_core' ? _coreGaps : {},
+  );
+  if (matrix) {
+    final id =
+        '${Platform.operatingSystem}-${Platform.version.split(' ').first}';
+    metadata.writeAsStringSync(
+      provenance(sources, File('coverage/lcov.info').readAsStringSync(), id),
+    );
+  }
 }

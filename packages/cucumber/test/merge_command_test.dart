@@ -222,6 +222,8 @@ void main() {
       (['parts', '-p', 'html: '], 'needs an output file: html:<path>'),
       (['parts', '-p', 'summary:x'], 'takes no argument'),
       (['parts', ''], 'Empty input.'),
+      (['parts', '--expected-parts=0'], 'positive --expected-parts'),
+      (['parts', '--expected-parts=many'], 'positive --expected-parts'),
     ]) {
       test('rejects ${jsonEncode(arguments)}', () {
         expect(
@@ -290,6 +292,28 @@ void main() {
       expect(find(['shards/2/**.ndjson']), [
         ReportPartFile('x', path('shards/2/parts/run/x.ndjson')),
       ]);
+    });
+
+    test('malformed sidecar falls back to the part file name', () {
+      writePart('cart.ndjson', cart);
+      File(path('cart.json')).writeAsStringSync('{"suiteId":');
+      expect(find(['cart.ndjson']).single.suiteId, 'cart');
+    });
+
+    test('an unreadable glob reports the input that found no parts', () {
+      expect(
+        () => IOOverrides.runZoned(
+          () => find(['*.ndjson']),
+          createDirectory: (_) => throw const FileSystemException('denied'),
+        ),
+        throwsA(
+          isA<MergeUsageException>().having(
+            (e) => e.message,
+            'input',
+            contains('match "*.ndjson"'),
+          ),
+        ),
+      );
     });
 
     test('explains inputs that are not report parts', () {
@@ -546,6 +570,12 @@ void main() {
     for (final (name, setUpInputs, arguments, message) in [
       ('a usage error', () {}, ['--bogus'], 'Could not find an option named'),
       ('no inputs', () {}, <String>[], 'No inputs.'),
+      (
+        'only empty shard directories',
+        () => Directory(path('shard1')).createSync(),
+        ['shard*'],
+        'No messages in the report parts.',
+      ),
       ('a missing input', () {}, ['missing'], 'Input "missing" not found.'),
       (
         'a part that is not JSON',

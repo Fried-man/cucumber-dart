@@ -34,6 +34,19 @@ void main() {
     ),
   );
 
+  test(
+    'explicit false and none override enabled profile and code defaults',
+    () {
+      writeConfig('default:\n  dryRun: true\n  scenarioTimeout: " none "');
+      final config = resolve(
+        CucumberOptions(scenarioTimeout: const Timeout.factor(2)),
+        {'CUCUMBER_EXECUTION_DRY_RUN': 'false'},
+      );
+      expect(config.dryRun, isFalse);
+      expect(config.scenarioTimeout, Timeout.none);
+    },
+  );
+
   test('numeric suite IDs and fractional timeouts survive YAML conversion', () {
     writeConfig('default:\n  suiteName: 42\n  scenarioTimeout: 1.25');
     final config = resolve(CucumberOptions());

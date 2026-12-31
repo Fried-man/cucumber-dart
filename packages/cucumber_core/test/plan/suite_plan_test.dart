@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cucumber_core/engine.dart';
+import 'package:cucumber_core/src/plan/plan_nodes.dart' show buildPlanTree;
 import 'package:cucumber_messages/cucumber_messages.dart' as messages;
 import 'package:test/test.dart';
 
@@ -107,6 +108,9 @@ void main() {
     final pickle = messages.Pickle.fromJson(data);
     expect(PickleNode(pickle, row.index).location.line, 9);
     final detached = PickleNode(pickle, null);
+    expect(buildPlanTree([detached]), [same(detached)]);
+    final empty = GherkinIndex(messages.GherkinDocument(comments: []));
+    expect(empty.scenarioOf(pickle), isNull);
     expect(detached.keyword, 'Scenario');
     expect(detached.location.line, 1);
   });
@@ -479,6 +483,39 @@ Feature: f
         hasLength(1),
       );
       expect(collector.envelopes.last.testRunFinished!.success, isFalse);
+    },
+  );
+
+  test(
+    'host interruption cannot overwrite an already expired deadline',
+    () async {
+      final plan = SuitePlan.create(
+        features: [
+          const FeatureSource(
+            'slow.feature',
+            'Feature: f\n Scenario: s\n  Given wait',
+          ),
+        ],
+        glue: [Given('wait', () => Completer<void>().future)],
+        options: const RunOptions(attemptTimeout: Duration.zero, retry: 1),
+      );
+      await plan.start();
+      final node = plan.pickles.single;
+      // Deliver the host interruption in the same event turn as the real
+      // deadline, before the cancelled step's continuation can run.
+      final result = await runZoned(
+        () => plan.runPickle(node),
+        zoneSpecification: ZoneSpecification(
+          createTimer: (self, parent, zone, duration, callback) =>
+              parent.createTimer(zone, duration, () {
+                callback();
+                plan.abortPickle(node);
+              }),
+        ),
+      );
+      expect(result.attempts, 1);
+      expect(result.steps.single.error, isA<TimeoutException>());
+      expect((await plan.finish()).success, isFalse);
     },
   );
 

@@ -245,7 +245,7 @@ final class ParameterTypes {
       expression,
       expressionRegistry,
     );
-    final tree = TreeRegexp(compiled.regexp);
+    final tree = TreeRegexp(compiled.regexp, composed: true);
     // The compiled expression validates names but only exposes its types
     // after a match. Glue needs them earlier, for arity and type checks.
     final ast = ce.CucumberExpressionParser().parse(expression);
