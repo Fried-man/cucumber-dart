@@ -16,8 +16,7 @@ String fixtureDirectory(String name) =>
 
 /// Runs `dart test --reporter json [arguments]` in [directory].
 ///
-/// `CUCUMBER_*` variables of this process are cleared, then [environment] is
-/// added.
+/// Fixtures supply their own `CUCUMBER_*` settings and CI revisions.
 Future<DartTestRun> runDartTest(
   String directory, {
   List<String> arguments = const [],
@@ -39,9 +38,14 @@ Future<DartTestRun> runDartTest(
       ...arguments,
     ],
     workingDirectory: directory,
+    includeParentEnvironment: false,
     environment: {
-      for (final key in Platform.environment.keys)
-        if (key.toUpperCase().startsWith('CUCUMBER_')) key: '',
+      // An empty GITHUB_SHA still takes precedence over CI_COMMIT_SHA.
+      for (final MapEntry(:key, :value) in Platform.environment.entries)
+        if (!key.toUpperCase().startsWith('CUCUMBER_') &&
+            key != 'GITHUB_SHA' &&
+            key != 'CI_COMMIT_SHA')
+          key: value,
       ...environment,
     },
     stdoutEncoding: utf8,

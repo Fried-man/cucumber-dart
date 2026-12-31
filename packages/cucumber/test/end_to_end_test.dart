@@ -18,6 +18,20 @@ final String _fixture = fixtureDirectory('e2e');
 
 String _build(String file) => p.join(_fixture, 'build', 'cucumber', file);
 
+Object? _manifestRevision(String runId) {
+  final path = p.join(
+    _fixture,
+    'build',
+    '.cucumber',
+    'parts',
+    runId,
+    'cucumber_test.json',
+  );
+  final manifest =
+      jsonDecode(File(path).readAsStringSync()) as Map<String, Object?>;
+  return manifest['revision'];
+}
+
 void _clean() {
   final build = Directory(p.join(_fixture, 'build'));
   if (build.existsSync()) build.deleteSync(recursive: true);
@@ -70,10 +84,18 @@ void main() {
       _clean();
       run = await runDartTest(
         _fixture,
-        environment: {'CUCUMBER_WORLD_PARAMETERS': '{"source": "env"}'},
+        environment: {
+          'CUCUMBER_WORLD_PARAMETERS': '{"source": "env"}',
+          'CUCUMBER_RUN_ID': 'outcomes',
+          'CI_COMMIT_SHA': 'abc123',
+        },
         coverageName: 'outcomes',
       );
       envelopes = readNdjson(_build('messages.ndjson'));
+    });
+
+    test('records CI_COMMIT_SHA when GITHUB_SHA is absent', () {
+      expect(_manifestRevision('outcomes'), 'abc123');
     });
 
     test('fails because scenarios fail', () {
@@ -460,8 +482,15 @@ void main() {
         environment: {
           'CUCUMBER_PROFILE': 'ci',
           'CUCUMBER_EXECUTION_ORDER': 'reverse',
+          'CUCUMBER_RUN_ID': 'tagged',
+          'CI_COMMIT_SHA': 'abc123',
+          'GITHUB_SHA': 'def456',
         },
       );
+    });
+
+    test('prefers GITHUB_SHA when both revisions are present', () {
+      expect(_manifestRevision('tagged'), 'def456');
     });
 
     test('runs only the scenarios with that tag, in the configured order', () {
