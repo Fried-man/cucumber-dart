@@ -12,6 +12,21 @@ import 'package:test/test.dart';
 
 import 'support/dart_test_runner.dart' show readHtmlReport, readNdjson;
 
+class _UnwritableFile implements File {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+  final failure = const FileSystemException('write denied');
+
+  @override
+  IOSink openWrite({
+    FileMode mode = FileMode.write,
+    Encoding encoding = utf8,
+  }) => throw failure;
+
+  @override
+  bool existsSync() => throw const FileSystemException('cleanup denied');
+}
+
 const _cart = 'Feature: Cart\n  Scenario: add\n    Given a step passes\n';
 const _search = 'Feature: Search\n  Scenario: find\n    Given a step passes\n';
 const _fail = 'Feature: Fail\n  Scenario: fail\n    Given a step fails\n';
@@ -78,6 +93,43 @@ void main() {
   ];
 
   group('MergedReportPlugin', () {
+    test(
+      'cleanup errors cannot mask a write failure or truncate the old report',
+      () async {
+        final file = File(path('previous.ndjson'))
+          ..writeAsStringSync('previous');
+        final output = ReportOutput(ReportFormat.message, file.path);
+        final temporary = _UnwritableFile();
+        await expectLater(
+          IOOverrides.runZoned(
+            () => writeReport(output, []),
+            createFile: (name) => name == file.path ? file : temporary,
+          ),
+          throwsA(same(temporary.failure)),
+        );
+        expect(file.readAsStringSync(), 'previous');
+      },
+    );
+    test(
+      'a blocked manifest is reported without replacing the destination',
+      () {
+        final layout = merging('cart');
+        final target = Directory(layout.manifestPath('cart'))
+          ..createSync(recursive: true);
+        final plugin = MergedReportPlugin(layout, [
+          ReportOutput(ReportFormat.message, path('cart.ndjson')),
+        ]);
+        expect('$plugin', contains('message:${path('cart.ndjson')}'));
+        expect(
+          () => plugin.onMessage(
+            messages.Envelope(meta: const CucumberPlatform().meta()),
+          ),
+          throwsA(isA<FileSystemException>()),
+        );
+        expect(target.existsSync(), isTrue);
+      },
+    );
+
     test('rejects a reused run directory from another invocation', () async {
       await runSuite('cart', 'features/cart.feature', _cart);
       final layout = ReportMerging(
@@ -454,6 +506,15 @@ void main() {
   });
 
   group('run and suite IDs', () {
+    test(
+      'a launcher outside the project uses its basename as the suite ID',
+      () {
+        final trace = Trace([
+          Frame(Uri.file(path('external/launch.dart')), 1, 1, 'main'),
+        ]);
+        expect(testFileSuiteId(path('project'), trace: trace), 'launch');
+      },
+    );
     test('resolveRunId takes CUCUMBER_RUN_ID, else the process ID', () {
       expect(resolveRunId({'CUCUMBER_RUN_ID': ' ci-42 '}), 'ci-42');
       expect(resolveRunId({'CUCUMBER_RUN_ID': ' '}, processId: 7), '7');

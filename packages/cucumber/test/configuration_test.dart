@@ -34,6 +34,18 @@ void main() {
     ),
   );
 
+  test('numeric suite IDs and fractional timeouts survive YAML conversion', () {
+    writeConfig('default:\n  suiteName: 42\n  scenarioTimeout: 1.25');
+    final config = resolve(CucumberOptions());
+    expect(config.suiteName, '42');
+    expect(config.scenarioTimeout, const Timeout(Duration(milliseconds: 1250)));
+    writeConfig('default:\n  suiteName: true');
+    expect(
+      () => resolve(CucumberOptions()),
+      throwsConfig(contains('expected a string, got true')),
+    );
+  });
+
   group('defaults', () {
     test('apply when nothing is set', () {
       final config = resolve(CucumberOptions());

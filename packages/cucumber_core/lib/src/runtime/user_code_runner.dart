@@ -16,9 +16,6 @@ final class UserCodeResult {
 
   /// The stack trace of [error].
   final StackTrace? stackTrace;
-
-  /// Whether the code completed normally.
-  bool get succeeded => error == null;
 }
 
 /// Runs user functions (steps, hooks, transformers) in guarded zones

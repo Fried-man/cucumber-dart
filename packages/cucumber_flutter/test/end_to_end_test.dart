@@ -16,6 +16,7 @@ void main() {
     final run = await runFlutterTest(
       directory,
       arguments: ['probes/timer_test.dart'],
+      coverageName: 'timer',
       environment: {'CUCUMBER_PLUGIN': 'message:build/timer.ndjson'},
     );
     expect(run.exitCode, 1, reason: run.describe());
@@ -38,7 +39,7 @@ void main() {
       }
       // Without CUCUMBER_RUN_ID: the parts of the two test processes are
       // correlated through flutter test's font configuration file.
-      run = await runFlutterTest(directory);
+      run = await runFlutterTest(directory, coverageName: 'outcomes');
     });
 
     test('fails because scenarios fail', () {

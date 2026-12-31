@@ -1,21 +1,23 @@
 import 'dart:convert';
 import 'dart:math';
 
+/// Selects the entropy source for message IDs. Platforms without secure
+/// randomness still need unique IDs; other provider failures propagate.
+Random messageIdRandom([Random Function() secure = Random.secure]) {
+  try {
+    return secure();
+  } on UnsupportedError {
+    return Random();
+  }
+}
+
 /// Generates random version 4 UUIDs.
 final class _UuidIdGenerator {
   /// Creates a generator drawing from [random], which defaults to a
   /// cryptographically secure source when available.
-  _UuidIdGenerator([Random? random]) : _random = random ?? _defaultRandom();
+  _UuidIdGenerator([Random? random]) : _random = random ?? messageIdRandom();
 
   final Random _random;
-
-  static Random _defaultRandom() {
-    try {
-      return Random.secure();
-    } on UnsupportedError {
-      return Random();
-    }
-  }
 
   String newId() {
     final bytes = List<int>.generate(16, (_) => _random.nextInt(256));

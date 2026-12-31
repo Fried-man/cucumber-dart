@@ -21,11 +21,23 @@ String fixtureDirectory(String name) =>
 Future<DartTestRun> runDartTest(
   String directory, {
   List<String> arguments = const [],
+  String? coverageName,
   Map<String, String> environment = const {},
 }) async {
   final result = await Process.run(
     Platform.resolvedExecutable,
-    ['test', '--reporter', 'json', ...arguments],
+    [
+      'test',
+      '--reporter',
+      'json',
+      if (coverageName != null &&
+          Platform.environment.containsKey('COLLECT_COVERAGE')) ...[
+        '--coverage-package=^cucumber\$',
+        '--branch-coverage',
+        '--coverage=${p.join(cucumberPackageDirectory, 'coverage', 'raw', coverageName)}',
+      ],
+      ...arguments,
+    ],
     workingDirectory: directory,
     environment: {
       for (final key in Platform.environment.keys)

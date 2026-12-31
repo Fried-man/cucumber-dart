@@ -20,11 +20,15 @@ final _glue = <Glue>[
 ];
 
 /// The messages of running [source] (at [uri]) through the [SerialHost].
-Future<List<messages.Envelope>> _run(String uri, String source) async {
+Future<List<messages.Envelope>> _run(
+  String uri,
+  String source, {
+  List<Glue>? glue,
+}) async {
   final collector = CollectingPlugin();
   final plan = SuitePlan.create(
     features: [FeatureSource(uri, source)],
-    glue: _glue,
+    glue: glue ?? _glue,
     plugins: [collector],
   );
   await const SerialHost().run(plan);
@@ -74,6 +78,88 @@ void main() {
     out: out,
     err: err,
     workingDirectory: root.path,
+  );
+
+  group('execution integrity', () {
+    late List<messages.Envelope> events;
+    setUpAll(() async {
+      events = await _run(
+        'cart.feature',
+        _cart,
+        glue: [BeforeAll(() {}), ..._glue],
+      );
+    });
+
+    for (final (description, select)
+        in <(String, bool Function(messages.Envelope))>[
+          ('duplicate run start', (e) => e.testRunStarted != null),
+          ('duplicate case start', (e) => e.testCaseStarted != null),
+          ('duplicate step start', (e) => e.testStepStarted != null),
+          ('duplicate step finish', (e) => e.testStepFinished != null),
+          ('duplicate case finish', (e) => e.testCaseFinished != null),
+          ('duplicate hook start', (e) => e.testRunHookStarted != null),
+          ('duplicate hook finish', (e) => e.testRunHookFinished != null),
+          ('events after run finish', (e) => e.testRunFinished != null),
+        ]) {
+      test('rejects $description before writing output', () async {
+        writePart('cart.ndjson', [
+          for (final e in events) ...[e, if (select(e)) e],
+        ]);
+        expect(
+          await merge(['cart.ndjson', '-p', 'message:out.ndjson']),
+          mergeExitUsage,
+        );
+        expect('$err', contains('Unbalanced execution'));
+        expect(File(path('out.ndjson')).existsSync(), isFalse);
+      });
+    }
+  });
+
+  test(
+    'a part replaced by a directory after discovery identifies the unreadable path',
+    () {
+      writePart('a.ndjson', [], suiteId: 'cart');
+      final file = findReportPartFiles([path('a.ndjson')]).single;
+      expect({file, ReportPartFile('cart', file.path)}, hasLength(1));
+      expect('$file', 'cart (${path('a.ndjson')})');
+      File(file.path).deleteSync();
+      Directory(file.path).createSync();
+      expect(
+        () => readReportPartFiles([file]),
+        throwsA(
+          isA<MergeUsageException>().having(
+            (e) => '$e',
+            'diagnostic',
+            contains('Cannot read report part "${file.path}"'),
+          ),
+        ),
+      );
+    },
+  );
+
+  test('rejects a non-text revision', () async {
+    writePart('a.ndjson', []);
+    File(path('a.json')).writeAsStringSync('{"suiteId":"cart","revision":12}');
+    expect(await merge(['a.ndjson']), mergeExitUsage);
+    expect('$err', contains('Invalid revision'));
+  });
+
+  test('reports syntax errors in input globs', () async {
+    expect(await merge(['[broken']), mergeExitUsage);
+    expect('$err', contains('Invalid glob "[broken"'));
+  });
+
+  test(
+    'conflicting shard sources are usage errors with both suite names',
+    () async {
+      writePart('a.ndjson', await _run('cart.feature', _cart));
+      writePart('b.ndjson', await _run('cart.feature', _search));
+      expect(await merge(['a.ndjson', 'b.ndjson']), mergeExitUsage);
+      expect(
+        '$err',
+        contains('Conflicting source cart.feature in "a" and "b"'),
+      );
+    },
   );
 
   group('parseMergeArguments', () {

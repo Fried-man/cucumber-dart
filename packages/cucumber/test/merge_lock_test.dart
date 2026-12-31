@@ -9,6 +9,64 @@ import 'package:test/test.dart';
 
 import 'support/dart_test_runner.dart' show cucumberPackageDirectory;
 
+/// Simulates a competing isolate releasing its guard between exists and stat.
+class _ReleasedGuard implements File {
+  _ReleasedGuard(this.file);
+  final File file;
+
+  @override
+  void createSync({bool recursive = false, bool exclusive = false}) =>
+      file.createSync(recursive: recursive, exclusive: exclusive);
+
+  @override
+  bool existsSync() => file.existsSync();
+
+  @override
+  DateTime lastModifiedSync() {
+    file.deleteSync();
+    return file.lastModifiedSync();
+  }
+
+  @override
+  void deleteSync({bool recursive = false}) =>
+      file.deleteSync(recursive: recursive);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _UnavailableLock implements RandomAccessFile {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+  final failure = const FileSystemException('locking unsupported');
+  bool closed = false;
+
+  @override
+  Future<RandomAccessFile> lock([
+    FileLock mode = FileLock.exclusive,
+    int start = 0,
+    int end = -1,
+  ]) async => throw failure;
+
+  @override
+  Future<void> close() async => closed = true;
+}
+
+class _LockFile implements File {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+  _LockFile(this.file, this.handle);
+  final File file;
+  final _UnavailableLock handle;
+
+  @override
+  Directory get parent => file.parent;
+
+  @override
+  Future<RandomAccessFile> open({FileMode mode = FileMode.read}) async =>
+      handle;
+}
+
 /// Takes the lock [rounds] times, logging `in <name>` and `out <name>` to
 /// [log] around a short critical section.
 Future<void> _contend(String lockPath, String log, String name, int rounds) =>
@@ -31,6 +89,69 @@ void main() {
     lockPath = p.join(root.path, '.cucumber', 'merge.lock');
   });
   tearDown(() => root.deleteSync(recursive: true));
+
+  test(
+    'a guard released during the stale check is acquired on retry',
+    () async {
+      final file = File(lockPath);
+      final guard = File('$lockPath.$pid')..createSync(recursive: true);
+      final lock = await IOOverrides.runZoned(
+        () => MergeLock.acquire(lockPath, pollInterval: Duration.zero),
+        createFile: (path) => path == lockPath ? file : _ReleasedGuard(guard),
+      );
+      expect(guard.existsSync(), isTrue);
+      await lock.release();
+      expect(guard.existsSync(), isFalse);
+    },
+  );
+
+  test(
+    'an OS lock failure closes the handle and releases the isolate guard',
+    () async {
+      final handle = _UnavailableLock();
+      final file = _LockFile(File(lockPath), handle);
+      final guard = File('$lockPath.$pid');
+      await expectLater(
+        IOOverrides.runZoned(
+          () => MergeLock.acquire(lockPath),
+          createFile: (path) => path == lockPath ? file : guard,
+        ),
+        throwsA(same(handle.failure)),
+      );
+      expect(handle.closed, isTrue);
+      expect(guard.existsSync(), isFalse);
+    },
+  );
+
+  test('an unusable lock path leaves no guard behind', () async {
+    Directory(lockPath).createSync(recursive: true);
+    await expectLater(
+      MergeLock.acquire(lockPath),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(File('$lockPath.$pid').existsSync(), isFalse);
+  });
+
+  test(
+    'a directory blocking exclusive guard creation fails instead of waiting forever',
+    () async {
+      Directory('$lockPath.$pid').createSync(recursive: true);
+      await expectLater(
+        MergeLock.acquire(lockPath),
+        throwsA(isA<FileSystemException>()),
+      );
+      expect(File(lockPath).existsSync(), isFalse);
+    },
+  );
+
+  test('release tolerates external removal of the guard', () async {
+    final lock = await MergeLock.acquire(lockPath);
+    File('$lockPath.$pid').deleteSync();
+    await lock.release();
+    final next = await MergeLock.acquire(lockPath);
+    await next.release();
+    expect(File('$lockPath.$pid').existsSync(), isFalse);
+  });
 
   test('creates the lock file and releases its guard', () async {
     final lock = await MergeLock.acquire(lockPath);

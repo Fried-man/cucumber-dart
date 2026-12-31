@@ -1,8 +1,12 @@
 import 'dart:async';
 
 import 'package:cucumber_core/engine.dart';
+import 'package:cucumber_core/src/glue/support_code_library.dart';
+import 'package:cucumber_core/src/runtime/message_bus.dart';
+import 'package:cucumber_core/src/runtime/snippets.dart';
+import 'package:cucumber_core/src/runtime/test_case_assembler.dart';
 import 'package:cucumber_core/src/runtime/test_case_runner.dart'
-    show StepArityException, TransformerResultException;
+    show StepArityException, TestCaseRunner, TransformerResultException;
 import 'package:cucumber_messages/cucumber_messages.dart' as messages;
 import 'package:test/test.dart';
 
@@ -24,6 +28,158 @@ class User {
 
 void main() {
   setUp(() => CountingWorld.instances = 0);
+
+  const scenario = 'Feature: f\n Scenario: browse\n  Given open';
+
+  test('an expired attempt cannot invoke further hooks', () async {
+    var cleaned = false;
+    final run = await runFeature(scenario, [
+      Given('open', () => Completer<void>().future),
+      After(() => cleaned = true),
+    ], options: const RunOptions(attemptTimeout: Duration.zero));
+    final steps = run.result.testCases.single.steps;
+    expect(steps.first.error, isA<TimeoutException>());
+    expect(steps.last.error, same(steps.first.error));
+    expect(cleaned, isFalse);
+  });
+
+  test(
+    'a standalone pickle uses its step type when no AST is available',
+    () async {
+      final ids = IdScheme.incrementing();
+      final pickle = SuitePlan.create(
+        features: [const FeatureSource('a.feature', scenario)],
+        glue: [],
+      ).pickles.single.pickle;
+      final library = SupportCodeLibrary.load<DefaultWorld>([
+        Given('open', () {}),
+      ], ids: ids);
+      final bus = MessageBus();
+      await bus.start();
+      addTearDown(bus.close);
+      final runner = TestCaseRunner(
+        library: library,
+        bus: bus,
+        ids: ids,
+        platform: const CucumberPlatform(),
+        worldFactory: DefaultWorld.new,
+        snippets: SnippetGenerator(library.parameterTypes),
+      );
+      final result = await runner.run(
+        TestCaseAssembler(library, ids).assemble(pickle),
+      );
+      expect(result.steps.single.description, 'Given open');
+      expect(result.steps.single.location, 'a.feature:2');
+    },
+  );
+
+  test(
+    'a failed World factory fails the first step and skips cleanup without a World',
+    () async {
+      final error = StateError('connection refused');
+      final run = await runFeature<CountingWorld>(scenario, [
+        Given('open', () => fail('no World')),
+        After(() => fail('no cleanup')),
+      ], world: () => throw error);
+      expect(run.statuses.single, [Status.failed, Status.skipped]);
+      final step = run.result.testCases.single.decisiveStep!;
+      expect(step.error, same(error));
+      expect('$step', 'FAILED World creation (features/test.feature:3)');
+      expect(
+        run.attachments.single.body,
+        contains('World creation failed: $error'),
+      );
+    },
+  );
+
+  test(
+    'hooks report the pickle and step and reject attachments after completion',
+    () async {
+      late Scenario saved;
+      late void Function() lateLog;
+      final run = await runFeature(scenario, [
+        BeforeAll.run((run) {
+          run.log('starting');
+          run.link('https://example.org', title: 'run');
+          lateLog = Zone.current.bindCallback(() => run.log('late'));
+        }),
+        BeforeStep((World world, Step step) {
+          saved = step.scenario;
+          expect(world.scenario, same(saved));
+          saved.link('https://example.org/${step.line}', title: '$saved $step');
+        }),
+        Given('open', () {}),
+      ]);
+      expect(run.result.success, isTrue);
+      expect(saved.id, run.result.testCases.single.pickle.id);
+      final [log, link, step] = run.attachments;
+      expect(log.body, 'starting');
+      expect(log.testRunHookStartedId, isNotNull);
+      expect(link.testRunHookStartedId, log.testRunHookStartedId);
+      expect(link.fileName, 'run');
+      expect(step.fileName, 'Scenario(browse) Step(Given open)');
+      expect(step.body, 'https://example.org/3');
+      expect(step.testStepId, isNotNull);
+      expect(lateLog, throwsStateError);
+      expect(() => saved.log('too late'), throwsStateError);
+    },
+  );
+
+  test(
+    'an undefined wildcard with a table suggests a Given with a DataTable',
+    () async {
+      final run = await runFeature(
+        'Feature: f\n Scenario: s\n  * stock\n    | tea |',
+        [],
+      );
+      expect(
+        run.result.testCases.single.snippets.single,
+        contains("Given('stock', (DataTable dataTable)"),
+      );
+    },
+  );
+
+  test(
+    'a valid table layout cannot supply a World when the table is missing',
+    () async {
+      final run = await runFeature(scenario, [
+        Given('open', (DataTable data) {}),
+      ]);
+      expect(
+        run.result.testCases.single.decisiveStep!.error,
+        isA<StepArityException>().having(
+          (e) => e.toString(),
+          'reason',
+          contains('must accept the World'),
+        ),
+      );
+    },
+  );
+
+  test(
+    'optional captures need nullable parameters on steps and transformers',
+    () async {
+      final raw = await runFeature(scenario, [
+        Given(RegExp(r'^open( now)?$'), (String time) {}),
+      ]);
+      expect(
+        raw.result.testCases.single.decisiveStep!.error.toString(),
+        contains('Make step parameter 1 nullable'),
+      );
+      final typed = await runFeature(scenario, [
+        ParameterType<String>(
+          'action',
+          r'open( now)?',
+          (World w, String time) => time,
+        ),
+        Given('{action}', (String action) {}),
+      ]);
+      expect(
+        typed.result.testCases.single.decisiveStep!.error.toString(),
+        contains('String? parameter at position 2'),
+      );
+    },
+  );
 
   test(
     'typed hooks receive context even for broad or optional callbacks',

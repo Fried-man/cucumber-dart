@@ -1,6 +1,7 @@
 import 'package:cucumber/src/host.dart';
 import 'package:cucumber_core/engine.dart';
 import 'package:path/path.dart' as p;
+import 'package:stack_trace/stack_trace.dart';
 import 'package:test/test.dart';
 
 const _feature = '''
@@ -54,6 +55,14 @@ Future<Map<String, TestCaseResult>> _results() async {
   return {for (final r in run.testCases) r.pickle.name: r};
 }
 
+class _TextOnlyTrace extends Trace {
+  _TextOnlyTrace() : super([]);
+  @override
+  List<Frame> get frames => throw const FormatException('invalid frame');
+  @override
+  String toString() => 'native callback\n';
+}
+
 void main() {
   group('reportResult', () {
     late Map<String, TestCaseResult> results;
@@ -62,6 +71,76 @@ void main() {
 
     Matcher failsWith(Object message) => throwsA(
       isA<TestFailure>().having((e) => e.message, 'message', message),
+    );
+
+    test(
+      'a failure without a throwable preserves the message and retry count',
+      () {
+        final result = TestCaseResult(
+          pickle: results['failed']!.pickle,
+          status: Status.failed,
+          attempts: 3,
+          steps: const [
+            StepResult(
+              status: Status.failed,
+              duration: Duration.zero,
+              description: 'Given offline',
+              location: 'a.feature:4',
+              message: 'connection lost',
+            ),
+          ],
+        );
+        expect(
+          () => reportResult(result),
+          failsWith(
+            contains(
+              'Given offline (a.feature:4): connection lost\n(after 3 attempts)',
+            ),
+          ),
+        );
+      },
+    );
+
+    test(
+      'setup failures preserve text-only traces and message-only failures',
+      () {
+        final result = TestCaseResult.notRun(
+          results['passed']!.pickle,
+          'no setup',
+        );
+        expect(
+          () => reportResult(
+            result,
+            testRunHooks: [
+              StepResult(
+                status: Status.failed,
+                duration: Duration.zero,
+                description: 'database',
+                location: 'a.dart:1',
+                error: StateError('offline'),
+                stackTrace: _TextOnlyTrace(),
+              ),
+              const StepResult(
+                status: Status.pending,
+                duration: Duration.zero,
+                description: 'cache',
+                location: 'a.dart:2',
+                message: 'cache missing',
+              ),
+            ],
+          ),
+          failsWith(
+            allOf(
+              contains('offline\n  native callback'),
+              contains('cache missing'),
+            ),
+          ),
+        );
+        expect(
+          failureMessage(result),
+          startsWith('skipped steps in scenario "passed"'),
+        );
+      },
     );
 
     test('PASSED returns', () {

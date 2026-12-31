@@ -102,11 +102,18 @@ DiscoveredFeatures discoverFeatures(
           'Lines cannot be combined with a glob: "$spec".',
         );
       }
-      final pattern = p.isAbsolute(location.path)
+      // Glob expects a relative pattern on Windows. Keep the drive or
+      // network share in the search root, outside the glob syntax.
+      final path = p.isAbsolute(location.path)
           ? location.path.replaceAll(r'\', '/')
           : location.path;
+      final split = p.isAbsolute(path)
+          ? path.lastIndexOf('/', path.indexOf(RegExp(r'[*?[{]'))) + 1
+          : 0;
+      final pattern = path.substring(split);
+      final searchRoot = split == 0 ? root : path.substring(0, split);
       final matches = [
-        for (final entity in Glob(pattern).listSync(root: root))
+        for (final entity in Glob(pattern).listSync(root: searchRoot))
           if (entity is File && entity.path.endsWith('.feature'))
             p.normalize(p.absolute(entity.path)),
       ]..sort((a, b) => _uri(a, root).compareTo(_uri(b, root)));

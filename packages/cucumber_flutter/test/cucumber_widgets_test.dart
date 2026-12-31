@@ -5,11 +5,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class TapWorld extends FlutterWorld {
-  TapWorld() {
-    worlds.add(this);
-  }
-
-  static final worlds = <TapWorld>[];
   final testers = <WidgetTester>[];
 }
 
@@ -69,58 +64,113 @@ List<Glue> glue<W extends FlutterWorld>(List<String> seen) => [
 ];
 
 void main() {
+  group('retrying a mounted counter', () {
+    final attempts = <TapWorld>[];
+    final events = <String>[];
+    tearDownAll(() {
+      expect(events, ['before 0', 'after 0', 'reset', 'before 1', 'after 1']);
+      expect(attempts.last, isNot(same(attempts.first)));
+      expect(attempts.last.testers.single, same(attempts.first.testers.single));
+    });
+    cucumberWidgets(
+      suiteName: 'retry',
+      features: ['test/features/widgets.feature'],
+      names: ['^tapping a button\$'],
+      world: TapWorld.new,
+      retry: 1,
+      resetForRetry: (tester) async {
+        expect(find.byType(Counter), findsNothing);
+        expect(tester, same(attempts.first.testers.single));
+        events.add('reset');
+      },
+      glue: [
+        ...glue<TapWorld>([]),
+        Before((TapWorld world) {
+          attempts.add(world);
+          world.testers.add(world.tester);
+          events.add('before ${world.scenario.attempt}');
+        }),
+        After.scenario((scenario) {
+          expect(find.text('2'), findsOneWidget);
+          events.add('after ${scenario.attempt}');
+          if (scenario.attempt == 0) throw StateError('retry after mounting');
+        }),
+      ],
+    );
+  });
+
+  test('retry requires an explicit application reset', () {
+    expect(
+      () => cucumberWidgets(
+        features: ['test/features/widgets.feature'],
+        glue: glue<FlutterWorld>([]),
+        retry: 1,
+      ),
+      throwsA(
+        isA<ArgumentError>().having(
+          (e) => e.message,
+          'message',
+          contains('resetForRetry'),
+        ),
+      ),
+    );
+  });
+
   final typed = <String>[];
+  final worlds = <String, TapWorld>{};
   final messages = CollectingPlugin();
   group('with a FlutterWorld', () {
+    tearDownAll(() {
+      expect(
+        typed.first,
+        'BeforeAll: FlutterWorld.tester can only be used while a scenario of a '
+        'cucumberWidgets suite is running.',
+      );
+      final order = worlds.keys.toList();
+      expect(order, unorderedEquals(['tapping a button', 'a new widget tree']));
+      expect(typed.skip(1), [
+        for (final name in order) ...[
+          'Before: WidgetTester',
+          if (name == 'a new widget tree') 'scenario: a new widget tree',
+          'After: WidgetTester',
+        ],
+      ]);
+      final first = worlds['tapping a button']!;
+      expect(first.testers, hasLength(3));
+      expect(first.testers.toSet(), hasLength(1), reason: 'one tester');
+      expect(worlds['a new widget tree']!.testers, hasLength(1));
+      _checkReport(messages);
+    });
     cucumberWidgets(
       features: ['test/features/widgets.feature'],
       world: TapWorld.new,
       glue: [
         ...glue<TapWorld>(typed),
+        Before((TapWorld w) => worlds[w.scenario.name] = w),
         BeforeStep((TapWorld w) => w.testers.add(w.tester)),
+        After((TapWorld w) {
+          if (w.scenario.name == 'tapping a button') {
+            w.attach(
+              w.parameters['label']! as String,
+              mediaType: 'text/plain',
+              fileName: 'counter.txt',
+            );
+            w.link('https://example.org/counter', title: 'Counter');
+          }
+        }),
       ],
+      worldParameters: {'label': 'taps'},
       plugins: [messages],
       suiteName: 'typed',
     );
   });
 
-  test('steps and hooks get the scenario\'s WidgetTester', () {
-    expect(typed, [
-      'BeforeAll: FlutterWorld.tester can only be used while a scenario of a '
-          'cucumberWidgets suite is running.',
-      'Before: WidgetTester',
-      'After: WidgetTester',
-      'Before: WidgetTester',
-      'scenario: a new widget tree',
-      'After: WidgetTester',
-    ]);
-    final [first, second] = TapWorld.worlds;
-    expect(first.testers, hasLength(3));
-    expect(first.testers.toSet(), hasLength(1), reason: 'one tester');
-    expect(second.testers, hasLength(1));
-  });
-
-  test('reports passed scenarios and World attachments', () {
-    final statuses = [
-      for (final e in messages.envelopes)
-        if (e.testStepFinished case final finished?)
-          finished.testStepResult.status.value,
-    ];
-    expect(statuses, everyElement('PASSED'));
-    // Before, 3 steps and After; Before, 1 step and After.
-    expect(statuses, hasLength(5 + 3));
-    expect(
-      [
-        for (final e in messages.envelopes)
-          if (e.attachment case final attachment?) attachment.body,
-      ],
-      ['pumped'],
-    );
-    expect(messages.envelopes.last.testRunFinished?.success, isTrue);
-  });
-
   final defaulted = <String>[];
   group('without a world', () {
+    tearDownAll(() {
+      expect(defaulted, contains('scenario: a new widget tree'));
+      expect(defaulted.where((s) => s.startsWith('After')), hasLength(2));
+    });
     cucumberWidgets(
       features: ['test/features/widgets.feature'],
       glue: glue<FlutterWorld>(defaulted),
@@ -128,13 +178,12 @@ void main() {
     );
   });
 
-  test('each scenario gets a DefaultFlutterWorld', () {
-    expect(defaulted, contains('scenario: a new widget tree'));
-    expect(defaulted.where((s) => s.startsWith('After')), hasLength(2));
-  });
-
   final mixed = <String>[];
   group('with FlutterWorld mixed in', () {
+    tearDownAll(() {
+      expect(mixed, contains('scenario: a new widget tree'));
+      expect(mixed.where((s) => s.startsWith('Before:')), hasLength(2));
+    });
     cucumberWidgets(
       features: ['test/features/widgets.feature'],
       world: MixedWorld.new,
@@ -142,9 +191,23 @@ void main() {
       suiteName: 'mixed',
     );
   });
+}
 
-  test('the mixin gives the tester and the World members', () {
-    expect(mixed, contains('scenario: a new widget tree'));
-    expect(mixed.where((s) => s.startsWith('Before:')), hasLength(2));
-  });
+void _checkReport(CollectingPlugin messages) {
+  final statuses = [
+    for (final e in messages.envelopes)
+      if (e.testStepFinished case final finished?)
+        finished.testStepResult.status.value,
+  ];
+  expect(statuses, everyElement('PASSED'));
+  // Two Before and two After hooks per scenario, plus four steps.
+  expect(statuses, hasLength(12));
+  expect(
+    [
+      for (final e in messages.envelopes)
+        if (e.attachment case final attachment?) attachment.body,
+    ],
+    ['pumped', 'taps', 'https://example.org/counter'],
+  );
+  expect(messages.envelopes.last.testRunFinished?.success, isTrue);
 }

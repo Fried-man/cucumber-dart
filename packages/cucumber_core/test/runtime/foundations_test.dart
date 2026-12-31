@@ -1,12 +1,124 @@
+import 'dart:io';
+
 import 'package:cucumber_core/engine.dart';
-import 'package:cucumber_core/src/runtime/ids.dart' show fnv64;
+import 'package:cucumber_core/src/runtime/errors.dart';
+import 'package:cucumber_core/src/runtime/ids.dart' show fnv64, messageIdRandom;
 import 'package:cucumber_core/src/runtime/message_bus.dart';
+import 'package:cucumber_core/src/source_reference.dart'
+    show displayUri, sourceFromTrace;
 import 'package:cucumber_messages/cucumber_messages.dart' as messages;
 import 'package:stack_trace/stack_trace.dart';
 import 'package:test/test.dart';
 
+class _TextOnlyTrace extends Trace {
+  _TextOnlyTrace() : super([]);
+  @override
+  List<Frame> get frames => throw const FormatException('invalid frame');
+
+  @override
+  String toString() => 'native callback\n';
+}
+
 void main() {
+  test('World snapshots copy shared subtrees but reject ancestor cycles', () {
+    final shared = <Object?>['reader'];
+    final copy = copyWorldParameters({'a': shared, 'b': shared});
+    (copy['a']! as List<Object?>).clear();
+    expect(copy['b'], ['reader']);
+    shared.add(shared);
+    expect(
+      () => copyWorldParameters({'roles': shared}),
+      throwsA(
+        isA<ArgumentError>().having(
+          (e) => e.message,
+          'path',
+          contains('Cycle at worldParameters.roles[1]'),
+        ),
+      ),
+    );
+  });
+
+  test('keeps the original diagnostic when trace decoding fails', () {
+    expect(
+      filterStackTrace(_TextOnlyTrace(), gherkinFrame: 'a.feature:3'),
+      'native callback\na.feature:3',
+    );
+  });
+
+  test('a sandbox without a working directory retains file URIs', () {
+    final file = Uri.base.resolve('test/steps.dart');
+    final displayed = IOOverrides.runZoned(
+      () => displayUri(file),
+      getCurrentDirectory: () => throw UnsupportedError('sandbox'),
+    );
+    expect(displayed, file.toString());
+  });
+
+  test('browser traces identify user frames and tolerate SDK-only stacks', () {
+    expect(
+      sourceFromTrace('    at open (https://example.org/app.dart:13:5)'),
+      const SourceReference('https://example.org/app.dart', 13, 5),
+    );
+    expect(sourceFromTrace('dart:async 1:2  scheduleMicrotask'), isNull);
+  });
+  test(
+    'the default platform exposes no host environment or CI credentials',
+    () {
+      const platform = CucumberPlatform();
+      expect(platform.environment, isEmpty);
+      expect(platform.meta().ci, isNull);
+    },
+  );
+
+  test('references preserve package URIs and distinguish source columns', () {
+    final uri = displayUri(Uri.parse('package:app/steps.dart'));
+    expect(uri, 'package:app/steps.dart');
+    final locations = {SourceReference(uri, 4, 1), SourceReference(uri, 4, 2)};
+    expect(locations, hasLength(2));
+    expect(
+      locations,
+      contains(const SourceReference('package:app/steps.dart', 4, 1)),
+    );
+  });
+
+  test('invalid World data identifies its nested path', () {
+    for (final value in <Object>[
+      {1: 'bad'},
+      double.infinity,
+      DateTime.utc(2025),
+    ]) {
+      expect(
+        () => copyWorldParameters({
+          'users': [value],
+        }),
+        throwsA(
+          isA<ArgumentError>().having(
+            (e) => e.message,
+            'path',
+            contains('worldParameters.users[0]'),
+          ),
+        ),
+      );
+    }
+  });
+
   group('ids', () {
+    test('only unsupported entropy falls back to ordinary UUID generation', () {
+      final random = messageIdRandom(
+        () => throw UnsupportedError('no entropy'),
+      );
+      final ids = IdScheme.deterministic(random: random);
+      expect(
+        ids.newId(),
+        matches(
+          r'^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$',
+        ),
+      );
+      expect(
+        () => messageIdRandom(() => throw StateError('broken provider')),
+        throwsStateError,
+      );
+    });
     test('fnv64 matches the FNV-1a 64-bit reference vectors', () {
       expect(fnv64(''), 'cbf29ce484222325');
       expect(fnv64('a'), 'af63dc4c8601ec8c');
@@ -57,6 +169,56 @@ void main() {
         data: '',
         mediaType: messages.SourceMediaType.textXCucumberGherkinPlain,
       ),
+    );
+
+    test(
+      'registration replays buffered messages only and ends on close',
+      () async {
+        final bus = MessageBus()..emit(source('before'));
+        final early = CollectingPlugin();
+        final late = CollectingPlugin();
+        bus.addPlugin(early);
+        expect(bus.isStarted, isFalse);
+        await bus.start();
+        expect(bus.isStarted, isTrue);
+        bus
+          ..addPlugin(late)
+          ..emit(source('after'));
+        await bus.close();
+        expect(early.envelopes.map((e) => e.source!.uri), ['before', 'after']);
+        expect(late.envelopes.single.source!.uri, 'after');
+        expect(() => bus.addPlugin(CollectingPlugin()), throwsStateError);
+      },
+    );
+
+    test(
+      'a blocked observer exceeding its backlog cannot stall other observers',
+      () async {
+        final fast = CollectingPlugin();
+        var writes = 0;
+        final bus = MessageBus([
+          CallbackPlugin((_) async {
+            writes++;
+          }),
+          fast,
+        ]);
+        await bus.start();
+        final event = source('large.feature');
+        for (var i = 0; i < 4097; i++) {
+          bus.emit(event);
+        }
+        expect(bus.errors, isEmpty);
+        bus
+          ..emit(event)
+          ..emit(event);
+        await bus.close();
+        expect(
+          bus.errors.single.error.toString(),
+          contains('backlog exceeded'),
+        );
+        expect(writes, 4097);
+        expect(fast.envelopes, hasLength(4099));
+      },
     );
 
     test('buffers until started', () async {

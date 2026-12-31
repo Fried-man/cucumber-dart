@@ -24,6 +24,31 @@ void _clean() {
 }
 
 void main() {
+  test(
+    'teardown reports hook and observer failures in their own suites',
+    () async {
+      final run = await runDartTest(
+        _fixture,
+        arguments: ['probes/cleanup_test.dart'],
+        coverageName: 'cleanup',
+      );
+      expect(run.exitCode, 1, reason: run.describe());
+      final errors = run.tests.values.expand((t) => t.errors).join('\n');
+      expect(errors, contains('FAILED AfterAll'));
+      expect(errors, contains('cleanup failed'));
+      expect(
+        errors,
+        contains(
+          'Cucumber failed with an internal error: Bad state: writer failed',
+        ),
+      );
+      expect(
+        run.tests.values.expand((t) => t.prints).join('\n'),
+        contains("order: 'random:42'"),
+      );
+    },
+  );
+
   test('native timeout closes the case before failing the run', () async {
     final run = await runDartTest(
       _fixture,
@@ -46,6 +71,7 @@ void main() {
       run = await runDartTest(
         _fixture,
         environment: {'CUCUMBER_WORLD_PARAMETERS': '{"source": "env"}'},
+        coverageName: 'outcomes',
       );
       envelopes = readNdjson(_build('messages.ndjson'));
     });

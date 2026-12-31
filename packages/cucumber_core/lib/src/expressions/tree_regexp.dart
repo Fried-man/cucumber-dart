@@ -74,6 +74,16 @@ final class MatchedGroup {
 /// If the pattern cannot be rewritten, groups other than the root get a `null`
 /// start.
 final class TreeRegexp {
+  /// Validates a parameter type pattern and counts transformer arguments.
+  /// Registration needs only the outer groups, not a second, instrumented
+  /// expression for locating matches.
+  static int parameterCount(String pattern) {
+    final ast = _Parser(pattern).parse();
+    // The shape parser does not validate ranges, backreferences or flags.
+    RegExp(pattern);
+    return _capturingChildren(ast).length;
+  }
+
   /// Analyses [regexp].
   factory TreeRegexp(RegExp regexp) {
     final _Alternation ast;

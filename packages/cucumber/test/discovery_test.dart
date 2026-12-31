@@ -34,6 +34,27 @@ void main() {
     for (final source in discover(locations).sources) source.uri,
   ];
 
+  test('absolute globs still produce portable relative URIs', () {
+    expect(uris([p.join(root.path, 'features', '*.feature')]), [
+      'features/a.feature',
+      'features/b.feature',
+    ]);
+  });
+
+  test('unreadable UTF-8 names the offending feature file', () {
+    File(p.join(root.path, 'bad.feature')).writeAsBytesSync([0xff]);
+    expect(
+      () => discover(['bad.feature']),
+      throwsA(
+        isA<CucumberConfigurationException>().having(
+          (e) => e.message,
+          'file',
+          allOf(contains('Cannot read feature'), contains('bad.feature')),
+        ),
+      ),
+    );
+  });
+
   test('a directory selects its feature files recursively, sorted', () {
     expect(uris(['features/']), [
       'features/a.feature',

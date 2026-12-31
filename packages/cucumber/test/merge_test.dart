@@ -125,6 +125,30 @@ Query _query(List<messages.Envelope> envelopes) {
 }
 
 void main() {
+  test(
+    'a namespaced ID collision keeps references to the renamed case intact',
+    () async {
+      final events = await _run({'a.feature': _cart}, start: _t0);
+      final id = _of(events, (e) => e.testCase).single.id;
+      final reserved = messages.Envelope(
+        testCase: messages.TestCase.fromJson(
+          _of(events, (e) => e.testCase).single.toJson()..['id'] = 'second/$id',
+        ),
+      );
+      final first = ReportPart('first', [...events, reserved]);
+      expect('$first', contains('ReportPart(first,'));
+      final merged = mergeReportParts([first, ReportPart('second', events)]);
+      expect(
+        _of(merged, (e) => e.testCase).map((c) => c.id),
+        unorderedEquals([id, 'second/$id', 'second/$id#2']),
+      );
+      expect(
+        _of(merged, (e) => e.testCaseStarted).last.testCaseId,
+        'second/$id#2',
+      );
+    },
+  );
+
   test('conflicting static inputs identify both suites', () async {
     final a = await _run({'a.feature': _cart}, start: DateTime.utc(2026));
     final b = await _run({'a.feature': _search}, start: DateTime.utc(2026));

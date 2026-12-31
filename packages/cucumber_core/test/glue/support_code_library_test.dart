@@ -1,5 +1,6 @@
 import 'package:cucumber_core/engine.dart';
 import 'package:cucumber_core/src/glue/definitions.dart';
+import 'package:cucumber_core/src/glue/function_shapes.g.dart';
 import 'package:cucumber_core/src/glue/support_code_library.dart';
 import 'package:test/test.dart';
 
@@ -34,6 +35,160 @@ Matcher throwsGlueError(Object message) => throwsA(
 );
 
 void main() {
+  test('scoped flags do not add a transformer argument on supporting VMs', () {
+    const pattern = '(?i:red|blue)';
+    final type = ParameterType<Color>.single('color', pattern, Color.new);
+    try {
+      RegExp(type.regexp as String);
+    } on FormatException {
+      expect(
+        () => load([type]),
+        throwsGlueError(contains('invalid regexp /$pattern/')),
+      );
+      return;
+    }
+    final library = load([type, Given('paint {color}', (Color color) {})]);
+    expect(
+      library.stepDefinitions.single.match('paint BLUE')!.single.group.value,
+      'BLUE',
+    );
+  });
+
+  for (final (pattern, problem) in [
+    ('a)', 'Unmatched )'),
+    ('[abc', 'Unterminated character class'),
+    (r'abc\', 'Trailing backslash'),
+    ('(?foo)', 'Unsupported group'),
+    ('(abc', 'Unmatched ('),
+    ('[z-a]', 'invalid regexp'),
+  ]) {
+    test(
+      'reports malformed parameter pattern /$pattern/ during registration',
+      () {
+        expect(
+          () => load([ParameterType.single('code', pattern, (s) => s)]),
+          throwsGlueError(allOf(contains('/$pattern/'), contains(problem))),
+        );
+      },
+    );
+  }
+
+  test(
+    'positional checks distinguish adjacent types at every supported arity',
+    () {
+      void body([
+        int? a,
+        String? b,
+        int? c,
+        String? d,
+        int? e,
+        String? f,
+        int? g,
+        String? h,
+        int? i,
+        String? j,
+        int? k,
+        String? l,
+      ]) {}
+      for (var arity = 1; arity <= 12; arity++) {
+        for (var index = 0; index < arity; index++) {
+          final position = 'argument ${index + 1} of $arity';
+          expect(
+            acceptsAt<int>(body, index, arity),
+            index.isEven,
+            reason: position,
+          );
+          expect(
+            acceptsAt<String>(body, index, arity),
+            index.isOdd,
+            reason: position,
+          );
+        }
+      }
+      expect(hasArity(body, 13), isFalse);
+      expect(acceptsAt<int>(body, 12, 12), isFalse);
+    },
+  );
+
+  test(
+    'bad parameter patterns are collected in definition order with locations',
+    () {
+      expect(
+        () => load([
+          for (final pattern in <Object>[
+            ['ok', 1],
+            <String>[],
+            '[',
+          ])
+            ParameterType<String>('bad', pattern, (String s) => s),
+        ]),
+        throwsA(
+          isA<GlueException>().having(
+            (e) => '$e',
+            'diagnostics',
+            matches(
+              RegExp(
+                r'3 problems.*regexp must be a String.*support_code_library_test.dart:\d+.*regexp must not be empty.*invalid regexp /\[/',
+                dotAll: true,
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(
+        '${GlueException([const GlueError('no source')])}',
+        'Invalid Cucumber glue (1 problem):\n\n- no source',
+      );
+    },
+  );
+
+  test('diagnostics distinguish glue kinds even with identical names', () {
+    final cell = DataTableType<Color>.cell(
+      Color.new,
+      replaceWithEmptyString: '[blank]',
+    );
+    final table = DataTableType<Color>.table((t) => Color(t.cell(0, 0)));
+    expect(cell.replaceWithEmptyString, '[blank]');
+    expect(
+      () => load([
+        cell,
+        table,
+        cell,
+        table,
+        When('x {int}', () {}),
+        Then('x {int}', () {}),
+        AfterAll((int n) {}, name: 'cleanup'),
+      ]),
+      throwsGlueError(
+        allOf(
+          contains('DataTableType<Color>.cell'),
+          contains('DataTableType<Color>.table'),
+          contains("When('x {int}')"),
+          contains("Then('x {int}')"),
+          contains('AfterAll(cleanup)'),
+        ),
+      ),
+    );
+    expect(HookKind.values.where((k) => k.isStep), [
+      HookKind.beforeStep,
+      HookKind.afterStep,
+    ]);
+  });
+
+  test(
+    'valid native expressions with unsupported capture syntax diagnose the step',
+    () {
+      expect(
+        () => load([Given(RegExp(r'\k<'), () {})]),
+        throwsGlueError(
+          contains(
+            'invalid regular expression: Cannot determine capture groups',
+          ),
+        ),
+      );
+    },
+  );
+
   group('step definitions', () {
     test('accept bodies with and without the World', () {
       final library = load<ShopWorld>([

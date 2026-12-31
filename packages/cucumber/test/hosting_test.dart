@@ -12,9 +12,38 @@ class HostWorld extends World {
 }
 
 void main() {
+  test(
+    'suite declaration diagnoses missing glue and mismatched World factories',
+    () {
+      expect(
+        CucumberSuite<HostWorld>(CucumberOptions()).declare,
+        throwsA(
+          isA<CucumberConfigurationException>().having(
+            (e) => '$e',
+            'diagnostic',
+            startsWith('CucumberConfigurationException: No glue'),
+          ),
+        ),
+      );
+      expect(
+        CucumberSuite<HostWorld>(
+          CucumberOptions(glue: [], world: Object.new),
+        ).declare,
+        throwsA(
+          isA<CucumberConfigurationException>().having(
+            (e) => e.message,
+            'reason',
+            contains('does not create a HostWorld'),
+          ),
+        ),
+      );
+    },
+  );
+
   final declared = <(String, TestLocation, List<String>?, Timeout?)>[];
   final steps = <String>[];
   var checks = 0;
+  var registered = false;
 
   group('declareCucumberSuite', () {
     declareCucumberSuite<HostWorld>(
@@ -28,29 +57,35 @@ void main() {
         suiteName: 'hosting_test',
       ),
       defaultWorld: HostWorld.new,
+      registerHostFailures: (report) => registered = true,
       declareScenario: (name, body, {required location, tags, timeout}) {
         declared.add((name, location, tags, timeout));
         test(name, body, location: location, tags: tags, timeout: timeout);
       },
       afterUserCode: () => checks++,
     );
-  });
 
-  // Check the registered scenarios only after their bodies have run.
-  tearDownAll(() {
-    expect(declared, hasLength(1));
-    final (name, location, tags, timeout) = declared.single;
-    expect(name, 'declared by the host');
-    expect(
-      p.fromUri(location.uri),
-      p.join(p.current, 'test', 'support', 'hosting.feature'),
-    );
-    expect(location.line, 3);
-    expect(tags, isNull);
-    // retry: 1 doubles the timeout, as for package:test tests.
-    expect(timeout, const Timeout.factor(2));
-    expect(steps, ['a step', 'another step']);
-    expect(HostWorld.created, 1);
-    expect(checks, 2, reason: 'afterUserCode runs after each step');
+    // Check only the group that actually ran the registered scenario.
+    tearDownAll(() {
+      expect(declared, hasLength(1));
+      expect(
+        registered,
+        isTrue,
+        reason: 'host failures can be forwarded to the plan',
+      );
+      final (name, location, tags, timeout) = declared.single;
+      expect(name, 'declared by the host');
+      expect(
+        p.fromUri(location.uri),
+        p.join(p.current, 'test', 'support', 'hosting.feature'),
+      );
+      expect(location.line, 3);
+      expect(tags, isNull);
+      // retry: 1 doubles the timeout, as for package:test tests.
+      expect(timeout, const Timeout.factor(2));
+      expect(steps, ['a step', 'another step']);
+      expect(HostWorld.created, 1);
+      expect(checks, 2, reason: 'afterUserCode runs after each step');
+    });
   });
 }

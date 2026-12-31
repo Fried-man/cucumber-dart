@@ -7,6 +7,7 @@ on:
     branches: [main, renovate/**]
     paths:
       - packages/**
+      - tool/**
       - docs/guide/flutter.md
       - pubspec.*
       - analysis_options.yaml
@@ -16,6 +17,7 @@ on:
     branches: [main]
     paths:
       - packages/**
+      - tool/**
       - docs/guide/flutter.md
       - pubspec.*
       - analysis_options.yaml
@@ -57,8 +59,8 @@ jobs:
       - name: Analyze
         run: dart analyze --fatal-infos
 
-      - name: Test
-        run: flutter test
+      - name: Test & require 100% combined widget coverage
+        run: dart ../../tool/coverage.dart
 
       - name: Check Flutter guide
         working-directory: packages/cucumber

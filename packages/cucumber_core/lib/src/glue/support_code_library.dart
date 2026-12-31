@@ -240,7 +240,7 @@ final class _Loader<W extends Object> {
     var groups = 0;
     for (final pattern in patterns) {
       try {
-        groups += TreeRegexp(RegExp(pattern)).root.children.length;
+        groups += TreeRegexp.parameterCount(pattern);
       } on FormatException catch (e) {
         _error(value, 'invalid regexp /$pattern/: ${e.message}');
         return;

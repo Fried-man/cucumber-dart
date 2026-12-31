@@ -21,23 +21,7 @@ final class SourceReference {
   /// traces are unavailable on the current platform).
   static SourceReference? capture() {
     try {
-      final trace = StackTrace.current.toString();
-      // Every glue value is captured, and parsing a whole trace takes about
-      // a millisecond, most of glue loading (docs/performance.md). The user
-      // frame is usually within the first few, so VM traces (`#0 …` lines)
-      // are parsed one frame at a time.
-      if (trace.startsWith('#')) {
-        for (final line in trace.split('\n')) {
-          if (!line.startsWith('#')) continue;
-          final reference = _userFrame(Frame.parseVM(line));
-          if (reference != null) return reference;
-        }
-        return null;
-      }
-      for (final frame in Trace.parse(trace).frames) {
-        final reference = _userFrame(frame);
-        if (reference != null) return reference;
-      }
+      return sourceFromTrace(StackTrace.current.toString());
     } on Object {
       // Stack traces are best effort.
     }
@@ -80,6 +64,23 @@ final class SourceReference {
 
   @override
   int get hashCode => Object.hash(uri, line, column);
+}
+
+/// Finds the first user location in a VM, browser or formatted stack trace.
+SourceReference? sourceFromTrace(String trace) {
+  // Parsing whole VM traces dominates glue loading (docs/performance.md).
+  // Stop parsing as soon as the first user frame is found.
+  final frames = trace.startsWith('#')
+      ? trace
+            .split('\n')
+            .where((line) => line.startsWith('#'))
+            .map(Frame.parseVM)
+      : Trace.parse(trace).frames;
+  for (final frame in frames) {
+    final reference = SourceReference._userFrame(frame);
+    if (reference != null) return reference;
+  }
+  return null;
 }
 
 /// Formats [uri] for messages: `file:` URIs below the current working directory

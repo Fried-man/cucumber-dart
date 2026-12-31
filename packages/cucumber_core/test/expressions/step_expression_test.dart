@@ -3,6 +3,63 @@ import 'package:cucumber_expressions/cucumber_expressions.dart' as ce;
 import 'package:test/test.dart';
 
 void main() {
+  test('rejects unsupported expression values before parsing', () {
+    expect(() => ParameterTypes().compile(42), throwsArgumentError);
+  });
+
+  test(
+    'the expression registry preserves raw captures for World-aware conversion',
+    () {
+      final types = ParameterTypes();
+      const pattern = r'([A-Z]+)-(\d+)';
+      types.define(
+        ParameterTypeDefinition(
+          name: 'sku',
+          regexps: [pattern],
+          typeName: 'String',
+          witness: const TypeWitness<String>(),
+          transform: (values, world) => values.join(),
+        ),
+        [pattern],
+      );
+      final expression = ce.createCucumberExpression(
+        'buy {sku}',
+        types.expressionRegistry,
+      );
+      expect(expression.match('buy ABC-42')!.single.getValue(), ['ABC', '42']);
+      expect(types.byName('sku')!.witness.isNullable, isFalse);
+    },
+  );
+
+  test(
+    'ambiguous legacy escapes cannot silently shift expression arguments',
+    () {
+      final types = ParameterTypes();
+      for (final (name, pattern) in [('left', r'\k<'), ('right', '>')]) {
+        types.define(
+          ParameterTypeDefinition(
+            name: name,
+            regexps: [pattern],
+            typeName: 'String',
+            witness: const TypeWitness<String>(),
+            transform: (values, world) => values.single,
+          ),
+          [pattern],
+        );
+      }
+      expect(
+        () => types.compile('{left}{right}'),
+        throwsA(
+          isA<ce.CucumberExpressionException>().having(
+            (e) => e.message,
+            'diagnostic',
+            contains('1 capture groups but 2 parameter types'),
+          ),
+        ),
+      );
+    },
+  );
+
   test('resolves parameters in order before matching, ignoring escapes', () {
     final expression = ParameterTypes().compile(
       r'I have {int} \{x} {} {word}(s) and {int} more',

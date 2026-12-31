@@ -54,6 +54,123 @@ DataTable table(List<List<String>> rows, [List<Glue> types = const []]) =>
     );
 
 void main() {
+  test(
+    'diff renders typed cells, treats null as blank and rejects non-rows',
+    () {
+      final actual = DataTable([
+        ['1', ''],
+      ]);
+      actual.diff([
+        [1, null],
+      ]);
+      expect(() => actual.diff([1, null]), throwsArgumentError);
+      expect(() => actual.diff('1'), throwsArgumentError);
+      expect(
+        () => actual.diff([
+          [2, null],
+        ]),
+        throwsA(
+          isA<TableDiffException>().having(
+            (e) => e.toString(),
+            'diagnostic',
+            allOf(
+              startsWith('Tables were not identical:\n'),
+              contains('- | 2'),
+              contains('+ | 1'),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+
+  test(
+    'doc strings retain media type as keys but print just their content',
+    () {
+      final json = DocString('{}', mediaType: 'json');
+      expect({
+        json,
+        DocString('{}', mediaType: 'json'),
+        DocString('{}'),
+      }, hasLength(2));
+      expect('$json', '{}');
+    },
+  );
+
+  test(
+    'registered row and cell converters bind typed step arguments',
+    () async {
+      final people = <Person>[];
+      final prices = <Money>[];
+      final run = await runFeature(
+        '''
+Feature: Sales
+  Scenario: Receipt
+    Given customers
+      | Pat | 31 |
+    And prices
+      | 15 |
+      | 27 |
+''',
+        [
+          DataTableType<Person>.row(
+            (row) => Person(row.first, int.parse(row.last)),
+          ),
+          DataTableType<Money>.cell((text) => Money(int.parse(text))),
+          Given('customers', (List<Person> rows) => people.addAll(rows)),
+          Given('prices', (List<Money> cells) => prices.addAll(cells)),
+        ],
+      );
+      expect(run.result.success, isTrue);
+      expect(people, [Person('Pat', 31)]);
+      expect(prices, [Money(15), Money(27)]);
+    },
+  );
+
+  test(
+    'conversion errors distinguish table shape, cell syntax and missing types',
+    () {
+      final data = DataTable([
+        ['true', 'maybe'],
+      ]);
+      Matcher conversion(String text) => throwsA(
+        isA<ConversionException>().having(
+          (e) => e.toString(),
+          'message',
+          contains(text),
+        ),
+      );
+      expect(data.convert<List<bool>>, conversion('2 columns'));
+      expect(data.asList<bool>, conversion('Not a bool'));
+      expect(data.convert<Person>, conversion('DataTableType<Person>'));
+    },
+  );
+
+  test(
+    'doc string binding distinguishes missing and failing transformers',
+    () async {
+      const feature =
+          'Feature: f\n Scenario: s\n  Given price\n   """\n   invalid\n   """';
+      final step = Given('price', (Money money) {});
+      final missing = await runFeature(feature, [step]);
+      expect(
+        missing.result.testCases.single.decisiveStep!.error.toString(),
+        contains('doc string for parameter 1'),
+      );
+      final invalid = await runFeature(feature, [
+        DocStringType<Money>((text) => Money(int.parse(text))),
+        step,
+      ]);
+      expect(
+        invalid.result.testCases.single.decisiveStep!.error,
+        isA<ConversionException>().having(
+          (e) => e.cause,
+          'cause',
+          isFormatException,
+        ),
+      );
+    },
+  );
   test('rejects duplicate headers after conversion and replacement', () {
     final duplicate = throwsA(
       isA<ConversionException>().having(

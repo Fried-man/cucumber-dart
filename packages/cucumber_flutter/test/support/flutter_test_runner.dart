@@ -20,11 +20,23 @@ String projectDirectory(String relative) =>
 Future<FlutterTestRun> runFlutterTest(
   String directory, {
   List<String> arguments = const [],
+  String? coverageName,
   Map<String, String> environment = const {},
 }) async {
   final result = await Process.run(
     'flutter',
-    ['test', '--reporter', 'json', ...arguments],
+    [
+      'test',
+      '--reporter',
+      'json',
+      if (coverageName != null &&
+          Platform.environment.containsKey('COLLECT_COVERAGE')) ...[
+        '--branch-coverage',
+        '--coverage-package=^cucumber_flutter\$',
+        '--coverage-path=${p.join(packageDirectory, 'coverage', '$coverageName.info')}',
+      ],
+      ...arguments,
+    ],
     workingDirectory: directory,
     runInShell: Platform.isWindows,
     includeParentEnvironment: false,

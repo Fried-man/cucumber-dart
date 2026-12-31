@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cucumber_core/engine.dart';
+import 'package:cucumber_messages/cucumber_messages.dart' as messages;
 import 'package:test/test.dart';
 
 import '../support.dart';
@@ -56,7 +57,169 @@ String _describe(PlanNode node, [String indent = '']) {
   return line;
 }
 
+class _BrokenTimer extends CucumberPlatform {
+  final error = UnsupportedError('No monotonic clock');
+
+  @override
+  Stopwatch startStopwatch() => throw error;
+}
+
 void main() {
+  test(
+    'only one host may run a node at a time; late aborts are harmless',
+    () async {
+      final plan = _plan();
+      final node = plan.pickles.first;
+      final first = plan.runPickle(node);
+      await expectLater(plan.runPickle(node), throwsStateError);
+      expect((await first).status, Status.passed);
+      plan.abortPickle(node);
+      expect((await plan.runPickle(node)).status, Status.passed);
+      final result = await plan.finish();
+      expect(result.success, isTrue);
+      expect(result.testCases, hasLength(2));
+    },
+  );
+
+  test('hosts can reproduce a reported order', () {
+    final names = _plan().pickles.map((p) => p.name).toList();
+    for (final order in [
+      PickleOrder.defined,
+      PickleOrder.reverse,
+      RandomOrder(42),
+    ]) {
+      expect(PickleOrder.parse('$order').apply(names), order.apply(names));
+    }
+  });
+
+  test('hosts can identify outline rows even without pickle locations', () {
+    final plan = _plan();
+    final feature = plan.children.single as FeatureNode;
+    final rule = feature.children.last as RuleNode;
+    final outline = rule.children.first;
+    final row = plan.pickles[1];
+    expect(row.index!.feature, same(feature.feature));
+    expect(
+      [feature.keyword, rule.keyword, outline.keyword, row.keyword],
+      ['Feature', 'Rule', 'Scenario Outline', 'Scenario Outline'],
+    );
+    final data = row.pickle.toJson()..remove('location');
+    final pickle = messages.Pickle.fromJson(data);
+    expect(PickleNode(pickle, row.index).location.line, 9);
+    final detached = PickleNode(pickle, null);
+    expect(detached.keyword, 'Scenario');
+    expect(detached.location.line, 1);
+  });
+
+  test('a parse failure points the host to the offending file and line', () {
+    final plan = SuitePlan.create(
+      features: [const FeatureSource('bad.feature', '\nnot a feature')],
+      glue: [],
+    );
+    final node = plan.parseErrors.single;
+    expect(node.keyword, 'Feature');
+    expect(node.name, 'bad.feature');
+    expect(node.location.line, 2);
+  });
+
+  test('rejects foreign nodes and starting an unused closed plan', () async {
+    final plan = _plan();
+    await expectLater(
+      plan.runPickle(_plan().pickles.first),
+      throwsArgumentError,
+    );
+    expect(plan.isStarted, isFalse);
+    await plan.finish();
+    expect(plan.start, throwsStateError);
+  });
+
+  test(
+    'finishing during startup prevents the waiting scenario from running',
+    () async {
+      final plan = _plan();
+      final rejected = expectLater(
+        plan.runPickle(plan.pickles.first),
+        throwsStateError,
+      );
+      final result = await plan.finish();
+      await rejected;
+      expect(result.success, isFalse);
+      expect(result.testCases, isEmpty);
+    },
+  );
+
+  test(
+    'failed setup prevents direct execution but cleanup still runs',
+    () async {
+      final plan = SuitePlan.create(
+        features: [const FeatureSource('shop.feature', _feature)],
+        glue: [BeforeAll(() => throw StateError('offline')), AfterAll(() {})],
+      );
+      final result = await plan.runPickle(plan.pickles.first);
+      expect(result.notRunReason, contains('BeforeAll'));
+      expect(result.attempts, 0);
+      expect(plan.hookResults.single.status, Status.failed);
+      expect((await plan.finish()).success, isFalse);
+      expect(plan.hookResults.last.status, Status.passed);
+    },
+  );
+
+  for (final phase in ['setup', 'step', 'cleanup']) {
+    test(
+      'engine failure during $phase fails the run and closes plugins',
+      () async {
+        final platform = _BrokenTimer();
+        final collector = CollectingPlugin();
+        final plan = SuitePlan.create(
+          features: [const FeatureSource('shop.feature', _feature)],
+          glue: [
+            ..._glue,
+            if (phase == 'setup') BeforeAll(() {}),
+            if (phase == 'cleanup') AfterAll(() {}),
+          ],
+          platform: platform,
+          plugins: [collector],
+        );
+        await plan.start();
+        if (phase == 'step') {
+          await expectLater(
+            plan.runPickle(plan.pickles.first),
+            throwsA(same(platform.error)),
+          );
+        }
+        expect(plan.beforeAllFailed, phase == 'setup');
+        final result = await plan.finish();
+        expect(result.error, same(platform.error));
+        expect(result.success, isFalse);
+        expect(collector.envelopes.last.testRunFinished!.success, isFalse);
+        expect(collector.isClosed, isTrue);
+      },
+    );
+  }
+
+  test(
+    'post-body failures preserve the first error and completed steps',
+    () async {
+      final collector = CollectingPlugin();
+      final plan = _plan(plugins: [collector]);
+      await plan.runPickle(plan.pickles.first);
+      final error = StateError('pending timer');
+      plan.recordHostFailure(error, StackTrace.current);
+      plan.recordHostFailure(StateError('secondary'), StackTrace.current);
+      final result = await plan.finish();
+      expect(result.success, isFalse);
+      expect(result.error, same(error));
+      expect(result.testCases.single.status, Status.passed);
+      expect(
+        collector.envelopes.last.testRunFinished!.message,
+        contains('pending timer'),
+      );
+      expect(
+        () => plan.recordHostFailure(error, StackTrace.current),
+        throwsStateError,
+      );
+    },
+  );
   test('arranges pickles into a tree with short names (design §6)', () {
     final plan = _plan();
     expect(plan.children.map(_describe).join('\n'), '''

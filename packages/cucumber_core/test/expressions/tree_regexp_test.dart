@@ -33,6 +33,22 @@ void _expectConsistent(String pattern, String text) {
 }
 
 void main() {
+  test(
+    'native captures survive when measurement exceeds the VM capture limit',
+    () {
+      // Supported VMs cap captures at 32767 or 65535. Each quantified
+      // capture adds two measuring groups. The zero repeat avoids backtracking.
+      final tree = TreeRegexp(RegExp('(?:${'(x)?' * 22000}){0}(a)'));
+      final match = tree.match('a')!;
+      expect(match.start, 0);
+      expect(match.children, hasLength(22001));
+      expect(match.children.first.value, isNull);
+      expect(match.children.last.value, 'a');
+      expect(match.children.last.start, isNull);
+      expect('${match.children.last}', 'MatchedGroup(a@null, [])');
+    },
+  );
+
   test('legacy numeric escapes retain native matching and values', () {
     final native = RegExp(r'^(a)\2$');
     final tree = TreeRegexp(native);
