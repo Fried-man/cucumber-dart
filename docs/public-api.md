@@ -4,6 +4,9 @@ This inventory covers the five public libraries. Each row lists the names
 introduced there; re-exports carry the same contract. The review covers
 the pre-release API and does not declare a 1.0 freeze.
 
+See the [readiness assessment](api-readiness.md) for comparisons with other
+Cucumber implementations, reproduced issues and proposed release criteria.
+
 ## `package:cucumber_core/cucumber_core.dart`
 
 | Exports | Decision and compatibility concerns |
