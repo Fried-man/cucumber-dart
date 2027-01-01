@@ -20,33 +20,36 @@ void main() {
     addTearDown(() => temp.deleteSync(recursive: true));
     expect(findPackageRoot(p.join(temp.path, '.')), temp.absolute.path);
   });
-  test(
-    'suite declaration diagnoses missing glue and mismatched World factories',
-    () {
-      expect(
-        CucumberSuite<HostWorld>(CucumberOptions()).declare,
-        throwsA(
-          isA<CucumberConfigurationException>().having(
-            (e) => '$e',
-            'diagnostic',
-            startsWith('CucumberConfigurationException: No glue'),
-          ),
+  test('suite declaration diagnoses missing glue', () {
+    expect(
+      CucumberSuite<HostWorld>(CucumberOptions()).declare,
+      throwsA(
+        isA<CucumberConfigurationException>().having(
+          (e) => '$e',
+          'diagnostic',
+          startsWith('CucumberConfigurationException: No glue'),
         ),
-      );
-      expect(
-        () => declareCucumberSuite<HostWorld>(
-          CucumberOptions(glue: [], world: Object.new),
-        ),
-        throwsA(
-          isA<CucumberConfigurationException>().having(
-            (e) => e.message,
-            'reason',
-            contains('does not create a HostWorld'),
-          ),
-        ),
-      );
-    },
-  );
+      ),
+    );
+  });
+
+  group('inferred host World', () {
+    final base = CucumberOptions(
+      features: ['test/support/hosting.feature'],
+      glue: [
+        Given('a step', (_InferredWorld w) => w.started = true),
+        When('another step', (_InferredWorld w) => expect(w.started, isTrue)),
+      ],
+    );
+    final options = base.withWorld(_InferredWorld.new);
+    test('factory determines the World type', () {
+      expect(options, isA<CucumberOptions<_InferredWorld>>());
+    });
+    declareCucumberSuite(
+      options,
+      retryGuard: () => throw StateError('no retries'),
+    );
+  });
 
   test('declaration distinguishes failed discovery from empty selection', () {
     for (final (feature, strict, reason) in [
@@ -124,4 +127,8 @@ void main() {
       );
     });
   });
+}
+
+class _InferredWorld {
+  bool started = false;
 }

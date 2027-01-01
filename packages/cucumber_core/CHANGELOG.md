@@ -1,5 +1,7 @@
 ## 0.0.1 (unreleased)
 
+- `SuitePlan.start()` rejects a closing or closed plan. Repeated lifecycle
+  calls from synchronous observers share the in-flight future.
 - Reject duplicate registration of the same plugin instance within a plan.
 - Initial version: the runner-agnostic engine of Cucumber for Dart.
   - Typed hook constructors: `Before.scenario`, `After.scenario`, `BeforeStep.step`, `AfterStep.step`,

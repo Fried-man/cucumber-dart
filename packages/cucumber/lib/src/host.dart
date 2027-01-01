@@ -145,6 +145,9 @@ final class PackageTestHost {
 /// [location] is the scenario's line in its feature file, [tags] its
 /// Gherkin tags as `package:test` tags (`null` for none) and [timeout] the
 /// timeout for all of its attempts.
+///
+/// Register synchronously, then invoke and await [body] once inside the
+/// native test. Disable native retries: the engine owns scenario retries.
 typedef ScenarioTestDeclarer =
     void Function(
       String name,

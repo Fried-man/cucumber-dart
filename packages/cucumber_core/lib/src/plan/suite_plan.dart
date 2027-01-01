@@ -276,13 +276,16 @@ final class SuitePlan {
   List<StepResult> get hookResults => List.unmodifiable(_hookResults);
 
   /// Starts the run: delivers the buffered messages, emits `testRunStarted`
-  /// and runs the `BeforeAll` hooks. Calling it again returns the same
-  /// future.
+  /// and runs the `BeforeAll` hooks. Calls share one future until [finish]
+  /// is requested. Starting a closing or finished plan throws [StateError].
   Future<void> start() {
-    if (_finishing != null && _starting == null) {
-      throw StateError('The run has finished.');
-    }
-    return _starting ??= _start();
+    if (_finishing != null) throw StateError('The run has finished.');
+    if (_starting case final started?) return started;
+    // Synchronous observers can inspect or re-enter the plan during replay.
+    final pending = Completer<void>();
+    _starting = pending.future;
+    pending.complete(_start());
+    return pending.future;
   }
 
   Future<void> _start() async {
@@ -381,6 +384,7 @@ final class SuitePlan {
   }
 
   /// Stops a case abandoned by a native test timeout or interrupted host.
+  /// A node that is not currently running is ignored.
   void abortPickle(PickleNode node) {
     if (!_running.contains(node)) return;
     final error = StateError('Scenario "${node.displayName}" was interrupted.');
@@ -396,7 +400,14 @@ final class SuitePlan {
   ///
   /// Wait for all scenario bodies before calling this. Any still running
   /// are treated as interrupted and fail the run.
-  Future<TestRunResult> finish() => _finishing ??= _finish();
+  Future<TestRunResult> finish() {
+    if (_finishing case final finished?) return finished;
+    // Aborting active cases can synchronously deliver terminal events.
+    final pending = Completer<TestRunResult>();
+    _finishing = pending.future;
+    pending.complete(_finish());
+    return pending.future;
+  }
 
   Future<TestRunResult> _finish() async {
     try {

@@ -1,5 +1,7 @@
 ## 0.0.1 (unreleased)
 
+- `declareCucumberSuite<W>` takes `CucumberOptions<W>` for static World
+  checking. Use `options.withWorld(factory)` to bind a new World type.
 - Pass `Plugin` instances in `observers:` and report strings in `plugins:`.
   Profiles and environment settings only replace the strings.
 - Use `formatSummaryOf(envelopes)` instead of `formatSummary(query)`. The query alone loses

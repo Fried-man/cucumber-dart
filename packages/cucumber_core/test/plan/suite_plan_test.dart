@@ -66,6 +66,34 @@ class _BrokenTimer extends CucumberPlatform {
 }
 
 void main() {
+  test('synchronous observers see a single published lifecycle', () async {
+    late SuitePlan plan;
+    Future<void>? replay;
+    Future<TestRunResult>? terminal;
+    var closes = 0;
+    plan = _plan(
+      plugins: [
+        CallbackPlugin((message) {
+          if (message.meta != null) {
+            expect(plan.isStarted, isTrue);
+            replay = plan.start();
+          }
+          if (message.testRunFinished != null) terminal = plan.finish();
+        }, onClose: () => closes++),
+      ],
+    );
+    final started = plan.start();
+    await started;
+    expect(replay, same(started));
+    final finished = plan.finish();
+    expect(plan.start, throwsStateError);
+    expect((await finished).success, isTrue);
+    expect(terminal, same(finished));
+    expect(plan.finish(), same(finished));
+    expect(plan.start, throwsStateError);
+    expect(closes, 1);
+  });
+
   test(
     'only one host may run a node at a time; late aborts are harmless',
     () async {

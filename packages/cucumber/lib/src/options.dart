@@ -153,6 +153,28 @@ final class CucumberOptions<W extends Object> {
     scenarioTimeout: other.scenarioTimeout ?? scenarioTimeout,
   );
 
+  /// Copies these settings with a new World factory and inferred World type.
+  /// Hosts can supply a default without widening the type of user factories.
+  CucumberOptions<T> withWorld<T extends Object>(T Function() factory) =>
+      CucumberOptions<T>(
+        glue: glue,
+        world: factory,
+        features: features,
+        tags: tags,
+        names: names,
+        retry: retry,
+        order: order,
+        dryRun: dryRun,
+        failOnEmpty: failOnEmpty,
+        worldParameters: worldParameters,
+        plugins: plugins,
+        observers: observers,
+        suiteName: suiteName,
+        profile: profile,
+        mapTags: mapTags,
+        scenarioTimeout: scenarioTimeout,
+      );
+
   @override
   String toString() {
     final fields = {

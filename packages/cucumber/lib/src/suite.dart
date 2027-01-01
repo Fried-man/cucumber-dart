@@ -116,7 +116,11 @@ final class CucumberSuite<W extends Object> {
 ///   (default: a `DefaultWorld`);
 /// - [declareScenario] declares the test of each scenario (default:
 ///   `package:test`'s `test`);
-/// - [registerHostFailures] installs error forwarding in each feature group;
+/// - [retryGuard] creates a `Before` hook once if the resolved retry count
+///   is positive. The hook runs on every attempt subject to its tags and
+///   order; inspect `Scenario.attempt` to skip the initial attempt.
+/// - [registerHostFailures] installs error forwarding in each feature group.
+///   Forward post-body errors before teardown; completed steps stay intact.
 /// - [afterUserCode] is passed to `SuitePlan.create`: it runs after each
 ///   step and hook body, and an error it throws fails that step or hook.
 ///
@@ -124,7 +128,7 @@ final class CucumberSuite<W extends Object> {
 /// `tearDownAll`, outcomes and reports) is the same as for
 /// [CucumberSuite.declare].
 void declareCucumberSuite<W extends Object>(
-  CucumberOptions<Object> options, {
+  CucumberOptions<W> options, {
   W Function()? defaultWorld,
   ScenarioTestDeclarer declareScenario = declarePackageTest,
   Before Function()? retryGuard,
@@ -138,12 +142,6 @@ void declareCucumberSuite<W extends Object>(
     );
   }
   final world = options.world ?? defaultWorld;
-  if (world != null && world is! W Function()) {
-    throw CucumberConfigurationException(
-      'The world factory (${world.runtimeType}) does not create a $W. Use '
-      'CucumberSuite<YourWorld>(options).',
-    );
-  }
 
   final packageRoot = findPackageRoot(Directory.current.path);
   final platform = IoCucumberPlatform();
@@ -168,7 +166,7 @@ void declareCucumberSuite<W extends Object>(
   final plan = SuitePlan.create<W>(
     features: features.sources,
     glue: [if (config.retry > 0 && retryGuard != null) retryGuard(), ...glue],
-    world: world as W Function()?,
+    world: world,
     options: config.toRunOptions(lines: features.lines),
     plugins: createPlugins(
       config.plugins,

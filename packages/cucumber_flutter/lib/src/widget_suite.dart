@@ -99,17 +99,16 @@ final class CucumberWidgetSuite<W extends Object> {
   /// their `.feature` locations.
   void declare() {
     if (options.world == null) {
-      _declare<FlutterWorld>(DefaultFlutterWorld.new);
+      _declare<FlutterWorld>(options.withWorld(DefaultFlutterWorld.new));
     } else {
-      _declare<W>(null);
+      _declare<W>(options);
     }
   }
 
-  void _declare<V extends Object>(V Function()? defaultWorld) {
+  void _declare<V extends Object>(CucumberOptions<V> resolved) {
     var completedBody = false;
     declareCucumberSuite<V>(
-      options,
-      defaultWorld: defaultWorld,
+      resolved,
       retryGuard: () {
         final reset = resetForRetry;
         if (reset == null) {
