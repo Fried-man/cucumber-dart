@@ -2,6 +2,7 @@ import 'package:cucumber_expressions/cucumber_expressions.dart' as ce;
 import 'package:cucumber_messages/cucumber_messages.dart' as messages;
 
 import '../expressions/parameter_types.dart';
+import '../glue/function_shapes.g.dart' show maxArity;
 
 /// The Dart step keyword for a pickle step [type].
 String snippetKeyword(messages.PickleStepType? type) => switch (type) {
@@ -66,9 +67,20 @@ final class SnippetGenerator {
   List<String> _heads(messages.PickleStep step) {
     final keyword = snippetKeyword(step.type);
     final multiline = _multilineParameters(step.argument);
-    return [
+    final world = [if (worldTypeName != null) '$worldTypeName world'];
+    final available = maxArity - world.length - multiline.length;
+    final heads = [
       for (final expression in _generator.generateExpressions(step.text))
-        "$keyword('${_escape(expression.source)}', (${[if (worldTypeName != null) '$worldTypeName world', ..._parameters(expression), ...multiline].join(', ')}) {",
+        if (expression.parameterTypes.length <= available)
+          "$keyword('${_escape(expression.source)}', (${[...world, ..._parameters(expression), ...multiline].join(', ')}) {",
+    ];
+    if (heads.isNotEmpty) return heads;
+
+    // An anchored literal needs no captures, even when the text contains
+    // expression syntax. Keep the World and multiline arguments intact.
+    final literal = _escape('^${RegExp.escape(step.text)}\$');
+    return [
+      "$keyword(RegExp('$literal'), (${[...world, ...multiline].join(', ')}) {",
     ];
   }
 

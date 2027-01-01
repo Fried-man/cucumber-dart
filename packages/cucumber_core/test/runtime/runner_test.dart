@@ -90,6 +90,51 @@ void main() {
     );
   });
 
+  test('suggestions respect the body limit including World and multiline', () {
+    final generator = SnippetGenerator(
+      ParameterTypes(),
+      worldTypeName: 'CountingWorld',
+    );
+    messages.PickleStep step(int count) => messages.PickleStep(
+      id: 'limit',
+      astNodeIds: const [],
+      text: List.filled(count, '1').join(' '),
+      argument: const messages.PickleStepArgument(
+        docString: messages.PickleDocString(content: 'body', argumentIndex: 0),
+        dataTable: messages.PickleTable(rows: [], argumentIndex: 1),
+      ),
+    );
+    expect(generator.generate(step(9)), contains('int int9, DocString'));
+    expect(
+      generator.generateAll(step(10)).single,
+      startsWith(
+        r"Given(RegExp('^1 1 1 1 1 1 1 1 1 1\$'), "
+        '(CountingWorld world, DocString docString, DataTable dataTable) {',
+      ),
+    );
+  });
+
+  test(
+    'over-limit suggestions match literal step text without captures',
+    () async {
+      const text = r"I've ($) 1 2 3 4 5 6 7 8 9 10 11 12 13";
+      const feature = 'Feature: f\n Scenario: s\n  Given $text';
+      final run = await runFeature(feature, []);
+      expect(
+        run.result.testCases.single.snippets.single,
+        startsWith(
+          r"Given(RegExp('^I\'ve \\(\\\$\\) 1 2 3 4 5 6 7 8 9 10 11 12 13\$'), () {",
+        ),
+      );
+      final matched = await runFeature(feature, [
+        Given(RegExp('^I\'ve \\(\\\$\\) 1 2 3 4 5 6 7 8 9 10 11 12 13\$'), () {
+          throw PendingException();
+        }),
+      ]);
+      expect(matched.statuses.single, [Status.pending]);
+    },
+  );
+
   test(
     'late errors fail the run without attaching to a finished case',
     () async {
