@@ -13,7 +13,7 @@ void main() {
   });
   cucumber(
     features: ['features/more/other.feature'],
-    plugins: [
+    observers: [
       collector,
       CallbackPlugin(
         (_) {},

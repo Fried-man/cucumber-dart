@@ -174,7 +174,7 @@ void main() {
         }),
       ],
       worldParameters: {'label': 'taps'},
-      plugins: [messages],
+      observers: [messages],
       suiteName: 'typed',
     );
   });

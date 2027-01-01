@@ -538,6 +538,16 @@ Feature: f
     expect(run.stepResults.first.exception!.type, 'TimeoutException');
   });
 
+  test('rejects duplicate plugin ownership before any delivery', () {
+    final plugin = CollectingPlugin();
+    expect(
+      () => SuitePlan.create(features: [], glue: [], plugins: [plugin, plugin]),
+      throwsArgumentError,
+    );
+    expect(plugin.envelopes, isEmpty);
+    expect(plugin.isClosed, isFalse);
+  });
+
   test('a broken plugin cannot prevent cleanup or other reports', () async {
     final collector = CollectingPlugin();
     final calls = <String>[];

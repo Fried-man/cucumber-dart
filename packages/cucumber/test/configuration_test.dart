@@ -325,14 +325,17 @@ default:
     test('replace plugin specifications but keep plugin instances', () {
       writeConfig('default:\n  plugins: [message:yaml.ndjson]\n');
       final custom = CollectingPlugin();
-      final code = CucumberOptions(plugins: ['message:code.ndjson', custom]);
+      final code = CucumberOptions(
+        plugins: ['message:code.ndjson'],
+        observers: [custom],
+      );
       expect(resolve(code).plugins, [custom, 'message:yaml.ndjson']);
       expect(resolve(code, {'CUCUMBER_PLUGIN': 'message:env.ndjson'}).plugins, [
         custom,
         'message:env.ndjson',
       ]);
       File(p.join(root.path, 'cucumber.yaml')).deleteSync();
-      expect(resolve(code).plugins, ['message:code.ndjson', custom]);
+      expect(resolve(code).plugins, [custom, 'message:code.ndjson']);
     });
 
     test('blank variables are ignored', () {

@@ -18,6 +18,6 @@ void main() => cucumber(
     'message:build/cucumber/messages.ndjson',
     'html:build/cucumber/report.html',
     'summary',
-    CountingPlugin('build/cucumber/counts.json'),
   ],
+  observers: [CountingPlugin('build/cucumber/counts.json')],
 );

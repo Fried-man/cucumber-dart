@@ -82,7 +82,8 @@ final class ScenarioCounter implements Plugin {
 }
 ```
 
-Plugin instances can only be given in code, in the `plugins` option. They are kept when a profile or
+Pass instances in `observers`, once per suite, before the configured reports in delivery order.
+They are kept when a profile or
 `CUCUMBER_PLUGIN` sets the plugins. Use `message:` and `html:` strings for automatic merging across
 entry files. Direct `NdjsonPlugin` and `HtmlPlugin` instances write their own files; give each a distinct path.
 
@@ -97,7 +98,7 @@ void main() => CucumberSuite(
   shopOptions.merge(
     CucumberOptions(
       features: ['features/cart.feature'],
-      plugins: [ScenarioCounter()],
+      observers: [ScenarioCounter()],
     ),
   ),
 ).declare();

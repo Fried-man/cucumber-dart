@@ -132,14 +132,9 @@ ResolvedConfiguration resolveConfiguration(
   }
 
   var merged = code;
-  // Plugin specifications set by a profile or the environment replace the
-  // ones in code. Plugin instances can only be given in code, so they are
-  // kept.
-  List<Object>? configuredPlugins;
   // Configuration sources cannot supply a factory. Never lets these
   // overlays refine a suite with any World type without widening it.
   void apply(CucumberOptions<Never> options) {
-    configuredPlugins = options.plugins ?? configuredPlugins;
     merged = merged.merge(options);
   }
 
@@ -154,17 +149,6 @@ ResolvedConfiguration resolveConfiguration(
     apply(file.profile(name));
   }
   apply(optionsFromEnvironment(environment));
-  if (configuredPlugins case final plugins?) {
-    merged = merged.merge(
-      CucumberOptions<Never>(
-        plugins: [
-          for (final plugin in code.plugins ?? const <Object>[])
-            if (plugin is Plugin) plugin,
-          ...plugins,
-        ],
-      ),
-    );
-  }
   return _applyDefaults(merged, profiles);
 }
 
@@ -196,7 +180,7 @@ ResolvedConfiguration _applyDefaults(
     dryRun: options.dryRun ?? false,
     failOnEmpty: options.failOnEmpty,
     worldParameters: options.worldParameters ?? const {},
-    plugins: options.plugins ?? const [],
+    plugins: List.unmodifiable([...?options.observers, ...?options.plugins]),
     suiteName: options.suiteName,
     profiles: List.unmodifiable(profiles),
     mapTags: options.mapTags ?? true,

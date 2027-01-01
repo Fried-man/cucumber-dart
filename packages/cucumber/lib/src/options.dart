@@ -37,10 +37,11 @@ final class CucumberOptions<W extends Object> {
   ///   default, fail only if discovery found no feature files.
   /// - [worldParameters]: JSON-like values exposed as `World.parameters`.
   /// - [plugins]: `'message:<path>'` (NDJSON), `'html:<path>'` (HTML report),
-  ///   `'summary'` (printed when the suite ends) or [Plugin] instances. Paths
+  ///   or `'summary'` (printed when the suite ends). Paths
   ///   are relative to the package root. Under `dart test`, `message:` and
   ///   `html:` reports are merged from every suite of the run that writes
   ///   them (design §8.4).
+  /// - [observers]: code-only [Plugin] instances, independent of [plugins].
   /// - [suiteName]: the name of this suite's report part, and the `workerId`
   ///   of its test cases in merged reports. Default: the test file's path
   ///   relative to `test/`, without `.dart`.
@@ -60,7 +61,8 @@ final class CucumberOptions<W extends Object> {
     this.dryRun,
     this.failOnEmpty,
     Map<String, Object?>? worldParameters,
-    List<Object>? plugins,
+    List<String>? plugins,
+    List<Plugin>? observers,
     this.suiteName,
     this.profile,
     this.mapTags,
@@ -71,7 +73,8 @@ final class CucumberOptions<W extends Object> {
        worldParameters = worldParameters == null
            ? null
            : copyWorldParameters(worldParameters, readOnly: true),
-       plugins = _list(plugins);
+       plugins = _list(plugins),
+       observers = _list(observers);
 
   static List<T>? _list<T>(List<T>? list) =>
       list == null ? null : List.unmodifiable(list);
@@ -106,10 +109,12 @@ final class CucumberOptions<W extends Object> {
   /// JSON-like values exposed as `World.parameters`.
   final Map<String, Object?>? worldParameters;
 
-  /// Plugin specifications (`'message:<path>'`, `'html:<path>'`, `'summary'`)
-  /// and [Plugin] instances. Only string specifications participate in
-  /// automatic file merging. Instances own their individual outputs.
-  final List<Object>? plugins;
+  /// Report specifications, replaceable by a profile or the environment.
+  final List<String>? plugins;
+
+  /// Suite-owned observers. Each instance owns its individual output.
+  /// An explicit list in [merge] replaces the list, including an empty list.
+  final List<Plugin>? observers;
 
   /// The name of this suite's report part.
   final String? suiteName;
@@ -141,6 +146,7 @@ final class CucumberOptions<W extends Object> {
     failOnEmpty: other.failOnEmpty ?? failOnEmpty,
     worldParameters: _mergeParameters(worldParameters, other.worldParameters),
     plugins: other.plugins ?? plugins,
+    observers: other.observers ?? observers,
     suiteName: other.suiteName ?? suiteName,
     profile: other.profile ?? profile,
     mapTags: other.mapTags ?? mapTags,
@@ -161,6 +167,7 @@ final class CucumberOptions<W extends Object> {
       'failOnEmpty': ?failOnEmpty,
       if (worldParameters != null) 'worldParameters': '<redacted>',
       'plugins': ?plugins,
+      if (observers != null) 'observers': observers!.length,
       'suiteName': ?suiteName,
       'profile': ?profile,
       'mapTags': ?mapTags,

@@ -14,9 +14,11 @@ final class MessageBus {
   static const _maxBacklog = 4096;
 
   /// Creates a bus delivering to [plugins].
-  MessageBus([List<Plugin> plugins = const []]) : _plugins = [...plugins];
+  MessageBus([List<Plugin> plugins = const []]) {
+    plugins.forEach(addPlugin);
+  }
 
-  final List<Plugin> _plugins;
+  final _plugins = LinkedHashSet<Plugin>.identity();
   final Set<Plugin> _disabled = Set.identity();
   final _queues = Map<Plugin, Queue<messages.Envelope>>.identity();
   final _writes = Map<Plugin, Future<void>>.identity();
@@ -38,7 +40,9 @@ final class MessageBus {
   /// ones will be.
   void addPlugin(Plugin plugin) {
     if (_closed) throw StateError('The message bus is closed.');
-    _plugins.add(plugin);
+    if (!_plugins.add(plugin)) {
+      throw ArgumentError('A plugin instance can only be registered once.');
+    }
   }
 
   /// Emits [envelope]: delivers it now if the bus has started, otherwise

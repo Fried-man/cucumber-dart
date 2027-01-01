@@ -11,7 +11,7 @@ void main() {
           Given('a step passes', () {}),
           if (hook) AfterAll(() => throw StateError('cleanup failed')),
         ],
-        plugins: [
+        observers: [
           if (!hook)
             CallbackPlugin(
               (_) {},

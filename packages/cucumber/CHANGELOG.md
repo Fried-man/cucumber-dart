@@ -1,5 +1,7 @@
 ## 0.0.1 (unreleased)
 
+- Pass `Plugin` instances in `observers:` and report strings in `plugins:`.
+  Profiles and environment settings only replace the strings.
 - Use `formatSummaryOf(envelopes)` instead of `formatSummary(query)`. The query alone loses
   parse errors and step-less failure details. Summaries now report setup, interruption and run errors.
 - `CucumberOptions<W>` carries the inferred World type through `merge` to Dart and Flutter suites.

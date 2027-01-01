@@ -62,6 +62,18 @@ void main() {
       expect(() => options.worldParameters!['x'] = 1, throwsUnsupportedError);
     });
 
+    test('observer ownership is independent of configured reports', () {
+      final plugin = CollectingPlugin();
+      final list = <Plugin>[plugin];
+      final base = CucumberOptions(observers: list);
+      list.clear();
+      final other = base.merge(CucumberOptions(plugins: ['summary']));
+      expect(other.observers, [plugin]);
+      expect(other.observers!.clear, throwsUnsupportedError);
+      expect('$other', contains('observers: 1'));
+      expect(other.merge(CucumberOptions(observers: [])).observers, isEmpty);
+    });
+
     test('merge: values set in the other options win', () {
       final glue = <Glue>[Given('a step', () {})];
       final base = CucumberOptions(

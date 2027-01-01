@@ -24,6 +24,7 @@ variables change a single run without editing files. The examples come from
 | `failOnEmpty` | `failOnEmpty` | `CUCUMBER_FAIL_ON_EMPTY` | Fail if no files are found | Require at least one scenario per suite after Cucumber filtering (`true`), or allow empty suites (`false`) |
 | `worldParameters` | `worldParameters` | `CUCUMBER_WORLD_PARAMETERS` | `{}` | JSON-like values, as `World.parameters` and `TestRun.parameters` |
 | `plugins` | `plugins` | `CUCUMBER_PLUGIN` | none | The reports ([Reports](reports.md)) |
+| `observers` | — | — | none | Suite-owned `Plugin` instances supplied in Dart |
 | `suiteName` | `suiteName` | — | the test file's path below `test/`, without `.dart` | Names the suite in merged reports ([Reports](reports.md)) |
 | `profile` | — | `CUCUMBER_PROFILE` | `default`, if `cucumber.yaml` defines it | The `cucumber.yaml` profiles to apply ([below](#profiles)) |
 | `mapTags` | `mapTags` | — | `true` | Whether Gherkin tags become `package:test` tags ([Running with `dart test`](package-test.md#tags)) |
@@ -53,7 +54,8 @@ Options are merged one source at a time, in the order above:
   `tags: not @wip` in code and `CUCUMBER_FILTER_TAGS=@smoke`, the suite runs `(not @wip) and (@smoke)`.
 - **World parameters are merged key by key**, recursively for nested maps.
 - **Plugins.** `plugins` from a profile or the environment replace the plugin specifications (`'message:…'`, `'html:…'`,
-  `'summary'`) from code, but `Plugin` instances given in code are kept, because they cannot be given anywhere else.
+  `'summary'`) from code. `observers` takes `Plugin` instances in Dart only. Merging an explicit
+  `observers` list replaces that list independently; `[]` clears it.
 
 `CucumberOptions.merge` follows the same rules, so options shared by several entry files can be refined in each
 ([Writing glue](writing-glue.md#sharing-glue-between-entry-files)).

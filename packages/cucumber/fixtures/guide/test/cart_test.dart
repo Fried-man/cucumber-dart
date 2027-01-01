@@ -7,7 +7,7 @@ void main() => CucumberSuite(
   shopOptions.merge(
     CucumberOptions(
       features: ['features/cart.feature'],
-      plugins: [ScenarioCounter()],
+      observers: [ScenarioCounter()],
     ),
   ),
 ).declare();

@@ -93,7 +93,7 @@
 /// - `summary`: failures, counts and snippets for undefined steps, printed
 ///   when the suite ends ([SummaryPlugin], [formatSummaryOf]).
 ///
-/// It also takes [Plugin] instances, such as a [CallbackPlugin] or a
+/// Pass [Plugin] instances in `observers`, such as a [CallbackPlugin] or a
 /// [CollectingPlugin]. Plugins receive `Envelope`s from
 /// `package:cucumber_messages`.
 ///

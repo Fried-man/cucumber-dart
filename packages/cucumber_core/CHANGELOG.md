@@ -1,5 +1,6 @@
 ## 0.0.1 (unreleased)
 
+- Reject duplicate registration of the same plugin instance within a plan.
 - Initial version: the runner-agnostic engine of Cucumber for Dart.
   - Typed hook constructors: `Before.scenario`, `After.scenario`, `BeforeStep.step`, `AfterStep.step`,
     `BeforeAll.run` and `AfterAll.run` infer the context without a parameter annotation.

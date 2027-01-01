@@ -4,15 +4,23 @@ import 'package:cucumber_messages/cucumber_messages.dart' as messages;
 
 /// Receives the Cucumber Messages of a test run.
 ///
+/// Supply a fresh instance once per plan. Registering the same instance
+/// twice throws [ArgumentError]. Allocate resources on the first message:
+/// native filtering can prevent the enclosing scope from running at all.
+///
 /// A delivery failure stops further messages to this plugin. Other plugins
 /// continue receiving messages. The final run result records plugin errors.
+/// Failures writing the terminal envelope or closing observers cannot be
+/// reflected in an already emitted `testRunFinished` or a replay of it.
 abstract interface class Plugin {
   /// Called for each message, in emission order. Return a future to defer
   /// subsequent messages until this write completes. The bus fails a slow
   /// observer if more than 4096 messages accumulate behind a pending write.
   FutureOr<void> onMessage(messages.Envelope envelope);
 
-  /// Called after pending writes finish, even if no messages were sent.
+  /// Called once when the plan finishes, after pending writes finish, even
+  /// after delivery failure or when no messages were sent. Return a future
+  /// for asynchronous cleanup. Observers are closed in registration order.
   FutureOr<void> close();
 }
 

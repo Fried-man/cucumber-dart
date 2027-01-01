@@ -494,7 +494,8 @@ void cucumber<W extends Object>({
   bool? dryRun,
   bool? failOnEmpty,
   Map<String, Object?>? worldParameters,
-  List<Object>? plugins,              // 'message:<path>' | 'html:<path>' | 'summary' | Plugin instances
+  List<String>? plugins,              // 'message:<path>' | 'html:<path>' | 'summary'
+  List<Plugin>? observers,            // Suite-owned instances, code only
   String? suiteName,                  // names this suite's report part (default: the test file name)
   String? profile,                    // cucumber.yaml profile(s), comma separated
   bool? mapTags,                      // Gherkin tags → package:test tags (default: true)
