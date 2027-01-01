@@ -1,5 +1,8 @@
 ## 0.0.1 (unreleased)
 
+- `CucumberOptions<W>` carries the inferred World type through `merge` to Dart and Flutter suites.
+  Pass overrides inline or type separately stored overrides with the same World. Use
+  `CucumberOptions<Never>` for settings shared across unrelated World types.
 - Initial version: the `dart test` host of Cucumber for Dart.
   - `cucumber()`, `CucumberOptions` and `CucumberSuite`: declare Gherkin features as `package:test` tests, with
     groups per feature, rule, outline and examples, test locations at the `.feature` lines, and Gherkin tags as

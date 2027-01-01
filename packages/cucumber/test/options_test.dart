@@ -6,6 +6,15 @@ class _World {}
 
 void main() {
   group('CucumberOptions', () {
+    test('infers the World through overrides and suite construction', () {
+      final base = CucumberOptions(world: _World.new, glue: []);
+      final merged = base.merge(CucumberOptions(tags: '@shop'));
+      final suite = CucumberSuite(merged);
+      final _World world = suite.options.world!();
+      expect(world, isA<_World>());
+      expect(suite.options.tags, '@shop');
+    });
+
     test('freezes parameter trees and redacts diagnostics', () {
       final nested = <String>['secret'];
       final options = CucumberOptions(worldParameters: {'nested': nested});

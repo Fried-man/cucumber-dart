@@ -12,7 +12,7 @@
 /// import 'package:cucumber/hosting.dart';
 /// import 'package:test/test.dart';
 ///
-/// void declareTracedSuite(CucumberOptions options) =>
+/// void declareTracedSuite(CucumberOptions<DefaultWorld> options) =>
 ///     declareCucumberSuite<DefaultWorld>(
 ///       options,
 ///       declareScenario: (name, body, {required location, tags, timeout}) {

@@ -3,6 +3,7 @@ import 'package:test/test.dart' show Timeout;
 
 /// The options of a Cucumber suite (design §4.8, ADR-0012).
 ///
+/// [W] is inferred from [world] and preserved by [merge].
 /// An options value is immutable. Every field is optional: `null` means "not
 /// set here", so values can be layered with [merge]. Unset fields fall back
 /// to the configuration files, the environment and the built-in defaults
@@ -14,11 +15,11 @@ import 'package:test/test.dart' show Timeout;
 /// ```dart
 /// final base = CucumberOptions(glue: shopGlue, world: ShopWorld.new);
 ///
-/// void main() => CucumberSuite<ShopWorld>(
+/// void main() => CucumberSuite(
 ///   base.merge(CucumberOptions(features: ['features/checkout/'])),
 /// ).declare();
 /// ```
-final class CucumberOptions {
+final class CucumberOptions<W extends Object> {
   /// Creates options. Lists and maps are copied.
   ///
   /// - [glue]: steps, hooks and types, in definition order. Code only.
@@ -79,7 +80,7 @@ final class CucumberOptions {
   final List<Glue>? glue;
 
   /// Creates the World for each scenario attempt.
-  final Object Function()? world;
+  final W Function()? world;
 
   /// Feature locations: directories, globs, files and `path:line[:line]`.
   final List<String>? features;
@@ -106,7 +107,8 @@ final class CucumberOptions {
   final Map<String, Object?>? worldParameters;
 
   /// Plugin specifications (`'message:<path>'`, `'html:<path>'`, `'summary'`)
-  /// and [Plugin] instances.
+  /// and [Plugin] instances. Only string specifications participate in
+  /// automatic file merging. Instances own their individual outputs.
   final List<Object>? plugins;
 
   /// The name of this suite's report part.
@@ -127,7 +129,7 @@ final class CucumberOptions {
   /// - [tags] are combined with `and`, so [other] can only narrow the
   ///   selection;
   /// - [worldParameters] are merged key by key (recursively for nested maps).
-  CucumberOptions merge(CucumberOptions other) => CucumberOptions(
+  CucumberOptions<W> merge(CucumberOptions<W> other) => CucumberOptions<W>(
     glue: other.glue ?? glue,
     world: other.world ?? world,
     features: other.features ?? features,

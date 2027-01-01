@@ -64,6 +64,12 @@ List<Glue> glue<W extends FlutterWorld>(List<String> seen) => [
 ];
 
 void main() {
+  test('widget suites infer the World from merged options', () {
+    final base = CucumberOptions(world: MixedWorld.new, glue: []);
+    final suite = CucumberWidgetSuite(base.merge(CucumberOptions(retry: 0)));
+    final MixedWorld world = suite.options.world!();
+    expect(world, isA<FlutterWorld>());
+  });
   final originalReporter = reportTestException;
   tearDownAll(() => expect(reportTestException, same(originalReporter)));
   group('retrying a mounted counter', () {

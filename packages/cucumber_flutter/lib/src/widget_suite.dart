@@ -77,7 +77,7 @@ final class CucumberWidgetSuite<W extends Object> {
   final Future<void> Function(WidgetTester)? resetForRetry;
 
   /// The options given in code.
-  final CucumberOptions options;
+  final CucumberOptions<W> options;
 
   /// Declares the suite in the current test scope, synchronously, so call it
   /// directly from `main()` (or a `group` body).

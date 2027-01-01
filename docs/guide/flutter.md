@@ -157,7 +157,7 @@ void main() => cucumberWidgets(
 );
 ```
 
-`CucumberWidgetSuite<W>(CucumberOptions(...)).declare()` is the same, for options shared between entry files
+`CucumberWidgetSuite(CucumberOptions(...)).declare()` also infers the World for options shared between entry files
 ([Sharing glue between entry files](writing-glue.md#sharing-glue-between-entry-files)). Without a `world`, each
 scenario attempt gets a `DefaultFlutterWorld`, and steps can take a `FlutterWorld`.
 

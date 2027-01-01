@@ -69,18 +69,17 @@ void cucumber<W extends Object>({
 /// A Cucumber suite whose World type is [W] (ADR-0012).
 ///
 /// [W] is the type created by [CucumberOptions.world]; step and hook bodies
-/// that take a World are checked against it. [cucumber] infers it from its
-/// `world` argument, but when using this class directly, pass it explicitly:
+/// that take a World are checked against it. Dart infers it from the options:
 ///
 /// ```dart
-/// void main() => CucumberSuite<ShopWorld>(sharedOptions).declare();
+/// void main() => CucumberSuite(sharedOptions).declare();
 /// ```
 final class CucumberSuite<W extends Object> {
   /// Creates a suite with [options].
   CucumberSuite(this.options);
 
   /// The options given in code.
-  final CucumberOptions options;
+  final CucumberOptions<W> options;
 
   /// Declares the suite in the current `package:test` scope. This is fully
   /// synchronous, so call it directly from `main()` (or a [group] body):
@@ -123,7 +122,7 @@ final class CucumberSuite<W extends Object> {
 /// `tearDownAll`, outcomes and reports) is the same as for
 /// [CucumberSuite.declare].
 void declareCucumberSuite<W extends Object>(
-  CucumberOptions options, {
+  CucumberOptions<Object> options, {
   W Function()? defaultWorld,
   ScenarioTestDeclarer declareScenario = declarePackageTest,
   Before Function()? retryGuard,

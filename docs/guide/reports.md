@@ -83,17 +83,17 @@ final class ScenarioCounter implements Plugin {
 ```
 
 Plugin instances can only be given in code, in the `plugins` option. They are kept when a profile or
-`CUCUMBER_PLUGIN` sets the plugins:
+`CUCUMBER_PLUGIN` sets the plugins. Use `message:` and `html:` strings for automatic merging across
+entry files. Direct `NdjsonPlugin` and `HtmlPlugin` instances write their own files; give each a distinct path.
 
 <!-- excerpt: packages/cucumber/fixtures/guide/test/cart_test.dart -->
 ```dart
 import 'package:cucumber/cucumber.dart';
 
-import 'steps/shop_steps.dart';
 import 'support/options.dart';
 import 'support/scenario_counter.dart';
 
-void main() => CucumberSuite<ShopWorld>(
+void main() => CucumberSuite(
   shopOptions.merge(
     CucumberOptions(
       features: ['features/cart.feature'],

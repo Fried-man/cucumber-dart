@@ -63,7 +63,7 @@ void main() {
 
     test('takes html from code, cucumber.yaml and CUCUMBER_PLUGIN', () {
       List<String> plugins(
-        CucumberOptions code, [
+        CucumberOptions<Object> code, [
         Map<String, String> environment = const {},
       ]) => [
         for (final plugin in createPlugins(
@@ -104,7 +104,7 @@ void main() {
 
     test('takes summary from code, cucumber.yaml and CUCUMBER_PLUGIN', () {
       List<Plugin> plugins(
-        CucumberOptions code, [
+        CucumberOptions<Object> code, [
         Map<String, String> environment = const {},
       ]) => createPlugins(
         resolveConfiguration(

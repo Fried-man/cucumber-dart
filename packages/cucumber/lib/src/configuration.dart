@@ -115,7 +115,7 @@ final class ResolvedConfiguration {
 ///
 /// Throws a [CucumberConfigurationException] for invalid values.
 ResolvedConfiguration resolveConfiguration(
-  CucumberOptions code, {
+  CucumberOptions<Object> code, {
   required String packageRoot,
   required Map<String, String> environment,
 }) {
@@ -136,7 +136,9 @@ ResolvedConfiguration resolveConfiguration(
   // ones in code. Plugin instances can only be given in code, so they are
   // kept.
   List<Object>? configuredPlugins;
-  void apply(CucumberOptions options) {
+  // Configuration sources cannot supply a factory. Never lets these
+  // overlays refine a suite with any World type without widening it.
+  void apply(CucumberOptions<Never> options) {
     configuredPlugins = options.plugins ?? configuredPlugins;
     merged = merged.merge(options);
   }
@@ -154,7 +156,7 @@ ResolvedConfiguration resolveConfiguration(
   apply(optionsFromEnvironment(environment));
   if (configuredPlugins case final plugins?) {
     merged = merged.merge(
-      CucumberOptions(
+      CucumberOptions<Never>(
         plugins: [
           for (final plugin in code.plugins ?? const <Object>[])
             if (plugin is Plugin) plugin,
@@ -167,7 +169,7 @@ ResolvedConfiguration resolveConfiguration(
 }
 
 ResolvedConfiguration _applyDefaults(
-  CucumberOptions options,
+  CucumberOptions<Object> options,
   List<String> profiles,
 ) {
   final retry = options.retry ?? 0;
@@ -204,7 +206,7 @@ ResolvedConfiguration _applyDefaults(
 
 /// The options set by `CUCUMBER_*` variables in [environment] (design §4.9).
 /// Blank variables are ignored.
-CucumberOptions optionsFromEnvironment(Map<String, String> environment) {
+CucumberOptions<Never> optionsFromEnvironment(Map<String, String> environment) {
   String? read(String name) => _nonBlank(environment[name]);
 
   final features = read('CUCUMBER_FEATURES');
@@ -317,7 +319,7 @@ final class ConfigurationFile {
   ///
   /// Throws a [CucumberConfigurationException] if there is no such profile or
   /// it has invalid options.
-  CucumberOptions profile(String name) {
+  CucumberOptions<Never> profile(String name) {
     if (!_profiles.containsKey(name)) {
       throw CucumberConfigurationException(
         'Profile "$name" is not defined in $path. Defined profiles: '
@@ -365,7 +367,7 @@ final class _ProfileReader {
         '$path, profile "$name", $key: $problem',
       );
 
-  CucumberOptions read() {
+  CucumberOptions<Never> read() {
     for (final key in map.keys) {
       if (key == 'glue' || key == 'world') {
         _error('$key', 'can only be set in code.');

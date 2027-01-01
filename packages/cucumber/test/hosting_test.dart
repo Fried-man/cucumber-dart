@@ -34,9 +34,9 @@ void main() {
         ),
       );
       expect(
-        CucumberSuite<HostWorld>(
+        () => declareCucumberSuite<HostWorld>(
           CucumberOptions(glue: [], world: Object.new),
-        ).declare,
+        ),
         throwsA(
           isA<CucumberConfigurationException>().having(
             (e) => e.message,

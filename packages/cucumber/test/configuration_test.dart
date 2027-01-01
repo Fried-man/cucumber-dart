@@ -18,7 +18,7 @@ void main() {
       File(p.join(root.path, name)).writeAsStringSync(yaml);
 
   ResolvedConfiguration resolve(
-    CucumberOptions code, [
+    CucumberOptions<Object> code, [
     Map<String, String> environment = const {},
   ]) => resolveConfiguration(
     code,

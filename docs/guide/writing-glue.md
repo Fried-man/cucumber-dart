@@ -412,17 +412,17 @@ final shopOptions = CucumberOptions(world: ShopWorld.new, glue: shopGlue);
 ```dart
 import 'package:cucumber/cucumber.dart';
 
-import 'steps/shop_steps.dart';
 import 'support/options.dart';
 
-void main() => CucumberSuite<ShopWorld>(
+void main() => CucumberSuite(
   shopOptions.merge(
     CucumberOptions(features: ['features/checkout.feature'], retry: 1),
   ),
 ).declare();
 ```
 
-`cucumber(...)` is shorthand for `CucumberSuite(CucumberOptions(...)).declare()`. With `CucumberSuite`, give the World
-type explicitly (`CucumberSuite<ShopWorld>`): it is the type that the bodies' World parameters are checked against.
+`cucumber(...)` is shorthand for `CucumberSuite(CucumberOptions(...)).declare()`. Dart infers `ShopWorld` from
+`world: ShopWorld.new` and keeps that type through `merge` and `CucumberSuite`. When storing overrides separately,
+use `CucumberOptions<ShopWorld>` for the same World or `CucumberOptions<Never>` for settings shared across Worlds.
 Each entry file runs in its own isolate. When several of them write the same report, the reports are merged
 ([Reports](reports.md#reports-of-several-test-files)).

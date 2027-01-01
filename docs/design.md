@@ -501,9 +501,12 @@ void cucumber<W extends Object>({
   Timeout? scenarioTimeout,
 });
 
-final class CucumberOptions { /* same fields; CucumberOptions merge(CucumberOptions other) */ }
+final class CucumberOptions<W extends Object> {
+  // Same fields; the World factory returns W.
+  CucumberOptions<W> merge(CucumberOptions<W> other);
+}
 final class CucumberSuite<W extends Object> {
-  CucumberSuite(CucumberOptions options);
+  CucumberSuite(CucumberOptions<W> options);
   void declare();
 }
 ```

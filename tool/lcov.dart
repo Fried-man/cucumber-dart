@@ -9,7 +9,7 @@ const _declarations = {
   'lib/cucumber.dart':
       '8366d891417dc07da3eaddd0fc8ef2960cd2b2daa87113d681fd3dc8dfa96b6e',
   'lib/hosting.dart':
-      'b4aaa1e3bfb01c63c0d69960e9f4a6547dd435239f55b0023b31b4d82429a399',
+      '2196aa4604258075e383f04d1d00dffc2909ccbbaa3b8eb32b77f8369debb23b',
   'lib/cucumber_core.dart':
       '5037058ce2a60694569091891392ea32acdcfc016fdb9d75f9989783741a9f41',
   'lib/engine.dart':
