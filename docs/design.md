@@ -902,7 +902,7 @@ abstract interface class Plugin {
   - `You can implement missing steps with the snippets below:` (cucumber-jvm's wording) and the de-duplicated
     Dart snippets, taken from the `suggestion` messages and presented as in §7.5.
 
-  `formatSummary(Query)` (and `formatSummaryOf(envelopes)`) is a pure function of the messages, built on
+  `formatSummaryOf(envelopes)` is a pure function of the messages, built on
   `cucumber_query`, so the merge CLI can reuse it on a merged stream (§8.4). Under `dart test`, each suite prints
   the summary of its own messages (§8.4). A suite that never starts its run prints nothing.
 
@@ -984,7 +984,7 @@ The following are planned after v1:
    merged summary would repeat the earlier suites' results in every later suite's output, and its content would
    depend on which isolates happen to have finished, since no isolate knows whether it is the last one. The
    merged NDJSON and HTML reports have the complete picture, and the merge CLI prints a merged summary
-   (`formatSummary` is a pure function of the messages).
+   (`formatSummaryOf` is a pure function of the messages).
 5. **Suites that never start.** A suite whose tests are all filtered out never runs its Cucumber hooks
    (§6), so it writes no part, takes no lock and rewrites nothing. Its scenarios are not in the merged report;
    the outputs are left as the other suites of the run merged them. If no suite of the run starts, the outputs
@@ -1007,7 +1007,7 @@ The following are planned after v1:
      the same name. Each renaming is reported on stderr (`Note: …`).
    - **Outputs**: `-p`/`--plugin`, repeatable, with the plugin specifications of §8.1: `message:<path>` and
      `html:<path>` (relative to the current directory, written through a temporary file as in item 2) and `summary`
-     (`formatSummary` of the merged stream, on stdout). Without `--plugin`, the summary is printed.
+     (`formatSummaryOf` of the merged stream, on stdout). Without `--plugin`, the summary is printed.
    - The CLI parses every line and rejects empty files, conflicting static identities, malformed tails and
      completed runs with open executions. `--expected-parts N` checks the number of input files. Only live
      merging may ignore an incomplete final line.

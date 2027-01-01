@@ -1,5 +1,7 @@
 ## 0.0.1 (unreleased)
 
+- Use `formatSummaryOf(envelopes)` instead of `formatSummary(query)`. The query alone loses
+  parse errors and step-less failure details. Summaries now report setup, interruption and run errors.
 - `CucumberOptions<W>` carries the inferred World type through `merge` to Dart and Flutter suites.
   Pass overrides inline or type separately stored overrides with the same World. Use
   `CucumberOptions<Never>` for settings shared across unrelated World types.

@@ -1,10 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:cucumber/cucumber.dart';
 import 'package:cucumber/src/summary.dart' show formatDuration;
 import 'package:cucumber_core/engine.dart';
 import 'package:cucumber_messages/cucumber_messages.dart' as messages;
-import 'package:cucumber_query/cucumber_query.dart';
 import 'package:test/test.dart';
 
 import '../../cucumber_core/test/compatibility/kit.dart';
@@ -129,7 +129,162 @@ Future<List<messages.Envelope>> _cck(String name) =>
     kit.sample(name).messages.toList();
 
 void main() {
-  group('formatSummary', () {
+  group('non-step failures', () {
+    const empty = FeatureSource(
+      'empty.feature',
+      'Feature: F\n Scenario: empty',
+    );
+    const one = FeatureSource(
+      'one.feature',
+      'Feature: F\n Scenario: s\n  Given ok',
+    );
+
+    test('empty World failures survive replay, retries and merging', () async {
+      for (final recover in [false, true]) {
+        final printed = <String>[];
+        final collector = CollectingPlugin();
+        var count = 0;
+        final result = await const SerialHost().run(
+          SuitePlan.create(
+            features: [empty],
+            glue: [],
+            plugins: [
+              collector,
+              SummaryPlugin(output: printed.add),
+            ],
+            options: const RunOptions(retry: 1),
+            world: () {
+              if (count++ == 0 || !recover) throw StateError('no world');
+              return DefaultWorld();
+            },
+          ),
+        );
+        expect(result.success, recover);
+        final summary = printed.single;
+        expect(summary, formatSummaryOf(collector.envelopes));
+        expect(
+          summary,
+          formatSummaryOf(
+            mergeReportParts([ReportPart('empty', collector.envelopes)]),
+          ),
+        );
+        expect(summary, contains('World creation failed: Bad state: no world'));
+        expect(summary, contains('(attempt 1, retried)'));
+        expect(
+          summary,
+          contains('1 scenario (1 ${recover ? 'passed' : 'failed'})\n0 steps'),
+        );
+        expect(summary.contains('Failures:'), !recover);
+      }
+    });
+
+    test('parse errors retain the feature location and diagnostic', () async {
+      final events = await _run({'bad.feature': 'This is not Gherkin'}, []);
+      final error = events.map((e) => e.parseError).nonNulls.first;
+      final summary = formatSummaryOf(events);
+      expect(summary, contains('Parse error # bad.feature:1'));
+      expect(summary, contains(error.message.split('\n').first));
+      expect(summary, contains('0 scenarios\n0 steps'));
+    });
+
+    test(
+      'host, late and observer failures leave completed steps intact',
+      () async {
+        for (final cause in ['host', 'late', 'observer']) {
+          final printed = <String>[];
+          final release = Completer<void>();
+          final error = StateError('$cause failed');
+          final plan = SuitePlan.create(
+            features: [one],
+            glue: [
+              Given('ok', () {
+                if (cause == 'late') {
+                  unawaited(release.future.then<void>((_) => throw error));
+                }
+              }),
+            ],
+            plugins: [
+              SummaryPlugin(output: printed.add),
+              if (cause == 'observer') CallbackPlugin((_) => throw error),
+            ],
+          );
+          await plan.runPickle(plan.pickles.single);
+          if (cause == 'host') {
+            plan.recordHostFailure(error, StackTrace.current);
+          }
+          release.complete();
+          await Future<void>.delayed(Duration.zero);
+          expect((await plan.finish()).success, isFalse);
+          expect(printed.single, contains('Test run failed\n   $error'));
+          expect(
+            printed.single,
+            contains('1 scenario (1 passed)\n1 step (1 passed)'),
+          );
+        }
+      },
+    );
+
+    test('a failed step and cleanup both appear', () async {
+      final text = await _summarise(
+        {'a.feature': one.data},
+        [
+          Given('ok', () => throw StateError('original')),
+          AfterStep.step((s) => throw StateError('cleanup')),
+        ],
+      );
+      expect(text, contains('original'));
+      expect(text, contains('Additional failure in "ok"'));
+      expect(text, contains('cleanup'));
+    });
+
+    test('missing results and interrupted attempts are never passes', () async {
+      final events = await _run(
+        {'one.feature': one.data},
+        [Given('ok', () {})],
+      );
+      for (final filtered in [
+        events.where((e) => e.testStepFinished == null),
+        events.where((e) => e.testCaseFinished == null),
+      ]) {
+        expect(formatSummaryOf(filtered), contains('Incomplete scenario'));
+        expect(formatSummaryOf(filtered), contains('1 scenario (1 unknown)'));
+      }
+      final retry = await _run(
+        {'one.feature': one.data},
+        [Given('ok', () => throw StateError('boom'))],
+        retry: 1,
+      );
+      final cut = retry.takeWhile((e) => e.testCaseStarted?.attempt != 1);
+      expect(
+        formatSummaryOf(cut),
+        contains('Missing final attempt after retry'),
+      );
+    });
+
+    test('unexplained and exception-only run failures are visible', () {
+      for (final exception in [
+        null,
+        const messages.Exception(type: 'RuntimeError'),
+        const messages.Exception(type: 'RuntimeError', message: 'dead worker'),
+      ]) {
+        final summary = formatSummaryOf([
+          messages.Envelope(
+            testRunFinished: messages.TestRunFinished(
+              success: false,
+              exception: exception,
+              timestamp: const messages.Timestamp(seconds: 1, nanos: 0),
+            ),
+          ),
+        ]);
+        expect(
+          summary,
+          contains(exception?.message ?? exception?.type ?? 'Test run failed'),
+        );
+      }
+    });
+  });
+
+  group('formatSummaryOf', () {
     test(
       'reports failed hooks even when the definitions are missing',
       () async {
@@ -467,7 +622,6 @@ Feature: Outline
 0 steps
 <duration>''');
       expect(formatSummaryOf(const []), '0 scenarios\n0 steps');
-      expect(formatSummary(Query()), '0 scenarios\n0 steps');
     });
 
     test('reports the run duration and the time spent in steps', () {

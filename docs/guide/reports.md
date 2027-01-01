@@ -227,5 +227,6 @@ Each artifact is downloaded into its own directory, `parts/cucumber-parts-<shard
 `package:cucumber` exports the functions behind these reports, for tools that process messages:
 
 - `mergeReportParts(parts)` merges the messages of several suites (`ReportPart`s) into one stream;
-- `formatSummaryOf(envelopes)` formats the summary of a stream, and `formatSummary(query)` the summary of a
-  [`cucumber_query`](https://github.com/cucumber/query/tree/bb19bb661b4f96badc0d309b426b37a6ba498234/dart) `Query`.
+- `formatSummaryOf(envelopes)` formats a single run or merged stream. Pass the original messages so the
+  formatter can see parse errors, failed World creation and retries without steps. Run failures appear
+  separately from completed scenario counts. An interrupted scenario has an unknown outcome.

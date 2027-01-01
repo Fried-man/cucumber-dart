@@ -300,6 +300,11 @@ void main() {
       );
       final unfinished = ReportPart('cart', cart.envelopes.take(cut + 1));
       final merged = mergeReportParts([unfinished, search]);
+      expect(formatSummaryOf(merged), contains('suite "cart" did not finish'));
+      expect(
+        formatSummaryOf(mergeReportParts([unfinished])),
+        contains('Test run did not finish'),
+      );
 
       final finished = _of(merged, (e) => e.testRunFinished).single;
       expect(finished.success, isFalse);
@@ -593,7 +598,7 @@ void main() {
         // The summary counts both parts.
         final scenarios = 2 * singleAttempts.length;
         expect(
-          formatSummary(query),
+          formatSummaryOf(merged),
           matches(RegExp('(^|\\n)$scenarios scenarios?( |\\n|\$)')),
         );
       });

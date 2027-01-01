@@ -91,7 +91,7 @@
 /// - `message:<path>`: the Cucumber Messages as NDJSON ([NdjsonPlugin]);
 /// - `html:<path>`: a standalone HTML report ([HtmlPlugin]);
 /// - `summary`: failures, counts and snippets for undefined steps, printed
-///   when the suite ends ([SummaryPlugin], [formatSummary]).
+///   when the suite ends ([SummaryPlugin], [formatSummaryOf]).
 ///
 /// It also takes [Plugin] instances, such as a [CallbackPlugin] or a
 /// [CollectingPlugin]. Plugins receive `Envelope`s from
@@ -115,4 +115,4 @@ export 'src/merge.dart' show ReportPart, mergeReportParts;
 export 'src/options.dart' show CucumberOptions;
 export 'src/plugins.dart' show HtmlPlugin, NdjsonPlugin;
 export 'src/suite.dart' show CucumberSuite, cucumber;
-export 'src/summary.dart' show SummaryPlugin, formatSummary, formatSummaryOf;
+export 'src/summary.dart' show SummaryPlugin, formatSummaryOf;

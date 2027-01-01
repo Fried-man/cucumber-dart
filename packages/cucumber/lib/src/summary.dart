@@ -6,7 +6,7 @@ import 'package:cucumber_query/cucumber_query.dart';
 /// Prints a summary of the run when the suite ends (design §8.2, ADR-0009).
 /// Its plugin specification is `summary`.
 ///
-/// The summary is [formatSummary] of the messages the plugin received:
+/// The summary is [formatSummaryOf] the messages the plugin received:
 /// failures and warnings with their locations, the scenario and step counts,
 /// the duration, and the Dart snippets for undefined steps. Under `dart test`
 /// it is printed from `tearDownAll`, so the test reporter shows it.
@@ -20,32 +20,25 @@ final class SummaryPlugin implements Plugin {
     : _output = output ?? print;
 
   final void Function(String summary) _output;
-  Query? _query;
+  _SummaryFormatter? _summary;
 
   @override
   void onMessage(messages.Envelope envelope) {
-    (_query ??= Query()).update(envelope);
+    (_summary ??= _SummaryFormatter()).update(envelope);
   }
 
   @override
   void close() {
-    final query = _query;
-    _query = null;
-    if (query != null) _output(formatSummary(query));
+    final summary = _summary;
+    _summary = null;
+    if (summary != null) _output(summary.format());
   }
 
   @override
   String toString() => 'summary';
 }
 
-/// [formatSummary] of [envelopes].
-String formatSummaryOf(Iterable<messages.Envelope> envelopes) {
-  final query = Query();
-  envelopes.forEach(query.update);
-  return formatSummary(query);
-}
-
-/// Summarises the messages indexed by [query] for people, following
+/// Summarises a single run or merged stream of [envelopes], following
 /// cucumber-js's summary formatter (design §8.2):
 ///
 /// ```text
@@ -76,8 +69,8 @@ String formatSummaryOf(Iterable<messages.Envelope> envelopes) {
 /// - **Undefined parameter types** come first, as in cucumber-js.
 /// - **Failures** are what fails the run (design §5.7): final attempts that
 ///   ended FAILED, AMBIGUOUS, UNDEFINED or PENDING, and failed test run
-///   hooks. Unlike cucumber-js, which is not strict-only, PENDING is a
-///   failure.
+///   hooks. Parse errors, interrupted attempts and run-level errors are
+///   reported even when there is no failing step.
 /// - **Warnings** are the other non-passing scenarios: attempts that will be
 ///   retried and final attempts that ended SKIPPED.
 /// - Each scenario is named with the long naming strategy of
@@ -95,7 +88,11 @@ String formatSummaryOf(Iterable<messages.Envelope> envelopes) {
 ///
 /// This is a pure function of the messages, so a merged report can reuse it
 /// (design §8.4).
-String formatSummary(Query query) => _SummaryFormatter(query).format();
+String formatSummaryOf(Iterable<messages.Envelope> envelopes) {
+  final summary = _SummaryFormatter();
+  envelopes.forEach(summary.update);
+  return summary.format();
+}
 
 typedef _Status = messages.TestStepResultStatus;
 
@@ -122,9 +119,27 @@ const Set<_Status> _failing = {
 const _naming = NamingStrategy.long();
 
 final class _SummaryFormatter {
-  _SummaryFormatter(this.query);
+  final query = Query();
+  // Query omits parse errors, step-less attachments and retried starts.
+  final _parseErrors = <messages.ParseError>[];
+  final _attempts = <messages.TestCaseStarted>[];
+  final _worldErrors = <String, String>{};
 
-  final Query query;
+  void update(messages.Envelope envelope) {
+    query.update(envelope);
+    if (envelope.parseError case final error?) _parseErrors.add(error);
+    if (envelope.testCaseStarted case final start?) _attempts.add(start);
+    // The engine reports World setup before any test step. A normal step
+    // attachment, even a stack trace, must never change the result.
+    if (envelope.attachment case messages.Attachment(
+      testCaseStartedId: final id?,
+      testStepId: null,
+      mediaType: 'text/x.cucumber.stacktrace+plain',
+      :final body,
+    ) when body.startsWith('World creation failed: ')) {
+      _worldErrors[id] = body;
+    }
+  }
 
   /// Snippets for undefined steps, in order of first appearance.
   final Set<String> _snippets = {};
@@ -133,6 +148,14 @@ final class _SummaryFormatter {
     final retried = _retriedAttemptsByTestCaseId();
     final failures = <String>[];
     final warnings = <String>[];
+    for (final error in _parseErrors) {
+      final location = _sourceLocation(error.source);
+      failures.add(
+        '${failures.length + 1}) Parse error'
+        '${location == null ? '' : ' # $location'}\n'
+        '${_indent(error.message, '   ')}',
+      );
+    }
     final afterAll = <messages.TestRunHookFinished>[];
     for (final hook in query.findAllTestRunHookFinished()) {
       if (!_failing.contains(hook.result.status)) continue;
@@ -147,7 +170,7 @@ final class _SummaryFormatter {
     final stepCounts = <_Status, int>{};
     for (final attempt in query.findAllTestCaseStarted()) {
       for (final earlier
-          in retried[attempt.testCaseId] ??
+          in retried.remove(attempt.testCaseId) ??
               const <messages.TestCaseStarted>[]) {
         warnings.add(
           _formatAttempt(warnings.length + 1, earlier, retried: true),
@@ -163,12 +186,39 @@ final class _SummaryFormatter {
       }
       if (_failing.contains(status)) {
         failures.add(_formatAttempt(failures.length + 1, attempt));
+      } else if (status == _Status.unknown) {
+        failures.add(
+          '${_formatAttempt(failures.length + 1, attempt)}\n   Incomplete scenario',
+        );
       } else if (status == _Status.skipped) {
         warnings.add(_formatAttempt(warnings.length + 1, attempt));
       }
     }
+    for (final attempts in retried.values) {
+      for (final attempt in attempts) {
+        warnings.add(
+          _formatAttempt(warnings.length + 1, attempt, retried: true),
+        );
+      }
+      failures.add('${failures.length + 1}) Missing final attempt after retry');
+    }
     for (final hook in afterAll) {
       failures.add(_formatTestRunHook(failures.length + 1, hook));
+    }
+    final end = query.findTestRunFinished();
+    if (end == null && query.findTestRunStarted() != null) {
+      failures.add('${failures.length + 1}) Test run did not finish');
+    } else if (end != null && !end.success) {
+      final diagnostic = end.message?.trim();
+      final detail = diagnostic == null || diagnostic.isEmpty
+          ? end.exception?.message ?? end.exception?.type
+          : diagnostic;
+      if (detail != null || failures.isEmpty) {
+        failures.add(
+          '${failures.length + 1}) Test run failed'
+          '${detail == null ? '' : '\n${_indent(detail, '   ')}'}',
+        );
+      }
     }
 
     final sections = [
@@ -189,13 +239,9 @@ final class _SummaryFormatter {
 
   /// The attempts that will be retried, in attempt order, by test case ID.
   Map<String, List<messages.TestCaseStarted>> _retriedAttemptsByTestCaseId() {
-    final seen = <String>{};
     final byTestCaseId = <String, List<messages.TestCaseStarted>>{};
-    for (final finished in query.findAllTestStepFinished()) {
-      if (!seen.add(finished.testCaseStartedId)) continue;
-      final attempt = query.findTestCaseStartedBy(finished);
-      if (attempt != null &&
-          (query.findTestCaseFinishedBy(attempt)?.willBeRetried ?? false)) {
+    for (final attempt in _attempts) {
+      if (query.findTestCaseFinishedBy(attempt)?.willBeRetried ?? false) {
         byTestCaseId.putIfAbsent(attempt.testCaseId, () => []).add(attempt);
       }
     }
@@ -205,14 +251,18 @@ final class _SummaryFormatter {
     return byTestCaseId;
   }
 
-  /// The most severe status of [attempt]'s steps. An attempt without steps
-  /// passed once it finished (as in cucumber-js and the core).
+  /// A successful empty scenario has a finish, no setup error and no steps.
   _Status _statusOf(messages.TestCaseStarted attempt) {
-    final result = query.findMostSevereTestStepResultBy(attempt);
-    if (result != null) return result.status;
-    return query.findTestCaseFinishedBy(attempt) == null
-        ? _Status.unknown
-        : _Status.passed;
+    if (_worldErrors.containsKey(attempt.id)) return _Status.failed;
+    final status = query.findMostSevereTestStepResultBy(attempt)?.status;
+    if (_failing.contains(status)) return status!;
+    if (query.findTestCaseFinishedBy(attempt) == null) return _Status.unknown;
+    final planned = query.findTestCaseBy(attempt)?.testSteps.length;
+    if (planned != null &&
+        query.findTestStepFinishedAndTestStepBy(attempt).length < planned) {
+      return _Status.unknown;
+    }
+    return status ?? _Status.passed;
   }
 
   static bool _isPickleStep(messages.TestStep testStep) =>
@@ -295,7 +345,11 @@ final class _SummaryFormatter {
       0,
       (width, row) => row.$1.value.length > width ? row.$1.value.length : width,
     );
-    final lines = ['$prefix$header'];
+    final lines = [
+      '$prefix$header',
+      if (rows.isEmpty && _worldErrors[attempt.id] != null)
+        _indent(_worldErrors[attempt.id]!, indent),
+    ];
     for (final (status, text, location, message) in rows) {
       lines.add(
         '$indent${status.value.padRight(width)} $text'
@@ -303,6 +357,16 @@ final class _SummaryFormatter {
       );
       if (message != null) {
         lines.add(_indent(message, ' ' * (indent.length + width + 3)));
+      }
+    }
+    for (final (finished, _) in query.findTestStepFinishedAndTestStepBy(
+      attempt,
+    )) {
+      for (final attachment in query.findAttachmentsBy(finished)) {
+        if (attachment.mediaType == 'text/x.cucumber.stacktrace+plain' &&
+            attachment.body.startsWith('Additional failure in "')) {
+          lines.add(_indent(attachment.body, indent));
+        }
       }
     }
     return lines.join('\n');

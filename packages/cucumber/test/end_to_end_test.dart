@@ -469,7 +469,10 @@ void main() {
         allOf([
           startsWith(
             'Failures:\n\n'
-            '1) Scenario: Shop - failing (attempt 2) # '
+            '1) Parse error # features/broken.feature:4\n',
+          ),
+          contains(
+            '2) Scenario: Shop - failing (attempt 2) # '
             'features/shop.feature:12\n'
             '   PASSED  Given a shop # features/shop.feature:6\n',
           ),
@@ -478,12 +481,12 @@ void main() {
             'features/shop.feature:14\n'
             '             Bad state: boom\n',
           ),
-          contains('2) Scenario: Shop - pending # features/shop.feature:17\n'),
+          contains('3) Scenario: Shop - pending # features/shop.feature:17\n'),
           contains(
-            '3) Scenario: Shop - undefined # features/shop.feature:20\n',
+            '4) Scenario: Shop - undefined # features/shop.feature:20\n',
           ),
           contains(
-            '4) Scenario: Shop - ambiguous # features/shop.feature:24\n',
+            '5) Scenario: Shop - ambiguous # features/shop.feature:24\n',
           ),
           contains(
             'Warnings:\n\n'
