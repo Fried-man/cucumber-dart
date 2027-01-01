@@ -16,7 +16,7 @@
 ///     if (w.cukes != cukes) throw StateError('${w.cukes} cukes');
 ///   }),
 ///   Then('my belly should growl', () => pending()),
-///   Before((Scenario s) => log('Starting ${s.name}')),
+///   Before.scenario((s) => log('Starting ${s.name}')),
 /// ];
 /// ```
 ///

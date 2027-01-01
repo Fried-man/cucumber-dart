@@ -17,13 +17,8 @@ class ShopWorld extends World {
 
 // #docregion types
 final shopTypes = <Glue>[
-  // {money}: two capture groups, so the transformer takes two Strings.
-  ParameterType<Money>('money', r'€(\d+)\.(\d{2})', (
-    String euros,
-    String cents,
-  ) {
-    return Money(int.parse(euros) * 100 + int.parse(cents));
-  }),
+  // {money}: Dart infers Money from the factory's return type.
+  ParameterType.single('money', r'€\d+\.\d{2}', Money.parse),
   // {product}: the transformer can take the World first.
   ParameterType<Product>('product', r'"([^"]*)"', (ShopWorld w, String name) {
     return w.catalogue[name] ?? (throw ArgumentError('No product "$name"'));
@@ -120,12 +115,12 @@ final checkoutSteps = <Glue>[
 
 // #docregion hooks
 final shopHooks = <Glue>[
-  BeforeAll((TestRun run) {
+  BeforeAll.run((run) {
     // The default when no profile sets the world parameter.
     run.parameters['currency'] ??= 'EUR';
   }, name: 'default currency'),
-  Before((ShopWorld w, Scenario s) {
-    w.log('Starting "${s.name}", attempt ${s.attempt + 1}');
+  Before.scenario((s) {
+    s.log('Starting "${s.name}", attempt ${s.attempt + 1}');
   }, name: 'log the scenario'),
   Before(
     () => Future<void>.delayed(const Duration(milliseconds: 10)),
@@ -133,7 +128,7 @@ final shopHooks = <Glue>[
     name: 'warm up the payment service',
     order: 10,
   ),
-  AfterStep((Step step) {
+  AfterStep.step((step) {
     if (step.status == Status.failed) log('Failed: ${step.text}');
   }),
   After((ShopWorld w, Scenario s) {
@@ -141,7 +136,7 @@ final shopHooks = <Glue>[
       w.attach('${w.cart.receipt()}', mediaType: 'text/plain');
     }
   }),
-  AfterAll((TestRun run) {
+  AfterAll.run((run) {
     run.log('Currency: ${run.parameters['currency']}');
   }),
 ];

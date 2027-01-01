@@ -107,7 +107,8 @@ A body takes these positional parameters, in this order:
 2. one parameter for each parameter of the expression;
 3. the step's data table or doc string, if it has one.
 
-The types are checked when the glue loads: `{int}` needs a parameter that accepts an `int`, and the World parameter
+Annotate step parameters explicitly. Dart cannot infer them from the expression string. The engine checks the
+types when the glue loads: `{int}` needs a parameter that accepts an `int`, and the World parameter
 must accept the suite's World type. Bodies can be `async`: the step finishes when the returned `Future` completes.
 Return values are ignored.
 
@@ -124,13 +125,8 @@ turns the match into a `T`:
 <!-- excerpt: packages/cucumber/fixtures/guide/test/steps/shop_steps.dart#types -->
 ```dart
 final shopTypes = <Glue>[
-  // {money}: two capture groups, so the transformer takes two Strings.
-  ParameterType<Money>('money', r'€(\d+)\.(\d{2})', (
-    String euros,
-    String cents,
-  ) {
-    return Money(int.parse(euros) * 100 + int.parse(cents));
-  }),
+  // {money}: Dart infers Money from the factory's return type.
+  ParameterType.single('money', r'€\d+\.\d{2}', Money.parse),
   // {product}: the transformer can take the World first.
   ParameterType<Product>('product', r'"([^"]*)"', (ShopWorld w, String name) {
     return w.catalogue[name] ?? (throw ArgumentError('No product "$name"'));
@@ -260,17 +256,19 @@ anywhere else. Without a `world` option, steps that take a World receive a `Defa
 
 ## Hooks
 
-Hooks run code around scenarios, steps and the whole run:
+Hooks run code around scenarios, steps and the whole run. Prefer `.scenario`, `.step` or `.run` when
+you only need the context. Dart infers the callback parameter and checks member access. In the general
+`Before((s) => ...)` form, an untyped `s` receives the World. Use `Before.scenario((s) => ...)` for a scenario.
 
 <!-- excerpt: packages/cucumber/fixtures/guide/test/steps/shop_steps.dart#hooks -->
 ```dart
 final shopHooks = <Glue>[
-  BeforeAll((TestRun run) {
+  BeforeAll.run((run) {
     // The default when no profile sets the world parameter.
     run.parameters['currency'] ??= 'EUR';
   }, name: 'default currency'),
-  Before((ShopWorld w, Scenario s) {
-    w.log('Starting "${s.name}", attempt ${s.attempt + 1}');
+  Before.scenario((s) {
+    s.log('Starting "${s.name}", attempt ${s.attempt + 1}');
   }, name: 'log the scenario'),
   Before(
     () => Future<void>.delayed(const Duration(milliseconds: 10)),
@@ -278,7 +276,7 @@ final shopHooks = <Glue>[
     name: 'warm up the payment service',
     order: 10,
   ),
-  AfterStep((Step step) {
+  AfterStep.step((step) {
     if (step.status == Status.failed) log('Failed: ${step.text}');
   }),
   After((ShopWorld w, Scenario s) {
@@ -286,7 +284,7 @@ final shopHooks = <Glue>[
       w.attach('${w.cart.receipt()}', mediaType: 'text/plain');
     }
   }),
-  AfterAll((TestRun run) {
+  AfterAll.run((run) {
     run.log('Currency: ${run.parameters['currency']}');
   }),
 ];
@@ -298,11 +296,8 @@ final shopHooks = <Glue>[
 | `BeforeStep`, `AfterStep` | Before and after each step. A skipped, pending or failed guard stops later guards and the body. `AfterStep` still sees that outcome. | `()`, `(World)`, `(Step)`, `(World, Step)` |
 | `BeforeAll`, `AfterAll` | Once, before the first scenario and after the last one | `()`, `(TestRun)` |
 
-For a hook that only needs its context, use `Before.scenario((s) => log(s.name))`,
-`BeforeStep.step((step) => log(step.text))` or `BeforeAll.run((run) => log('${run.parameters}'))`.
-The corresponding `After.scenario`, `AfterStep.step` and `AfterAll.run` constructors work the same way.
-Dart infers the parameter type. With the unnamed scenario and step hook constructors, a single required
-parameter that accepts both the World and the context (including an untyped parameter) receives the World.
+With the unnamed scenario and step hook constructors, a single required parameter that accepts both
+the World and the context receives the World.
 
 - **`tags`** is a tag expression that selects the scenarios the hook runs for, such as `'@slow'` or
   `'@db and not @readonly'`. Test-run hooks have no tags.

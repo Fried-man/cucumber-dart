@@ -23,7 +23,7 @@
 ///   Then('my belly should contain {int} cukes', (BellyWorld w, int cukes) {
 ///     expect(w.cukes, cukes);
 ///   }),
-///   Before((Scenario s) => log('Starting ${s.name}')),
+///   Before.scenario((s) => log('Starting ${s.name}')),
 /// ];
 /// ```
 ///

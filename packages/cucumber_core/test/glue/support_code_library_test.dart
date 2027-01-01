@@ -396,6 +396,14 @@ void main() {
       );
     });
 
+    test('single infers the result type used for step validation', () {
+      final color = ParameterType.single('color', 'red', Color.new);
+      expect(
+        () => load([color, Given('{color}', (String value) {})]),
+        throwsGlueError(contains('parameter 1 must accept Color')),
+      );
+    });
+
     test('check steps against the declared type', () {
       expect(
         () => load([
