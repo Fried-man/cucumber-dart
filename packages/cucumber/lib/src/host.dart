@@ -12,8 +12,8 @@ import 'package:test/test.dart';
 ///   line, so IDEs can navigate to it.
 /// - Gherkin tags that are valid `package:test` tags become test tags (unless
 ///   [mapTags] is `false`).
-/// - [setUpAll] starts the run and [tearDownAll] finishes it. Both only run
-///   when at least one test runs.
+/// - The first selected feature's [setUpAll] or a parse-error test starts
+///   the run. [tearDownAll] finishes it only if it started.
 /// - Each test runs its pickle and reports the final attempt: PASSED passes,
 ///   SKIPPED is marked skipped, PENDING, UNDEFINED and AMBIGUOUS fail with a
 ///   [TestFailure], and FAILED rethrows the original error.
@@ -25,6 +25,7 @@ final class PackageTestHost {
     this.mapTags = true,
     this.scenarioTimeout,
     this.declareScenario = declarePackageTest,
+    this.registerHostFailures,
   });
 
   /// The directory feature URIs are relative to.
@@ -40,10 +41,15 @@ final class PackageTestHost {
   /// Declares the test of each scenario (and example row).
   final ScenarioTestDeclarer declareScenario;
 
+  /// Installs host error handling inside each feature's test scope.
+  final void Function(void Function(Object, StackTrace))? registerHostFailures;
+
   /// Registers [plan] synchronously. The test framework runs it later.
   void declare(SuitePlan plan) {
-    var beforeAllHooks = 0;
-    setUpAll(() async {
+    // A suite can share its parent scope with unrelated tests. Start from
+    // the first selected feature, keeping the original full test names.
+    Future<void> start() async {
+      if (plan.isStarted) return;
       final order = plan.options.order;
       if (order is RandomOrder) {
         print(
@@ -52,13 +58,24 @@ final class PackageTestHost {
         );
       }
       await plan.start();
-      beforeAllHooks = plan.hookResults.length;
-    });
+    }
+
+    // Only suppress hook diagnostics in teardown once a scenario has
+    // actually reported them. A parse-error test can run on its own.
+    var reportedHooks = 0;
+    Future<void> runScenario(PickleNode node) async {
+      addTearDown(() => plan.abortPickle(node));
+      final result = await plan.runPickle(node);
+      final hooks = plan.hookResults;
+      reportedHooks = hooks.length;
+      reportResult(result, testRunHooks: hooks);
+    }
+
     tearDownAll(() async {
+      if (!plan.isStarted) return;
       final result = await plan.finish();
-      final afterAll = result.hooks.skip(beforeAllHooks);
       final failures = [
-        for (final hook in afterAll)
+        for (final hook in result.hooks.skip(reportedHooks))
           if (hook.status.isFailure) hook,
       ];
       if (failures.isNotEmpty) {
@@ -75,37 +92,38 @@ final class PackageTestHost {
     });
 
     final timeout = attemptsTimeout(scenarioTimeout, plan.options.retry + 1);
-    for (final node in plan.children) {
-      _declare(plan, node, timeout);
+    void declareNode(PlanNode node) {
+      final location = testLocation(node);
+      switch (node) {
+        case PlanGroup(:final children):
+          group(node.displayName, location: location, () {
+            if (node is FeatureNode) {
+              setUpAll(start);
+              registerHostFailures?.call(plan.recordHostFailure);
+            }
+            for (final child in children) {
+              declareNode(child);
+            }
+          });
+        case ParseErrorNode():
+          test(node.displayName, location: location, retry: 0, () async {
+            await start();
+            fail('${node.uri} could not be parsed:\n${node.message}');
+          });
+        case PickleNode():
+          final tags = mapTags ? testTags(node.tags) : const <String>[];
+          declareScenario(
+            node.displayName,
+            () => runScenario(node),
+            location: location,
+            tags: tags.isEmpty ? null : tags,
+            timeout: timeout,
+          );
+      }
     }
-  }
 
-  void _declare(SuitePlan plan, PlanNode node, Timeout? timeout) {
-    final location = testLocation(node);
-    switch (node) {
-      case PlanGroup(:final children):
-        group(node.displayName, location: location, () {
-          for (final child in children) {
-            _declare(plan, child, timeout);
-          }
-        });
-      case ParseErrorNode():
-        test(node.displayName, location: location, retry: 0, () {
-          fail('${node.uri} could not be parsed:\n${node.message}');
-        });
-      case PickleNode():
-        final tags = mapTags ? testTags(node.tags) : const <String>[];
-        declareScenario(
-          node.displayName,
-          () async {
-            addTearDown(() => plan.abortPickle(node));
-            final result = await plan.runPickle(node);
-            reportResult(result, testRunHooks: plan.hookResults);
-          },
-          location: location,
-          tags: tags.isEmpty ? null : tags,
-          timeout: timeout,
-        );
+    for (final node in plan.children) {
+      declareNode(node);
     }
   }
 

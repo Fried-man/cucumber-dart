@@ -47,6 +47,18 @@ void main() {
     },
   );
 
+  test('failOnEmpty follows configuration precedence', () {
+    expect(resolve(CucumberOptions()).failOnEmpty, isNull);
+    final code = CucumberOptions(failOnEmpty: false);
+    expect(resolve(code).failOnEmpty, isFalse);
+    writeConfig('default:\n  failOnEmpty: true');
+    expect(resolve(code).failOnEmpty, isTrue);
+    expect(
+      resolve(code, {'CUCUMBER_FAIL_ON_EMPTY': 'false'}).failOnEmpty,
+      isFalse,
+    );
+  });
+
   test('numeric suite IDs and fractional timeouts survive YAML conversion', () {
     writeConfig('default:\n  suiteName: 42\n  scenarioTimeout: 1.25');
     final config = resolve(CucumberOptions());

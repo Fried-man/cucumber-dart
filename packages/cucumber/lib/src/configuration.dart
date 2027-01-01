@@ -36,6 +36,7 @@ final class ResolvedConfiguration {
     required this.retry,
     required this.order,
     required this.dryRun,
+    required this.failOnEmpty,
     required this.worldParameters,
     required this.plugins,
     required this.suiteName,
@@ -61,6 +62,9 @@ final class ResolvedConfiguration {
 
   /// Whether this is a dry run.
   final bool dryRun;
+
+  /// Null rejects empty discovery but allows filters to select no scenarios.
+  final bool? failOnEmpty;
 
   /// The world parameters.
   final Map<String, Object?> worldParameters;
@@ -188,6 +192,7 @@ ResolvedConfiguration _applyDefaults(
     retry: retry,
     order: order,
     dryRun: options.dryRun ?? false,
+    failOnEmpty: options.failOnEmpty,
     worldParameters: options.worldParameters ?? const {},
     plugins: options.plugins ?? const [],
     suiteName: options.suiteName,
@@ -206,7 +211,18 @@ CucumberOptions optionsFromEnvironment(Map<String, String> environment) {
   final tags = read('CUCUMBER_FILTER_TAGS');
   final name = read('CUCUMBER_FILTER_NAME');
   final plugins = read('CUCUMBER_PLUGIN');
-  final dryRun = read('CUCUMBER_EXECUTION_DRY_RUN');
+  bool? boolean(String key) {
+    final value = read(key);
+    return switch (value?.toLowerCase()) {
+      null => null,
+      'true' => true,
+      'false' => false,
+      _ => throw CucumberConfigurationException(
+        '$key must be true or false, got "$value".',
+      ),
+    };
+  }
+
   final order = read('CUCUMBER_EXECUTION_ORDER');
   final retry = read('CUCUMBER_EXECUTION_RETRY');
   final parameters = read('CUCUMBER_WORLD_PARAMETERS');
@@ -216,16 +232,8 @@ CucumberOptions optionsFromEnvironment(Map<String, String> environment) {
     tags: tags,
     names: name == null ? null : [name],
     plugins: plugins == null ? null : _splitList(plugins),
-    dryRun: dryRun == null
-        ? null
-        : switch (dryRun.toLowerCase()) {
-            'true' => true,
-            'false' => false,
-            _ => throw CucumberConfigurationException(
-              'CUCUMBER_EXECUTION_DRY_RUN must be true or false, got '
-              '"$dryRun".',
-            ),
-          },
+    dryRun: boolean('CUCUMBER_EXECUTION_DRY_RUN'),
+    failOnEmpty: boolean('CUCUMBER_FAIL_ON_EMPTY'),
     order: order,
     retry: retry == null
         ? null
@@ -335,6 +343,7 @@ const Set<String> profileOptionNames = {
   'retry',
   'order',
   'dryRun',
+  'failOnEmpty',
   'worldParameters',
   'plugins',
   'suiteName',
@@ -375,6 +384,7 @@ final class _ProfileReader {
       retry: _int('retry'),
       order: _string('order'),
       dryRun: _bool('dryRun'),
+      failOnEmpty: _bool('failOnEmpty'),
       worldParameters: _map('worldParameters'),
       plugins: _strings('plugins'),
       suiteName: _string('suiteName'),

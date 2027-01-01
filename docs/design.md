@@ -492,6 +492,7 @@ void cucumber<W extends Object>({
   int? retry,                         // extra attempts for FAILED test cases
   String? order,                      // 'defined' | 'reverse' | 'random' | 'random:<seed>'
   bool? dryRun,
+  bool? failOnEmpty,
   Map<String, Object?>? worldParameters,
   List<Object>? plugins,              // 'message:<path>' | 'html:<path>' | 'summary' | Plugin instances
   String? suiteName,                  // names this suite's report part (default: the test file name)
@@ -545,6 +546,7 @@ ci:
 | `CUCUMBER_FILTER_NAME` | Regex on pickle names |
 | `CUCUMBER_PLUGIN` | Plugins, comma separated |
 | `CUCUMBER_EXECUTION_DRY_RUN` | `true` / `false` |
+| `CUCUMBER_FAIL_ON_EMPTY` | `true` requires a scenario per suite before native filtering; `false` allows empty discovery. Unset rejects only empty discovery. |
 | `CUCUMBER_EXECUTION_ORDER` | `defined` / `reverse` / `random[:seed]` |
 | `CUCUMBER_EXECUTION_RETRY` | Integer |
 | `CUCUMBER_WORLD_PARAMETERS` | JSON object |
@@ -730,8 +732,9 @@ actually ran.
 
 ### Run-level messages
 
-`setUpAll` and `tearDownAll` only run when at least one test in the suite runs. Static messages are buffered until
-`setUpAll`, so an entry file that is filtered out completely writes nothing.
+The first selected feature's `setUpAll` starts the run once. A selected parse-error test can also start it.
+The enclosing `tearDownAll` finishes only a started run. Unrelated tests in the same scope cannot trigger
+suite hooks or flush buffered messages.
 
 ---
 
@@ -978,7 +981,7 @@ The following are planned after v1:
    depend on which isolates happen to have finished, since no isolate knows whether it is the last one. The
    merged NDJSON and HTML reports have the complete picture, and the merge CLI prints a merged summary
    (`formatSummary` is a pure function of the messages).
-5. **Suites that never start.** A suite whose tests are all filtered out never runs `setUpAll`/`tearDownAll`
+5. **Suites that never start.** A suite whose tests are all filtered out never runs its Cucumber hooks
    (§6), so it writes no part, takes no lock and rewrites nothing. Its scenarios are not in the merged report;
    the outputs are left as the other suites of the run merged them. If no suite of the run starts, the outputs
    are not written at all (any report from an earlier run stays).

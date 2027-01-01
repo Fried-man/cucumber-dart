@@ -247,8 +247,7 @@ void main() {
     expect(
       [
         for (final test in run.tests.values)
-          if (!test.name.startsWith('(') && !test.name.startsWith('loading'))
-            '${test.outcome} ${test.name}',
+          if (!test.hidden) '${test.outcome} ${test.name}',
       ],
       ['passed Outcomes passed'],
     );

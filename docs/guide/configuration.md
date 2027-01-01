@@ -21,6 +21,7 @@ variables change a single run without editing files. The examples come from
 | `retry` | `retry` | `CUCUMBER_EXECUTION_RETRY` | `0` | Extra attempts for failed scenarios. Native `@Retry` is disabled on scenario tests; `--no-retry` only affects native retries. |
 | `order` | `order` | `CUCUMBER_EXECUTION_ORDER` | `defined` | `defined`, `reverse`, `random` or `random:<seed>` |
 | `dryRun` | `dryRun` | `CUCUMBER_EXECUTION_DRY_RUN` | `false` | Reports the steps without running any step or hook ([below](#dry-run)) |
+| `failOnEmpty` | `failOnEmpty` | `CUCUMBER_FAIL_ON_EMPTY` | Fail if no files are found | Require at least one scenario per suite after Cucumber filtering (`true`), or allow empty suites (`false`) |
 | `worldParameters` | `worldParameters` | `CUCUMBER_WORLD_PARAMETERS` | `{}` | JSON-like values, as `World.parameters` and `TestRun.parameters` |
 | `plugins` | `plugins` | `CUCUMBER_PLUGIN` | none | The reports ([Reports](reports.md)) |
 | `suiteName` | `suiteName` | — | the test file's path below `test/`, without `.dart` | Names the suite in merged reports ([Reports](reports.md)) |
@@ -110,6 +111,12 @@ CUCUMBER_FILTER_TAGS="@shop and not @slow" dart test
 CUCUMBER_FILTER_NAME="^paying" dart test
 CUCUMBER_FEATURES=features/cart.feature:13 dart test
 ```
+
+By default, a suite fails to load if discovery finds no feature files, including when a glob matches nothing.
+If files exist, Cucumber filters can select zero scenarios. For CI, set `CUCUMBER_FAIL_ON_EMPTY=true` to
+require a match in **each** suite. Set `failOnEmpty: false` to allow even an empty directory or unmatched glob.
+Parse errors still produce failing tests. This check happens before the runner applies `--name`, `--tags` or
+sharding. When the runner selects only unrelated tests, the suite runs no hooks and writes no reports.
 
 ### Feature locations
 

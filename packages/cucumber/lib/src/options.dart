@@ -32,6 +32,8 @@ final class CucumberOptions {
   /// - [retry]: extra attempts for FAILED scenarios. Default: 0.
   /// - [order]: `defined` (default), `reverse`, `random` or `random:<seed>`.
   /// - [dryRun]: report the steps without running any user code.
+  /// - [failOnEmpty]: fail declaration if no scenarios are selected. By
+  ///   default, fail only if discovery found no feature files.
   /// - [worldParameters]: JSON-like values exposed as `World.parameters`.
   /// - [plugins]: `'message:<path>'` (NDJSON), `'html:<path>'` (HTML report),
   ///   `'summary'` (printed when the suite ends) or [Plugin] instances. Paths
@@ -55,6 +57,7 @@ final class CucumberOptions {
     this.retry,
     this.order,
     this.dryRun,
+    this.failOnEmpty,
     Map<String, Object?>? worldParameters,
     List<Object>? plugins,
     this.suiteName,
@@ -96,6 +99,9 @@ final class CucumberOptions {
   /// Whether to report the steps without running any user code.
   final bool? dryRun;
 
+  /// Whether to reject an empty selection before native test filtering.
+  final bool? failOnEmpty;
+
   /// JSON-like values exposed as `World.parameters`.
   final Map<String, Object?>? worldParameters;
 
@@ -130,6 +136,7 @@ final class CucumberOptions {
     retry: other.retry ?? retry,
     order: other.order ?? order,
     dryRun: other.dryRun ?? dryRun,
+    failOnEmpty: other.failOnEmpty ?? failOnEmpty,
     worldParameters: _mergeParameters(worldParameters, other.worldParameters),
     plugins: other.plugins ?? plugins,
     suiteName: other.suiteName ?? suiteName,
@@ -149,6 +156,7 @@ final class CucumberOptions {
       'retry': ?retry,
       'order': ?order,
       'dryRun': ?dryRun,
+      'failOnEmpty': ?failOnEmpty,
       if (worldParameters != null) 'worldParameters': '<redacted>',
       'plugins': ?plugins,
       'suiteName': ?suiteName,

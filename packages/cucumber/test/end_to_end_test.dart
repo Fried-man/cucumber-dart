@@ -38,6 +38,79 @@ void _clean() {
 }
 
 void main() {
+  group('suite selection', () {
+    const probe = 'probes/selection_test.dart';
+    const missing = 'features/missing_*.feature';
+
+    test(
+      'parse-only run reports syntax and unreported hook failures',
+      () async {
+        final run = await runDartTest(
+          _fixture,
+          arguments: [probe],
+          environment: {
+            'CUCUMBER_FEATURES': 'features/broken.feature',
+            'CUCUMBER_FAIL_ON_EMPTY': 'true',
+          },
+          coverageName: 'parse_only',
+        );
+        expect(run.exitCode, 1, reason: run.describe());
+        final errors = run.tests.values.expand((t) => t.errors).join('\n');
+        expect(errors, contains('could not be parsed'));
+        expect(errors, contains('unexpected setup'));
+        expect(errors, contains('unexpected cleanup'));
+      },
+    );
+
+    test('unmatched glob fails even with a passing sibling', () async {
+      final run = await runDartTest(
+        _fixture,
+        arguments: [probe],
+        environment: {'CUCUMBER_FEATURES': missing},
+        coverageName: 'missing_features',
+      );
+      expect(run.exitCode, 1, reason: run.describe());
+      expect(run.stdout, contains('No feature files found for [$missing]'));
+    });
+
+    test('strict selection rejects unmatched filters', () async {
+      final run = await runDartTest(
+        _fixture,
+        arguments: [probe],
+        environment: {
+          'CUCUMBER_FILTER_TAGS': '@missing',
+          'CUCUMBER_FAIL_ON_EMPTY': 'true',
+        },
+        coverageName: 'strict_selection',
+      );
+      expect(run.exitCode, 1, reason: run.describe());
+      expect(run.stdout, contains('No scenarios selected'));
+    });
+
+    for (final (name, arguments, environment) in [
+      ('native', ['-n', 'unrelated'], const <String, String>{}),
+      ('tags', const <String>[], {'CUCUMBER_FILTER_TAGS': '@missing'}),
+      (
+        'allowed',
+        const <String>[],
+        {'CUCUMBER_FEATURES': missing, 'CUCUMBER_FAIL_ON_EMPTY': 'false'},
+      ),
+    ]) {
+      test('$name: sibling runs without suite hooks', () async {
+        final run = await runDartTest(
+          _fixture,
+          arguments: [...arguments, probe],
+          environment: environment,
+          coverageName: 'selection_$name',
+        );
+        expect(run.exitCode, 0, reason: run.describe());
+        expect(run.tests.values.map((t) => t.name), contains('unrelated'));
+        expect(run.stdout, isNot(contains('setup ran')));
+        expect(run.featureTests, isEmpty);
+      });
+    }
+  });
+
   test(
     'teardown reports hook and observer failures in their own suites',
     () async {

@@ -39,6 +39,7 @@ void cucumber<W extends Object>({
   int? retry,
   String? order,
   bool? dryRun,
+  bool? failOnEmpty,
   Map<String, Object?>? worldParameters,
   List<Object>? plugins,
   String? suiteName,
@@ -55,6 +56,7 @@ void cucumber<W extends Object>({
     retry: retry,
     order: order,
     dryRun: dryRun,
+    failOnEmpty: failOnEmpty,
     worldParameters: worldParameters,
     plugins: plugins,
     suiteName: suiteName,
@@ -88,8 +90,8 @@ final class CucumberSuite<W extends Object> {
   /// 2. finds and reads the feature files;
   /// 3. parses them, loads the glue, and filters and orders the scenarios;
   /// 4. declares a group per feature, rule, scenario outline and examples, a
-  ///    test per scenario or example row, and a `setUpAll`/`tearDownAll`
-  ///    pair that starts and finishes the run.
+  ///    test per scenario or example row, and lifecycle hooks that start
+  ///    and finish the run only if a Cucumber test is selected.
   ///
   /// The `message:` and `html:` outputs are merged reports (design §8.4):
   /// the suite writes its messages to a report part in
@@ -110,6 +112,7 @@ final class CucumberSuite<W extends Object> {
 ///   (default: a `DefaultWorld`);
 /// - [declareScenario] declares the test of each scenario (default:
 ///   `package:test`'s `test`);
+/// - [registerHostFailures] installs error forwarding in each feature group;
 /// - [afterUserCode] is passed to `SuitePlan.create`: it runs after each
 ///   step and hook body, and an error it throws fails that step or hook.
 ///
@@ -171,12 +174,24 @@ void declareCucumberSuite<W extends Object>(
     platform: platform,
     afterUserCode: afterUserCode,
   );
-  registerHostFailures?.call(plan.recordHostFailure);
+  if (plan.pickles.isEmpty && plan.parseErrors.isEmpty) {
+    final noFiles = features.sources.isEmpty;
+    if (config.failOnEmpty ?? noFiles) {
+      throw CucumberConfigurationException(
+        noFiles
+            ? 'No feature files found for ${config.features}.'
+            : 'No scenarios selected from ${config.features}. '
+                  'Check the tag, name and line filters.',
+      );
+    }
+    return;
+  }
   PackageTestHost(
     packageRoot: packageRoot,
     mapTags: config.mapTags,
     scenarioTimeout: config.scenarioTimeout,
     declareScenario: declareScenario,
+    registerHostFailures: registerHostFailures,
   ).declare(plan);
 }
 

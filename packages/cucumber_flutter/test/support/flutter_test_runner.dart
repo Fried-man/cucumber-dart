@@ -97,6 +97,7 @@ final class FlutterTestRun {
       case 'testDone':
         tests[event['testID']! as int]!
           ..result = event['result']! as String
+          ..hidden = event['hidden'] == true
           ..skipped = event['skipped']! as bool;
       case 'error':
         tests[event['testID']! as int]!.errors.add('${event['error']}');
@@ -168,6 +169,9 @@ class Reported {
 final class ReportedTest extends Reported {
   /// Reads [json].
   ReportedTest(super.json);
+
+  /// The runner hides successful loading and lifecycle events.
+  bool hidden = false;
 
   /// `success`, `failure` or `error`; `null` if it never finished.
   String? result;
