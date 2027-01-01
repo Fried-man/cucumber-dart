@@ -1227,7 +1227,7 @@ at the entry file), the summary of each suite, and, without `CUCUMBER_RUN_ID`, o
 file and one merged NDJSON and HTML report. They also check `--tags` and that the example app passes with its
 reports (the M7 exit criterion). The guide page [`guide/flutter.md`](guide/flutter.md) is excerpted from the example
 app, and `test/docs_test.dart` runs its `flutter` commands when the Flutter SDK is on the PATH. The `test-flutter` job
-(Flutter 3.44.1 and stable) analyzes, tests and documents `cucumber_flutter` and runs that page's checks; the other
+(Flutter 3.44.0 and stable) analyzes, tests and documents `cucumber_flutter` and runs that page's checks; the other
 jobs skip it.
 
 ### 14.1 Publishing

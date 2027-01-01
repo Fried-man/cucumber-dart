@@ -27,6 +27,8 @@ The packages are not on pub.dev yet ([design §14.1](docs/design.md#141-publishi
 From the repository root, run `dart pub get --enforce-lockfile`, `dart format --output=none --set-exit-if-changed .`
 and `dart analyze --fatal-infos`. CI uses Dart 3.14.0 for formatting. When updating dependencies, resolve the
 root `pubspec.lock` with Dart 3.9.0 so the minimum SDK can use it too.
+The engine alone supports Dart 3.8.0. CI runs its public example in a standalone consumer on that SDK,
+separate from workspace dependency resolution. Widget tests run on Flutter 3.44.0 and stable.
 
 Run the coverage checks from the respective package directories:
 

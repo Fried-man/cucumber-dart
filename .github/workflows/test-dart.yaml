@@ -27,6 +27,40 @@ on:
       - .github/**
 
 jobs:
+  core-minimum-sdk:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
+        with:
+          sdk: "3.8.0"
+      # Only the engine supports 3.8. Resolve a consumer outside the 3.9
+      # workspace, without its lockfile or development dependencies.
+      - name: Run the public engine example as a standalone consumer
+        shell: bash
+        run: |
+          cd "$(mktemp -d)"
+          core="$(realpath --relative-to=. "$GITHUB_WORKSPACE/packages/cucumber_core")"
+          cat > pubspec.yaml <<EOF
+          name: core_consumer
+          publish_to: none
+          environment:
+            sdk: ^3.8.0
+          dependencies:
+            cucumber_core:
+              path: "$core"
+          EOF
+          cp "$GITHUB_WORKSPACE/packages/cucumber_core/example/cucumber_core_example.dart" .
+          dart pub get
+          dart analyze --fatal-infos
+          dart run cucumber_core_example.dart | tee results.txt
+          grep -Fx 'PASSED: a few cukes' results.txt
+          grep -Fx 'UNDEFINED: a song' results.txt
+
   test-dart:
     runs-on: ${{ matrix.os }}
     permissions:
