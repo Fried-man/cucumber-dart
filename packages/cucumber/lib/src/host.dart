@@ -13,7 +13,7 @@ import 'package:test/test.dart';
 /// - Gherkin tags that are valid `package:test` tags become test tags (unless
 ///   [mapTags] is `false`).
 /// - The first selected feature's [setUpAll] or a parse-error test starts
-///   the run. [tearDownAll] finishes it only if it started.
+///   the run. [tearDownAll] closes plugins even if only sibling tests ran.
 /// - Each test runs its pickle and reports the final attempt: PASSED passes,
 ///   SKIPPED is marked skipped, PENDING, UNDEFINED and AMBIGUOUS fail with a
 ///   [TestFailure], and FAILED rethrows the original error.
@@ -72,7 +72,7 @@ final class PackageTestHost {
     }
 
     tearDownAll(() async {
-      if (!plan.isStarted) return;
+      // Finishing an unstarted plan only closes its plugins.
       final result = await plan.finish();
       final failures = [
         for (final hook in result.hooks.skip(reportedHooks))

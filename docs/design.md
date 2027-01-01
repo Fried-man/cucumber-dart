@@ -733,8 +733,9 @@ actually ran.
 ### Run-level messages
 
 The first selected feature's `setUpAll` starts the run once. A selected parse-error test can also start it.
-The enclosing `tearDownAll` finishes only a started run. Unrelated tests in the same scope cannot trigger
-suite hooks or flush buffered messages.
+The enclosing `tearDownAll` finishes the plan. For an unstarted plan this only closes the plugins;
+unrelated tests in the same scope cannot trigger suite hooks or generate reports. Plugins should open
+resources lazily because a fully filtered native scope has no teardown.
 
 ---
 

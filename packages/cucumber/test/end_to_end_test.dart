@@ -106,6 +106,7 @@ void main() {
         expect(run.exitCode, 0, reason: run.describe());
         expect(run.tests.values.map((t) => t.name), contains('unrelated'));
         expect(run.stdout, isNot(contains('setup ran')));
+        expect(run.stdout, contains('closed without messages'));
         expect(run.featureTests, isEmpty);
       });
     }

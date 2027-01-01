@@ -98,7 +98,9 @@ timeout covers every attempt ([Configuration](configuration.md#timeouts)).
 `dart test --name`, `--plain-name`, `--tags`, `--exclude-tags` and sharding select which declared tests run. The
 scenarios of the tests that do not run are left out of the reports: a scenario is only reported once it starts. If
 no test of an entry file runs, its `setUpAll` and `tearDownAll` do not run either, so its `BeforeAll` and `AfterAll`
-hooks do not run and it writes no report.
+hooks do not run and it writes no report. If an unrelated test runs in the same scope, its `tearDownAll`
+still closes the suite's plugins, including when Cucumber filters selected no scenarios. Allocate plugin
+resources on the first message. A scope that `package:test` filters out entirely never runs teardown.
 
 <!-- run in: packages/cucumber/fixtures/guide -->
 ```sh

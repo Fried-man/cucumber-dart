@@ -91,7 +91,10 @@ final class CucumberSuite<W extends Object> {
   /// 3. parses them, loads the glue, and filters and orders the scenarios;
   /// 4. declares a group per feature, rule, scenario outline and examples, a
   ///    test per scenario or example row, and lifecycle hooks that start
-  ///    and finish the run only if a Cucumber test is selected.
+  ///    the run only if a Cucumber test is selected. When the enclosing
+  ///    scope runs, its teardown closes plugins even for an empty selection.
+  ///    Allocate resources on the first message: a completely filtered
+  ///    native scope has no teardown.
   ///
   /// The `message:` and `html:` outputs are merged reports (design §8.4):
   /// the suite writes its messages to a report part in
@@ -184,7 +187,6 @@ void declareCucumberSuite<W extends Object>(
                   'Check the tag, name and line filters.',
       );
     }
-    return;
   }
   PackageTestHost(
     packageRoot: packageRoot,
