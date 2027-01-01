@@ -77,20 +77,31 @@ Future<void> _dartTests(String package, Counts lines, Counts branches) async {
     for (final test in Directory(
       'test',
     ).listSync(recursive: true).whereType<File>())
-      if (test.path.endsWith('_test.dart')) 'unit/${test.path}.vm.json',
+      if (test.path.endsWith('_test.dart')) 'unit/${test.uri.path}.vm.json',
     if (package == 'cucumber') ...[
       'outcomes/test/before_all_test.dart.vm.json',
       'outcomes/test/cucumber_test.dart.vm.json',
       'cleanup/probes/cleanup_test.dart.vm.json',
+      for (final probe in [
+        'parse_only',
+        'selection_allowed',
+        'selection_native',
+        'selection_tags',
+      ])
+        '$probe/probes/selection_test.dart.vm.json',
       'cli.json',
     ],
   };
-  final rawFiles = Directory(
-    'coverage/raw',
-  ).listSync(recursive: true).whereType<File>();
-  if (rawFiles.length != expected.length) {
+  final raw = Directory('coverage/raw');
+  final actual = {
+    for (final file in raw.listSync(recursive: true).whereType<File>())
+      file.uri.path.substring(raw.uri.path.length),
+  };
+  final missing = expected.difference(actual);
+  final unexpected = actual.difference(expected);
+  if (missing.isNotEmpty || unexpected.isNotEmpty) {
     throw StateError(
-      'Expected ${expected.length} raw reports, found ${rawFiles.length}',
+      'Raw coverage reports: missing $missing, unexpected $unexpected',
     );
   }
   final cli = File('bin/merge.dart').absolute.uri.toString();

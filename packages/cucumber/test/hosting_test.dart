@@ -48,6 +48,29 @@ void main() {
     },
   );
 
+  test('declaration distinguishes failed discovery from empty selection', () {
+    for (final (feature, strict, reason) in [
+      ('test/support/missing_*.feature', null, 'No feature files found'),
+      ('test/support/hosting.feature', true, 'No scenarios selected'),
+    ]) {
+      expect(
+        () => cucumber(
+          features: [feature],
+          glue: [],
+          tags: '@missing',
+          failOnEmpty: strict,
+        ),
+        throwsA(
+          isA<CucumberConfigurationException>().having(
+            (e) => e.message,
+            'reason',
+            startsWith(reason),
+          ),
+        ),
+      );
+    }
+  });
+
   final declared = <(String, TestLocation, List<String>?, Timeout?)>[];
   final steps = <String>[];
   var checks = 0;

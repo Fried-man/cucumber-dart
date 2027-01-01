@@ -62,12 +62,13 @@ void main() {
       },
     );
 
+    // Load failures don't produce VM coverage. hosting_test.dart also
+    // exercises these exceptions inside a running test.
     test('unmatched glob fails even with a passing sibling', () async {
       final run = await runDartTest(
         _fixture,
         arguments: [probe],
         environment: {'CUCUMBER_FEATURES': missing},
-        coverageName: 'missing_features',
       );
       expect(run.exitCode, 1, reason: run.describe());
       expect(run.stdout, contains('No feature files found for [$missing]'));
@@ -81,7 +82,6 @@ void main() {
           'CUCUMBER_FILTER_TAGS': '@missing',
           'CUCUMBER_FAIL_ON_EMPTY': 'true',
         },
-        coverageName: 'strict_selection',
       );
       expect(run.exitCode, 1, reason: run.describe());
       expect(run.stdout, contains('No scenarios selected'));
