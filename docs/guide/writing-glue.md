@@ -110,7 +110,8 @@ A body takes these positional parameters, in this order:
 Annotate step parameters explicitly. Dart cannot infer them from the expression string. The engine checks the
 types when the glue loads: `{int}` needs a parameter that accepts an `int`, and the World parameter
 must accept the suite's World type. An [untyped World](configuration.md#how-the-sources-combine) (`Object`) defers that
-check to execution. Create the World synchronously and do asynchronous initialization in `Before`.
+check to execution. When a parameter could be the World or a multiline argument, the engine checks
+the actual table or doc string when the step runs. Create the World synchronously and do asynchronous initialization in `Before`.
 Bodies can be `async`: the step finishes when the returned `Future` completes.
 Return values are ignored.
 

@@ -384,16 +384,39 @@ void main() {
   test(
     'a valid table layout cannot supply a World when the table is missing',
     () async {
-      final run = await runFeature(scenario, [
-        Given('open', (DataTable data) {}),
-      ]);
+      final glue = [Given('open', (DataTable data) {})];
+      final dry = await runFeature(
+        scenario,
+        glue,
+        options: const RunOptions(dryRun: true),
+      );
+      expect(dry.result.success, isTrue);
+      expect(dry.result.testCases.single.status, Status.skipped);
+      final run = await runFeature(scenario, glue);
       expect(
         run.result.testCases.single.decisiveStep!.error,
         isA<StepArityException>().having(
           (e) => e.toString(),
           'reason',
-          contains('must accept the World'),
+          allOf(
+            contains('must accept the World'),
+            contains('missing data table or doc string'),
+          ),
         ),
+      );
+    },
+  );
+
+  test(
+    'an extra table shifts the expression argument into the World slot',
+    () async {
+      final run = await runFeature(
+        'Feature: f\n Scenario: s\n  Given open 1\n   | a |',
+        [Given('open {int}', (DefaultWorld world, int n) {})],
+      );
+      expect(
+        run.result.testCases.single.decisiveStep!.error.toString(),
+        contains('unexpected data table or doc string'),
       );
     },
   );

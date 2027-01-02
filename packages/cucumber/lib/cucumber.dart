@@ -67,7 +67,8 @@
 ///
 /// Step and hook bodies may take the World as their first parameter, followed
 /// by the step's parameters and its [DataTable] or [DocString]. The shapes
-/// and types are checked when the glue loads.
+/// and types are checked when the glue loads. Checks that depend on a
+/// matched step's multiline arguments or an untyped World run at execution.
 ///
 /// ## Scenario state and outcomes
 ///

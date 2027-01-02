@@ -543,7 +543,12 @@ final class TestCaseRunner {
         );
       }
       if (layout.problem case final problem?) {
-        throw StepArityException('${definition.glue}: $problem.');
+        // Loading established that another layout works. Only the feature
+        // tells us how many multiline arguments are actually present.
+        final hint = layout.world
+            ? 'Check for a missing data table or doc string.'
+            : 'Check for an unexpected data table or doc string.';
+        throw StepArityException('${definition.glue}: $problem. $hint');
       }
       final arguments = <Object?>[if (layout.world) world];
       for (final argument in match.arguments) {

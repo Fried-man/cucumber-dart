@@ -181,7 +181,8 @@ The values must be JSON-like: `null`, booleans, numbers, strings, lists and maps
 
 A dry run reports every scenario without running its steps or hooks. Defined steps are reported as skipped, so the
 scenarios are skipped. Undefined and ambiguous steps keep those statuses and fail their scenarios, which makes a dry
-run a quick check that every step is implemented:
+run a quick check for missing or ambiguous definitions. A successful match can still fail at execution
+if the step lacks a required data table or doc string, or a conversion fails:
 
 <!-- run in: packages/cucumber/fixtures/guide -->
 ```sh

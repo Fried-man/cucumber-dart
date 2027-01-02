@@ -19,7 +19,8 @@ import '../world/scenario.dart';
 /// positional arguments, including the World. Optional parameters keep their
 /// defaults. Required named parameters are unsupported. The engine checks
 /// these signatures when it loads the suite and reports errors together in
-/// a `GlueException`.
+/// a `GlueException`. When several argument layouts are possible, the
+/// engine checks the matched step's multiline arguments during execution.
 sealed class Glue {
   Glue._() : source = SourceReference.capture();
 
