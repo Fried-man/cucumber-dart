@@ -74,7 +74,7 @@ Future<List<messages.Envelope>> _run(
   final plan = SuitePlan.create(
     features: [
       for (final MapEntry(:key, :value) in features.entries)
-        FeatureSource(key, value),
+        FeatureSource(uri: key, data: value),
     ],
     glue: glue,
     options: RunOptions(retry: retry, dryRun: dryRun),
@@ -131,12 +131,12 @@ Future<List<messages.Envelope>> _cck(String name) =>
 void main() {
   group('non-step failures', () {
     const empty = FeatureSource(
-      'empty.feature',
-      'Feature: F\n Scenario: empty',
+      uri: 'empty.feature',
+      data: 'Feature: F\n Scenario: empty',
     );
     const one = FeatureSource(
-      'one.feature',
-      'Feature: F\n Scenario: s\n  Given ok',
+      uri: 'one.feature',
+      data: 'Feature: F\n Scenario: s\n  Given ok',
     );
 
     test('empty World failures survive replay, retries and merging', () async {
@@ -748,7 +748,9 @@ Feature: Outline
       final printed = <String>[];
       final plugin = SummaryPlugin(output: printed.add);
       final plan = SuitePlan.create(
-        features: const [FeatureSource('features/a.feature', _passing)],
+        features: const [
+          FeatureSource(uri: 'features/a.feature', data: _passing),
+        ],
         glue: _shopGlue,
         plugins: [plugin],
       );
@@ -789,7 +791,9 @@ Feature: Outline
     test('prints nothing when the run never starts', () async {
       final printed = <String>[];
       final plan = SuitePlan.create(
-        features: const [FeatureSource('features/a.feature', _passing)],
+        features: const [
+          FeatureSource(uri: 'features/a.feature', data: _passing),
+        ],
         glue: _shopGlue,
         plugins: [SummaryPlugin(output: printed.add)],
       );

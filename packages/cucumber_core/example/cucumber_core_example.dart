@@ -49,7 +49,9 @@ final bellyGlue = <Glue>[
 /// Plans and runs [bellyFeature]. [plugins] receive the Cucumber Messages.
 Future<TestRunResult> runBellyFeature({List<Plugin> plugins = const []}) {
   final plan = SuitePlan.create(
-    features: [const FeatureSource('features/belly.feature', bellyFeature)],
+    features: [
+      const FeatureSource(uri: 'features/belly.feature', data: bellyFeature),
+    ],
     glue: bellyGlue,
     world: BellyWorld.new,
     plugins: plugins,

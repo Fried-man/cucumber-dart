@@ -28,8 +28,8 @@ Future<List<messages.Envelope>> runSample(Sample sample) async {
   final features = [
     for (final file in sample.features)
       FeatureSource(
-        'samples/$name/${file.uri.pathSegments.last}',
-        file.readAsStringSync().replaceAll('\r\n', '\n'),
+        uri: 'samples/$name/${file.uri.pathSegments.last}',
+        data: file.readAsStringSync().replaceAll('\r\n', '\n'),
       ),
   ];
 

@@ -158,7 +158,7 @@ DiscoveredFeatures discoverFeatures(
   final lines = <String, Set<int>>{};
   for (final MapEntry(key: path, value: selection) in files.entries) {
     final uri = _uri(path, root);
-    sources.add(FeatureSource(uri, _read(path)));
+    sources.add(FeatureSource(uri: uri, data: _read(path)));
     if (!selection.whole) lines[uri] = Set.unmodifiable(selection.lines);
   }
   return DiscoveredFeatures(

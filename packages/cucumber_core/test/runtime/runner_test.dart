@@ -142,7 +142,7 @@ void main() {
       final error = StateError('background failed');
       final collector = CollectingPlugin();
       final plan = SuitePlan.create(
-        features: [const FeatureSource('open.feature', scenario)],
+        features: [const FeatureSource(uri: 'open.feature', data: scenario)],
         glue: [
           Given('open', () {
             unawaited(release.future.then<void>((_) => throw error));
@@ -198,7 +198,7 @@ void main() {
       final release = Completer<String>();
       var calls = 0;
       final plan = SuitePlan.create(
-        features: [const FeatureSource('door.feature', scenario)],
+        features: [const FeatureSource(uri: 'door.feature', data: scenario)],
         glue: [
           ParameterType<String>.single('action', 'open', (text) {
             entered.complete();
@@ -237,7 +237,7 @@ void main() {
     () async {
       final ids = IdScheme.incrementing();
       final pickle = SuitePlan.create(
-        features: [const FeatureSource('a.feature', scenario)],
+        features: [const FeatureSource(uri: 'a.feature', data: scenario)],
         glue: [],
       ).pickles.single.pickle;
       final library = SupportCodeLibrary.load<DefaultWorld>([
@@ -538,6 +538,11 @@ Feature: f
         );
         expect(seen, [status, 'cleanup']);
         expect(run.statuses.single, [status, Status.skipped, Status.passed]);
+        expect(
+          run.stepResults.map((step) => Status.fromMessage(step.status)),
+          run.statuses.single,
+        );
+        expect(run.envelopes.last.testRunFinished!.success, !status.isFailure);
       });
     }
 

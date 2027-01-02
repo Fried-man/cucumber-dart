@@ -196,11 +196,11 @@ final class SuitePlan {
     for (final feature in features) {
       feature.envelopes.forEach(bus.emit);
       if (feature.hasParseErrors) {
-        parseErrors.add(ParseErrorNode(feature.uri, feature.parseErrors));
+        parseErrors.add(buildParseErrorNode(feature.uri, feature.parseErrors));
       }
       for (final pickle in feature.pickles) {
         if (filter.matches(pickle, feature.index)) {
-          selected.add(PickleNode(pickle, feature.index));
+          selected.add(buildPickleNode(pickle, feature.index));
         }
       }
     }

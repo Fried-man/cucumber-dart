@@ -27,7 +27,7 @@ Future<List<messages.Envelope>> _run(
 }) async {
   final collector = CollectingPlugin();
   final plan = SuitePlan.create(
-    features: [FeatureSource(uri, source)],
+    features: [FeatureSource(uri: uri, data: source)],
     glue: glue ?? _glue,
     plugins: [collector],
   );

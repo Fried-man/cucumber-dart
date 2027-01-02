@@ -63,7 +63,7 @@ Future<List<messages.Envelope>> _run(
   final plan = SuitePlan.create(
     features: [
       for (final MapEntry(:key, :value) in features.entries)
-        FeatureSource(key, value),
+        FeatureSource(uri: key, data: value),
     ],
     glue: _glue,
     options: RunOptions(lines: lines),

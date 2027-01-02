@@ -13,7 +13,7 @@ const _declarations = {
   'lib/cucumber_core.dart':
       '5037058ce2a60694569091891392ea32acdcfc016fdb9d75f9989783741a9f41',
   'lib/engine.dart':
-      '63f9362d4abe3c451135332d6f00b35307b521b85160ce222f6d1aebe5bb78ab',
+      'a39eee589a420b5efaf2efc4ae62e0e8a1b94b659687c2a8aa60b8c6a38e685f',
   'lib/src/version.dart':
       '1d6d4cf151aded814dec7a6c22503af0acb6a143409f3e0e8f3b02ddcd9ea240',
   'lib/src/world/scenario.dart':

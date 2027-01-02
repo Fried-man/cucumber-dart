@@ -8,7 +8,7 @@ import 'gherkin_index.dart';
 final class FeatureSource {
   /// Creates a source with [uri] (relative to the package root, with forward
   /// slashes) and its contents [data].
-  const FeatureSource(this.uri, this.data);
+  const FeatureSource({required this.uri, required this.data});
 
   /// The URI reported in messages, such as `features/belly.feature`.
   final String uri;

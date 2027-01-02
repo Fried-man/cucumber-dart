@@ -7,8 +7,9 @@ import '../version.dart';
 /// The core is pure Dart, so it cannot read the environment, the
 /// operating system or files itself. Hosts such as `package:cucumber`
 /// subclass this to supply them. The defaults describe an unknown platform
-/// with the system clock.
-class CucumberPlatform {
+/// with the system clock. Extend this base class and override only the
+/// facts your host supplies, inheriting defaults for new capabilities.
+base class CucumberPlatform {
   /// Creates a platform with the default facts.
   const CucumberPlatform();
 

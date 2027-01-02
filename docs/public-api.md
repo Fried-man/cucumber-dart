@@ -7,6 +7,38 @@ the pre-release API and does not declare a 1.0 freeze.
 See the [readiness assessment](api-readiness.md) for comparisons with other
 Cucumber implementations, reproduced issues and proposed release criteria.
 
+## Decisions for the pilot
+
+All five libraries are supported public contracts, including the two host
+libraries. The smaller audience for `engine.dart` and `hosting.dart` still
+needs source compatibility. Use the same breaking-change policy for each
+library and its re-exports. There are no experimental public libraries.
+
+- Keep World factories synchronous. Use `Before` for asynchronous setup.
+  Explicitly typed async factories fail declaration; a Future returned
+  through a wider type fails the attempt. `merge` retains the receiver's
+  World type. Use `withWorld` to introduce a different type.
+- Name both `FeatureSource(uri: ..., data: ...)` arguments. Hosts must
+  supply one source per URI in a plan. The engine constructs all nodes;
+  consumers traverse the sealed tree and execute its original nodes.
+  Use Messages and `GherkinIndex` for synthetic source tooling.
+- Support `implements` for `Plugin`, `IdScheme`, `Scenario`, `Step` and
+  `TestRun`, including consumer test doubles. Add capabilities through
+  extensions or separate interfaces when possible. Preserve `World` and
+  `FlutterWorld` subclass and mixin use. `CucumberPlatform` is a base
+  class so hosts inherit new defaults; use a final or base subclass.
+- Preserve the native declaration callback, including named parameters.
+  Introduce a separate callback if future host capabilities require new
+  arguments. Preserve explicit `resetForRetry` in widget suites.
+- A non-passing `BeforeStep` suppresses subsequent guards and the body.
+  `AfterStep` sees the guard outcome. Emit one combined step result.
+  This intentionally includes skip and pending; callers can rely on a
+  guard to prevent side effects.
+- Treat new cases of sealed families and enums as breaking. Preserve
+  declaration order where it affects status severity and hook execution.
+  Review defaults, error types, argument ordering, message relationships
+  and observer lifecycle alongside source compatibility.
+
 ## `package:cucumber_core/cucumber_core.dart`
 
 | Exports | Decision and compatibility concerns |

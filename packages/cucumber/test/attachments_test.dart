@@ -17,11 +17,14 @@ Future<List<messages.Attachment>> attachments(
   final collector = CollectingPlugin();
   final plan = SuitePlan.create(
     features: const [
-      FeatureSource('features/a.feature', '''
+      FeatureSource(
+        uri: 'features/a.feature',
+        data: '''
 Feature: f
   Scenario: s
     Given a step
-'''),
+''',
+      ),
     ],
     glue: [
       if (inBeforeAll) BeforeAll(body),
@@ -99,11 +102,14 @@ void main() {
       final missing = p.join(directory.path, 'missing.png');
       final plan = SuitePlan.create(
         features: const [
-          FeatureSource('features/a.feature', '''
+          FeatureSource(
+            uri: 'features/a.feature',
+            data: '''
 Feature: f
   Scenario: s
     Given a step
-'''),
+''',
+          ),
         ],
         glue: [Given('a step', () => attachFile(missing))],
         plugins: [collector],

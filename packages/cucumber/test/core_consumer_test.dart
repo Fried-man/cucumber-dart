@@ -8,7 +8,10 @@ void main() {
     Future<StepResult> run(Function body) async {
       final plan = SuitePlan.create(
         features: const [
-          FeatureSource('f.feature', 'Feature: f\n  Scenario: s\n    Given y'),
+          FeatureSource(
+            uri: 'f.feature',
+            data: 'Feature: f\n  Scenario: s\n    Given y',
+          ),
         ],
         glue: [Given(RegExp(r'^(x+)?y$'), body)],
       );
@@ -27,7 +30,10 @@ void main() {
     Future<StepResult> run(ParameterType<String> type) async {
       final plan = SuitePlan.create(
         features: const [
-          FeatureSource('f.feature', 'Feature: f\n  Scenario: s\n    Given 2'),
+          FeatureSource(
+            uri: 'f.feature',
+            data: 'Feature: f\n  Scenario: s\n    Given 2',
+          ),
         ],
         glue: [
           type,
@@ -55,8 +61,8 @@ void main() {
     final plan = SuitePlan.create(
       features: const [
         FeatureSource(
-          'a.feature',
-          'Feature: f\n  Scenario: s\n    Then missing',
+          uri: 'a.feature',
+          data: 'Feature: f\n  Scenario: s\n    Then missing',
         ),
       ],
       glue: [Before(() {}), Given('known', () {})],
@@ -85,7 +91,9 @@ void main() {
     final events = <messages.Envelope>[];
     var runs = 0;
     SuitePlan create(String uri) => SuitePlan.create(
-      features: [FeatureSource(uri, 'Feature: f\n  Scenario: s\n    Given x')],
+      features: [
+        FeatureSource(uri: uri, data: 'Feature: f\n  Scenario: s\n    Given x'),
+      ],
       glue: [Given('x', () => runs++)],
       plugins: [CallbackPlugin(events.add)],
     );

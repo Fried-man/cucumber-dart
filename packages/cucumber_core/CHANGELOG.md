@@ -1,5 +1,8 @@
 ## 0.0.1 (unreleased)
 
+- **Breaking:** use `FeatureSource(uri: ..., data: ...)`. Obtain plan nodes
+  from `SuitePlan`. Extend `CucumberPlatform` with a `base`, `final` or
+  `sealed` subclass instead of implementing it.
 - Reject asynchronous World factories, duplicate feature URIs per plan and
   unsupported parameter pattern flags. Snapshot parameter pattern lists.
 - `SuitePlan.start()` rejects a closing or closed plan. Repeated lifecycle

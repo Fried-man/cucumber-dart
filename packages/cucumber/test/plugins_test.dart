@@ -172,8 +172,8 @@ void main() {
       final plan = SuitePlan.create(
         features: [
           const FeatureSource(
-            'features/a.feature',
-            'Feature: a\n  Scenario: s\n    Given a step\n',
+            uri: 'features/a.feature',
+            data: 'Feature: a\n  Scenario: s\n    Given a step\n',
           ),
         ],
         glue: [Given('a step', () {})],
@@ -210,8 +210,8 @@ void main() {
       final plan = SuitePlan.create(
         features: [
           const FeatureSource(
-            'features/a.feature',
-            'Feature: a\n  Scenario: <b>s</b>\n    Given a step\n',
+            uri: 'features/a.feature',
+            data: 'Feature: a\n  Scenario: <b>s</b>\n    Given a step\n',
           ),
         ],
         glue: [Given('a step', () {})],
@@ -238,7 +238,10 @@ void main() {
       final path = p.join(root.path, 'report.html');
       final plan = SuitePlan.create(
         features: const [
-          FeatureSource('features/a.feature', 'Feature: a\n  Scenario: s\n'),
+          FeatureSource(
+            uri: 'features/a.feature',
+            data: 'Feature: a\n  Scenario: s\n',
+          ),
         ],
         glue: const [],
         plugins: [HtmlPlugin(path)],

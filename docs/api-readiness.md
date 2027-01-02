@@ -1,7 +1,12 @@
 # Cucumber Dart: public API readiness
 
-Review of `1207a21` on 2027-01-01. This is a recommendation for the
+Historical review of `1207a21` on 2027-01-01. This is a recommendation for the
 [public API inventory](public-api.md), not a stability announcement.
+
+**Follow-up:** Findings 1–4 now have fixes and regression tests; finding 5
+is documented and tested. See the [pilot decisions](public-api.md#decisions-for-the-pilot).
+The reproductions below describe the original revision and use its positional
+`FeatureSource` constructor. Current callers pass `uri:` and `data:`.
 
 **Ready for pilot suites from Git. Hold the 1.0 freeze.** Keep the authoring
 model. The most serious issue is a successful engine result when asynchronous

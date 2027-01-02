@@ -38,7 +38,7 @@ final glue = <Glue>[
 Future<void> main() async {
   final plan = SuitePlan.create(
     features: [
-      const FeatureSource('features/belly.feature', '''
+      const FeatureSource(uri: 'features/belly.feature', data: '''
 Feature: Belly
   Scenario: a few cukes
     Given I have 42 cukes in my belly

@@ -4,10 +4,12 @@ import '../gherkin/gherkin_index.dart';
 
 /// A node of a suite plan tree, declared by hosts as a group or test.
 ///
+/// The engine owns node construction. Traverse `SuitePlan.children` and
+/// pass the original selected [PickleNode] back to the same plan.
 /// Names follow cucumber-jvm's "short" strategy: a node's name, or its keyword
 /// when it has no name.
 sealed class PlanNode {
-  const PlanNode();
+  const PlanNode._();
 
   /// The feature file URI.
   String get uri;
@@ -27,7 +29,7 @@ sealed class PlanNode {
 
 /// A node with children.
 sealed class PlanGroup extends PlanNode {
-  const PlanGroup(this.children);
+  const PlanGroup._(this.children) : super._();
 
   /// The child nodes, in run order.
   final List<PlanNode> children;
@@ -35,8 +37,7 @@ sealed class PlanGroup extends PlanNode {
 
 /// A feature.
 final class FeatureNode extends PlanGroup {
-  /// Creates a feature node.
-  const FeatureNode(this.uri, this.feature, super.children);
+  const FeatureNode._(this.uri, this.feature, super.children) : super._();
 
   @override
   final String uri;
@@ -56,8 +57,7 @@ final class FeatureNode extends PlanGroup {
 
 /// A rule.
 final class RuleNode extends PlanGroup {
-  /// Creates a rule node.
-  const RuleNode(this.uri, this.rule, super.children);
+  const RuleNode._(this.uri, this.rule, super.children) : super._();
 
   @override
   final String uri;
@@ -77,8 +77,7 @@ final class RuleNode extends PlanGroup {
 
 /// A scenario outline, whose children are [ExamplesNode]s.
 final class OutlineNode extends PlanGroup {
-  /// Creates an outline node.
-  const OutlineNode(this.uri, this.scenario, super.children);
+  const OutlineNode._(this.uri, this.scenario, super.children) : super._();
 
   @override
   final String uri;
@@ -98,8 +97,8 @@ final class OutlineNode extends PlanGroup {
 
 /// An `Examples` section, whose children are [PickleNode]s.
 final class ExamplesNode extends PlanGroup {
-  /// Creates an examples node.
-  const ExamplesNode(this.uri, this.examples, this.index, super.children);
+  const ExamplesNode._(this.uri, this.examples, this.index, super.children)
+    : super._();
 
   @override
   final String uri;
@@ -123,11 +122,10 @@ final class ExamplesNode extends PlanGroup {
 /// A pickle: a scenario or an example row. Hosts declare one test per pickle
 /// and run it with `SuitePlan.runPickle`.
 final class PickleNode extends PlanNode {
-  /// Creates a node for inspection. Only the original nodes selected by a
-  /// suite plan can be passed to its `runPickle` method.
-  PickleNode(this.pickle, this.index)
+  PickleNode._(this.pickle, this.index)
     : scenario = index?.scenarioOf(pickle),
-      exampleRow = index?.exampleRowOf(pickle);
+      exampleRow = index?.exampleRowOf(pickle),
+      super._();
 
   /// The pickle.
   final messages.Pickle pickle;
@@ -175,8 +173,7 @@ final class PickleNode extends PlanNode {
 
 /// A feature file that failed to parse. Hosts declare a failing test for it.
 final class ParseErrorNode extends PlanNode {
-  /// Creates a parse error node.
-  const ParseErrorNode(this.uri, this.errors);
+  const ParseErrorNode._(this.uri, this.errors) : super._();
 
   @override
   final String uri;
@@ -227,21 +224,27 @@ List<(String, _Create)> _ancestors(PickleNode node) {
   final uri = node.uri;
   final row = node.exampleRow;
   return [
-    ('feature:$uri', (c) => FeatureNode(uri, location.feature, c)),
+    ('feature:$uri', (c) => FeatureNode._(uri, location.feature, c)),
     if (location.rule case final rule?)
-      ('rule:$uri:${rule.id}', (c) => RuleNode(uri, rule, c)),
+      ('rule:$uri:${rule.id}', (c) => RuleNode._(uri, rule, c)),
     if (row != null) ...[
       (
         'outline:$uri:${location.scenario.id}',
-        (c) => OutlineNode(uri, location.scenario, c),
+        (c) => OutlineNode._(uri, location.scenario, c),
       ),
       (
         'examples:$uri:${row.examples.id}',
-        (c) => ExamplesNode(uri, row.examples, row.examplesIndex, c),
+        (c) => ExamplesNode._(uri, row.examples, row.examplesIndex, c),
       ),
     ],
   ];
 }
+
+/// Internal construction for the planner and source indexing tests.
+const buildPickleNode = PickleNode._;
+
+/// Internal construction for the planner.
+const buildParseErrorNode = ParseErrorNode._;
 
 final class _Builder {
   _Builder(this.key, this.create);

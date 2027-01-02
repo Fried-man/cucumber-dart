@@ -48,7 +48,9 @@ final _glue = <Glue>[
 
 Future<Map<String, TestCaseResult>> _results() async {
   final plan = SuitePlan.create(
-    features: [const FeatureSource('features/outcomes.feature', _feature)],
+    features: [
+      const FeatureSource(uri: 'features/outcomes.feature', data: _feature),
+    ],
     glue: _glue,
   );
   final run = await const SerialHost().run(plan);
@@ -293,7 +295,9 @@ void main() {
 
   test('testLocation points at the feature file line and column', () {
     final plan = SuitePlan.create(
-      features: [const FeatureSource('features/outcomes.feature', _feature)],
+      features: [
+        const FeatureSource(uri: 'features/outcomes.feature', data: _feature),
+      ],
       glue: _glue,
     );
     final root = p.join(p.current, 'project');
@@ -326,14 +330,17 @@ void main() {
 
     final plan = SuitePlan.create(
       features: [
-        const FeatureSource('features/declared.feature', '''
+        const FeatureSource(
+          uri: 'features/declared.feature',
+          data: '''
 Feature: Declared
   Scenario: passes
     Given a step passes
 
   Scenario: skips
     Given a step skips
-'''),
+''',
+        ),
       ],
       glue: _glue,
       plugins: [collector],

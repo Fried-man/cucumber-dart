@@ -99,7 +99,7 @@ void main() {
       merging: merging(suiteId, runId: runId),
     );
     final plan = SuitePlan.create(
-      features: [FeatureSource(uri, source)],
+      features: [FeatureSource(uri: uri, data: source)],
       glue: _glue,
       plugins: plugins,
     );
@@ -343,7 +343,9 @@ void main() {
         merging: merging('cart'),
       );
       final plan = SuitePlan.create(
-        features: const [FeatureSource('features/cart.feature', _cart)],
+        features: const [
+          FeatureSource(uri: 'features/cart.feature', data: _cart),
+        ],
         glue: _glue,
         plugins: plugins,
       );
@@ -357,7 +359,9 @@ void main() {
       // the middle of a line.
       final collector = CollectingPlugin();
       final plan = SuitePlan.create(
-        features: const [FeatureSource('features/search.feature', _search)],
+        features: const [
+          FeatureSource(uri: 'features/search.feature', data: _search),
+        ],
         glue: _glue,
         plugins: [collector],
       );

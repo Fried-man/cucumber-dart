@@ -37,7 +37,7 @@ Future<Run> runFeature<W extends Object>(
   String uri = 'features/test.feature',
   FutureOr<void> Function()? afterUserCode,
 }) => runFeatures(
-  [FeatureSource(uri, gherkin)],
+  [FeatureSource(uri: uri, data: gherkin)],
   glue,
   world: world,
   options: options,

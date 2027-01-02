@@ -1,7 +1,8 @@
 import 'dart:async';
 
 import 'package:cucumber_core/engine.dart';
-import 'package:cucumber_core/src/plan/plan_nodes.dart' show buildPlanTree;
+import 'package:cucumber_core/src/plan/plan_nodes.dart'
+    show buildPickleNode, buildPlanTree;
 import 'package:cucumber_messages/cucumber_messages.dart' as messages;
 import 'package:test/test.dart';
 
@@ -39,7 +40,7 @@ SuitePlan _plan({
   RunOptions options = const RunOptions(),
   List<Plugin> plugins = const [],
 }) => SuitePlan.create(
-  features: [const FeatureSource('features/shop.feature', _feature)],
+  features: [const FeatureSource(uri: 'features/shop.feature', data: _feature)],
   glue: _glue,
   options: options,
   plugins: plugins,
@@ -58,7 +59,7 @@ String _describe(PlanNode node, [String indent = '']) {
   return line;
 }
 
-class _BrokenTimer extends CucumberPlatform {
+final class _BrokenTimer extends CucumberPlatform {
   final error = UnsupportedError('No monotonic clock');
 
   @override
@@ -69,12 +70,12 @@ void main() {
   test(
     'source identity is unique within a batch, independent of ID scheme',
     () {
-      const first = FeatureSource('a.feature', _feature);
+      const first = FeatureSource(uri: 'a.feature', data: _feature);
       for (final ids in [IdScheme.incrementing(), IdScheme.deterministic()]) {
         final loader = SourceLoader(ids);
         for (final second in [
           first,
-          const FeatureSource('a.feature', 'Feature: another'),
+          const FeatureSource(uri: 'a.feature', data: 'Feature: another'),
         ]) {
           final sources = [first, second];
           final error = throwsA(
@@ -186,8 +187,8 @@ void main() {
     );
     final data = row.pickle.toJson()..remove('location');
     final pickle = messages.Pickle.fromJson(data);
-    expect(PickleNode(pickle, row.index).location.line, 9);
-    final detached = PickleNode(pickle, null);
+    expect(buildPickleNode(pickle, row.index).location.line, 9);
+    final detached = buildPickleNode(pickle, null);
     expect(buildPlanTree([detached]), [same(detached)]);
     final empty = GherkinIndex(messages.GherkinDocument(comments: []));
     expect(empty.scenarioOf(pickle), isNull);
@@ -197,7 +198,9 @@ void main() {
 
   test('a parse failure points the host to the offending file and line', () {
     final plan = SuitePlan.create(
-      features: [const FeatureSource('bad.feature', '\nnot a feature')],
+      features: [
+        const FeatureSource(uri: 'bad.feature', data: '\nnot a feature'),
+      ],
       glue: [],
     );
     final node = plan.parseErrors.single;
@@ -236,7 +239,7 @@ void main() {
     'failed setup prevents direct execution but cleanup still runs',
     () async {
       final plan = SuitePlan.create(
-        features: [const FeatureSource('shop.feature', _feature)],
+        features: [const FeatureSource(uri: 'shop.feature', data: _feature)],
         glue: [BeforeAll(() => throw StateError('offline')), AfterAll(() {})],
       );
       final result = await plan.runPickle(plan.pickles.first);
@@ -255,7 +258,7 @@ void main() {
         final platform = _BrokenTimer();
         final collector = CollectingPlugin();
         final plan = SuitePlan.create(
-          features: [const FeatureSource('shop.feature', _feature)],
+          features: [const FeatureSource(uri: 'shop.feature', data: _feature)],
           glue: [
             ..._glue,
             if (phase == 'setup') BeforeAll(() {}),
@@ -323,14 +326,17 @@ FeatureNode: Shopping (2)
   test('example rows are only numbered when the name is not parameterised', () {
     final plan = SuitePlan.create(
       features: [
-        const FeatureSource('a.feature', '''
+        const FeatureSource(
+          uri: 'a.feature',
+          data: '''
 Feature: f
   Scenario Outline: same name
     Given a step <x>
     Examples:
       | x |
       | 1 |
-'''),
+''',
+        ),
       ],
       glue: [Given('a step {int}', (int x) {})],
     );
@@ -455,10 +461,10 @@ Feature: f
     final collector = CollectingPlugin();
     final plan = SuitePlan.create(
       features: [
-        const FeatureSource('bad.feature', 'Scenario: no feature\n'),
+        const FeatureSource(uri: 'bad.feature', data: 'Scenario: no feature\n'),
         const FeatureSource(
-          'good.feature',
-          'Feature: g\n  Scenario: s\n    Given a step\n',
+          uri: 'good.feature',
+          data: 'Feature: g\n  Scenario: s\n    Given a step\n',
         ),
       ],
       glue: _glue,
@@ -540,8 +546,8 @@ Feature: f
       final plan = SuitePlan.create(
         features: [
           const FeatureSource(
-            'a.feature',
-            'Feature: f\n Scenario: s\n  Given a\n  Then b\n',
+            uri: 'a.feature',
+            data: 'Feature: f\n Scenario: s\n  Given a\n  Then b\n',
           ),
         ],
         glue: [Given('a', () => gate.future), Then('b', () => later = true)],
@@ -572,8 +578,8 @@ Feature: f
       final plan = SuitePlan.create(
         features: [
           const FeatureSource(
-            'slow.feature',
-            'Feature: f\n Scenario: s\n  Given wait',
+            uri: 'slow.feature',
+            data: 'Feature: f\n Scenario: s\n  Given wait',
           ),
         ],
         glue: [Given('wait', () => Completer<void>().future)],
@@ -632,7 +638,7 @@ Feature: f
     final collector = CollectingPlugin();
     final calls = <String>[];
     final plan = SuitePlan.create(
-      features: [const FeatureSource('shop.feature', _feature)],
+      features: [const FeatureSource(uri: 'shop.feature', data: _feature)],
       glue: [..._glue, AfterAll(() => calls.add('after'))],
       plugins: [
         CallbackPlugin(

@@ -287,7 +287,7 @@ ParameterType<T>(String name, Object regexp, Function transformer,
     {bool useForSnippets = true, bool preferForRegexpMatch = false})
 ```
 
-- `regexp` is a `String`, a `RegExp`, or a `List` of either. The `i` and `m` flags are rejected.
+- `regexp` is a `String`, a `RegExp`, or a snapshot of a `List` of either. The `i`, `m`, `u` and `s` flags are rejected.
 - The transformer is checked when the glue loads:
   - It takes **one `String` parameter per capture group**, or a single `String` when the regexp has no groups.
     Groups that do not participate are passed as `null`.
@@ -503,7 +503,7 @@ void cucumber<W extends Object>({
 });
 
 final class CucumberOptions<W extends Object> {
-  // Same fields; the World factory returns W.
+  // Same fields; the World factory returns W synchronously. Use Before for async setup.
   CucumberOptions<W> merge(CucumberOptions<W> other);
 }
 final class CucumberSuite<W extends Object> {
@@ -600,7 +600,9 @@ The rules below are applied in order, and the first one that matches decides the
 2. **Ambiguous** gives AMBIGUOUS with a zero duration. **Undefined** emits a `suggestion`, then gives UNDEFINED.
    Both apply even after a failure.
 3. **After a failed-ish result** (PENDING, UNDEFINED, AMBIGUOUS or FAILED), the step is SKIPPED with a zero duration.
-4. **Otherwise the step executes**, running `BeforeStep` hooks, then the step, then `AfterStep` hooks:
+4. **Otherwise the step executes**, running `BeforeStep` hooks, then the step, then `AfterStep` hooks.
+   The first non-passing guard stops later guards and the body. `AfterStep` observes the outcome.
+   This includes explicit skip and pending, so a guard can prevent side effects in the body.
 
 | Step outcome | Result |
 |---|---|
