@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import '../../../tool/flutter_example.dart';
 import 'support/flutter_test_runner.dart';
 
 void main() {
@@ -255,13 +256,15 @@ void main() {
 
   test('the example app passes', () async {
     final directory = projectDirectory('example');
-    final run = await runFlutterTest(directory);
-    expect(run.exitCode, 0, reason: run.describe());
-    expect(run.printsOf('(tearDownAll)'), contains('5 scenarios (5 passed)'));
-    final envelopes = readNdjson(
-      p.join(directory, 'build', 'cucumber', 'messages.ndjson'),
-    );
-    expect(ofType(envelopes, 'testCaseFinished'), hasLength(5));
-    expect(ofType(envelopes, 'testRunFinished').single['success'], isTrue);
+    await withFlutterExample(directory, () async {
+      final run = await runFlutterTest(directory);
+      expect(run.exitCode, 0, reason: run.describe());
+      expect(run.printsOf('(tearDownAll)'), contains('5 scenarios (5 passed)'));
+      final envelopes = readNdjson(
+        p.join(directory, 'build', 'cucumber', 'messages.ndjson'),
+      );
+      expect(ofType(envelopes, 'testCaseFinished'), hasLength(5));
+      expect(ofType(envelopes, 'testRunFinished').single['success'], isTrue);
+    });
   });
 }

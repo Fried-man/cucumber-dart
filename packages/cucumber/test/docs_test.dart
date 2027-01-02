@@ -41,6 +41,7 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:yaml/yaml.dart';
 
+import '../../../tool/flutter_example.dart';
 import 'support/dart_test_runner.dart' show cucumberPackageDirectory;
 
 /// The root of the repository.
@@ -102,7 +103,15 @@ void main() {
       if (commands.isNotEmpty) {
         test(
           'commands run as shown',
-          () => _runCommands(document, blocks),
+          () {
+            Future<void> run() => _runCommands(document, blocks);
+            const example = 'packages/cucumber_flutter/example';
+            return blocks.any(
+                  (b) => b.marker == 'run in' && b.argument == example,
+                )
+                ? withFlutterExample(_repo(example), run)
+                : run();
+          },
           timeout: const Timeout(Duration(minutes: 10)),
           skip: commands.any((c) => c.executable == 'flutter') && !_hasFlutter
               ? 'Needs the Flutter SDK on the PATH (the flutter CI job runs it).'
