@@ -1,5 +1,7 @@
 ## 0.0.1 (unreleased)
 
+- `FlutterWorld.tester` throws `StateError` in callbacks bound to a finished
+  attempt, even when a retry uses the same tester.
 - Include `CucumberOptionsMerge` when selectively importing `CucumberOptions`
   to use `merge` on statically typed options.
 - Pass `Plugin` instances to `observers:` and report strings to `plugins:`.

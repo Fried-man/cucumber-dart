@@ -1,5 +1,10 @@
 ## 0.0.1 (unreleased)
 
+- Honor `abortPickle` during startup and between attempts. An interruption
+  before the first attempt returns a not-run result and fails the run.
+  Synchronous observer cancellation preserves event order for other plugins.
+- `World.scenario` and `World.parameters` throw `StateError` in callbacks
+  bound to an expired attempt. Save values for later use during the attempt.
 - Reserve `text/x.cucumber.world-error+plain` for World factory failures.
 - Engine-produced `TestCaseResult.steps` lists are read-only. Copy the list
   before editing it for display.

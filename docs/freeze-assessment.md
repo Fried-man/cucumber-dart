@@ -1,5 +1,13 @@
 # Cucumber Dart: public API freeze assessment
 
+**Follow-up:** Findings 2 and 3 below describe the reviewed revision.
+The [interruption tests](../packages/cucumber_core/test/plan/interruption_test.dart)
+now cover startup, synchronous observer cancellation, ordered delivery,
+late completion and retry suppression. World and tester getters reject
+expired attempts. The [configuration guide](guide/configuration.md) now
+shows a tested generic filter for finding 4. The documentation and widget
+tests serialize their access to the example. Finding 1 remains open.
+
 Reviewed `d1b6282` on 2027-01-01. **Keep the authoring API and start a
 coordinated pilot. Hold the package-wide 1.0 freeze.** The most consequential
 remaining issue for suite authors is a custom parameter that silently matches

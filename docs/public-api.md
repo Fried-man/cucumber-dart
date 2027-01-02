@@ -33,6 +33,11 @@ library and its re-exports. There are no experimental public libraries.
 - Preserve the native declaration callback, including named parameters.
   Introduce a separate callback if future host capabilities require new
   arguments. Preserve explicit `resetForRetry` in widget suites.
+- `abortPickle` fails the run and prevents new attempts for that invocation.
+  An interruption before the first attempt returns a not-run result. Events
+  already sent remain final, including retry intent. Observers receive nested
+  events after the triggering event. World and tester getters require a live
+  attempt, even in retained zone callbacks.
 - A non-passing `BeforeStep` suppresses subsequent guards and the body.
   `AfterStep` sees the guard outcome. Emit one combined step result.
   This intentionally includes skip and pending; callers can rely on a
