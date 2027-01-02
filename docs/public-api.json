@@ -403,7 +403,7 @@
       "int get hashCode",
       "int get height",
       "int get width",
-      "void diff(Object expected)"
+      "void diff(Object actual)"
     ],
     "cucumber_core.DataTableType": [
       "final class DataTableType<T> extends cucumber_core.Glue",

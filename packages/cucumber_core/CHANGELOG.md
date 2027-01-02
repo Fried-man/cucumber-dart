@@ -1,5 +1,7 @@
 ## 0.0.1 (unreleased)
 
+- **Breaking:** call `expected.diff(actual)` on the expected `DataTable`.
+  Swap previously reversed operands to preserve the signs in failure reports.
 - **Breaking:** use `FeatureSource(uri: ..., data: ...)`. Obtain plan nodes
   from `SuitePlan`. Extend `CucumberPlatform` with a `base`, `final` or
   `sealed` subclass instead of implementing it.

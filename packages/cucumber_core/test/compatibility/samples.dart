@@ -109,7 +109,7 @@ final Map<String, List<Glue> Function(Directory dir)> sampleGlue = {
       w.state['transposed'] = table.transpose();
     }),
     Then('it should be:', (CckWorld w, DataTable expected) {
-      (w.state['transposed']! as DataTable).diff(expected);
+      expected.diff(w.state['transposed']!);
     }),
   ],
   'data-tables-doc-strings': (_) => [

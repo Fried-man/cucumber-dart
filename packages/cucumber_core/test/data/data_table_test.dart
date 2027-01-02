@@ -57,16 +57,16 @@ void main() {
   test(
     'diff renders typed cells, treats null as blank and rejects non-rows',
     () {
-      final actual = DataTable([
+      final expected = DataTable([
         ['1', ''],
       ]);
-      actual.diff([
+      expected.diff([
         [1, null],
       ]);
-      expect(() => actual.diff([1, null]), throwsArgumentError);
-      expect(() => actual.diff('1'), throwsArgumentError);
+      expect(() => expected.diff([1, null]), throwsArgumentError);
+      expect(() => expected.diff('1'), throwsArgumentError);
       expect(
-        () => actual.diff([
+        () => expected.diff([
           [2, null],
         ]),
         throwsA(
@@ -75,8 +75,8 @@ void main() {
             'diagnostic',
             allOf(
               startsWith('Tables were not identical:\n'),
-              contains('- | 2'),
-              contains('+ | 1'),
+              contains('- | 1'),
+              contains('+ | 2'),
             ),
           ),
         ),
@@ -292,7 +292,7 @@ Feature: Sales
       expect(names, isNot(DataTable(people)));
       expect(names, isNot(DataTable(people).columns(1, 2)));
       expect(
-        () => names.diff(people),
+        () => DataTable(people).diff(names),
         throwsA(
           isA<TableDiffException>().having(
             (e) => e.diff,
@@ -490,11 +490,13 @@ Feature: Sales
       DataTable(people).diff(DataTable(people));
       DataTable(people).diff(people);
       expect(
-        () => DataTable([
-          ['name', 'age'],
-          ['Ada', '37'],
-          ['Grace', '45'],
-        ]).diff(people),
+        () => DataTable(people).diff(
+          DataTable([
+            ['name', 'age'],
+            ['Ada', '37'],
+            ['Grace', '45'],
+          ]),
+        ),
         throwsA(
           isA<TableDiffException>().having(
             (e) => e.diff,

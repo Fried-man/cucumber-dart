@@ -134,10 +134,10 @@ final class DataTable {
   /// `List<Person>` with an entry type for `Person`).
   T convert<T>() => _converter.table<T>(this);
 
-  /// Compares this (actual) table with [expected], a [DataTable] or a list of
-  /// rows, and throws a [TableDiffException] describing the differences.
-  void diff(Object expected) {
-    final other = switch (expected) {
+  /// Compares this expected table with [actual], a [DataTable] or a list of
+  /// rows. A [TableDiffException] marks missing rows with `-` and extras with `+`.
+  void diff(Object actual) {
+    final other = switch (actual) {
       final DataTable table => table.raw,
       final List<List<String>> rows => rows,
       final List<Object?> rows => [
@@ -145,11 +145,11 @@ final class DataTable {
           if (row is List<Object?>)
             [for (final cell in row) '${cell ?? ''}']
           else
-            throw ArgumentError.value(expected, 'expected', 'Not a table'),
+            throw ArgumentError.value(actual, 'actual', 'Not a table'),
       ],
-      _ => throw ArgumentError.value(expected, 'expected', 'Not a table'),
+      _ => throw ArgumentError.value(actual, 'actual', 'Not a table'),
     };
-    final diff = diffTables(other, _rows);
+    final diff = diffTables(_rows, other);
     if (diff != null) throw TableDiffException(diff);
   }
 
