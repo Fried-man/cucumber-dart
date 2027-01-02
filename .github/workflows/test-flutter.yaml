@@ -8,6 +8,7 @@ on:
     paths:
       - packages/**
       - tool/**
+      - docs/public-api.*
       - docs/guide/flutter.md
       - pubspec.*
       - analysis_options.yaml
@@ -18,6 +19,7 @@ on:
     paths:
       - packages/**
       - tool/**
+      - docs/public-api.*
       - docs/guide/flutter.md
       - pubspec.*
       - analysis_options.yaml
@@ -58,6 +60,13 @@ jobs:
 
       - name: Analyze
         run: dart analyze --fatal-infos
+
+      # All five libraries must resolve, including both pub workspaces.
+      - name: Verify public API and consumer diagnostics
+        working-directory: .
+        run: |
+          dart run tool/public_api.dart
+          dart test tool/public_api_test.dart
 
       - name: Test & require 100% combined widget coverage
         run: dart ../../tool/coverage.dart

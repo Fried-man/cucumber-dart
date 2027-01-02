@@ -39,6 +39,39 @@ library and its re-exports. There are no experimental public libraries.
   Review defaults, error types, argument ordering, message relationships
   and observer lifecycle alongside source compatibility.
 
+## Checking API changes
+
+From the repository root, run `dart pub get --enforce-lockfile`, then
+`flutter pub get` in `packages/cucumber_flutter`. Back at the root, run:
+
+```sh
+dart run tool/public_api.dart
+dart test tool/public_api_test.dart
+```
+
+The Flutter workflow checks both workspaces together. The [baseline](public-api.json)
+has a sorted namespace per library and one signature list per declaration.
+The initial inventory is 87 declarations: 39 in core glue, 30 more in the
+engine, 11 in the Dart suite library, 3 in hosting and 4 in Flutter. The
+library namespaces have 39, 69, 50, 3 and 52 names respectively after
+re-exports and exclusions.
+
+The generator uses the pinned Dart analyzer to resolve exports, callbacks,
+generics, nullability, defaults, modifiers, enum order, constants, constructors
+and public members. It records inherited contracts through superclass,
+interface and mixin references to their declarations. It ignores private and
+`@internal` members. Consumer tests check extension and import boundaries
+including invalid code. The snapshot does not compare method bodies, the
+internals of dependency types, or runtime behavior. Keep running the host,
+engine, widget and compatibility tests.
+
+For intentional changes run `dart run tool/public_api.dart --update`, then
+review `git diff -- docs/public-api.json` and rerun both checks. Inspect every
+affected re-export. Record migration instructions in the owning package's
+changelog and apply Dart's versioning rules. A changed snapshot requests
+review even for an additive change; regeneration alone doesn't establish
+compatibility. Keep the baseline in the same commit as the API change.
+
 ## `package:cucumber_core/cucumber_core.dart`
 
 | Exports | Decision and compatibility concerns |

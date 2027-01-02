@@ -17,6 +17,7 @@ workspace:
   - packages/cucumber/fixtures/merge
 
 dev_dependencies:
+  analyzer: 12.1.0
   coverage: 1.16.2
   crypto: ^3.0.0
   # Older test runners allow 3.x, which expects a removed SDK snapshot.

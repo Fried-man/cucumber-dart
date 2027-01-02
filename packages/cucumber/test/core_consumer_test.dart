@@ -3,7 +3,72 @@ import 'package:cucumber_core/engine.dart';
 import 'package:cucumber_messages/cucumber_messages.dart' as messages;
 import 'package:test/test.dart';
 
+final class _Clock extends CucumberPlatform {
+  @override
+  DateTime now() => DateTime.utc(2026);
+}
+
+final class _Ids implements IdScheme {
+  var _next = 0;
+
+  @override
+  String newId() => 'run-${_next++}';
+
+  @override
+  String forGlue(int index, String key) => 'glue-$index';
+
+  @override
+  String Function() forSource(String uri) =>
+      () => '$uri-${_next++}';
+}
+
+final class _Reporter implements Plugin {
+  final events = <messages.Envelope>[];
+  var closed = false;
+
+  @override
+  Future<void> onMessage(messages.Envelope envelope) async {
+    expect(closed, isFalse);
+    events.add(envelope);
+  }
+
+  @override
+  void close() => closed = true;
+}
+
 void main() {
+  test('a host supplies IDs, platform facts and a Messages observer', () async {
+    final reporter = _Reporter();
+    final platform = _Clock();
+    final plan = SuitePlan.create(
+      features: const [
+        FeatureSource(
+          uri: 'f.feature',
+          data: 'Feature: f\n  Scenario: s\n    Given x',
+        ),
+      ],
+      glue: [Given('x', () {})],
+      plugins: [reporter],
+      ids: _Ids(),
+      platform: platform,
+    );
+    final result = await const SerialHost().run(plan);
+    expect(result.success, isTrue);
+    expect(reporter.closed, isTrue);
+    final events = reporter.events;
+    expect(events.map((e) => e.pickle?.id), contains(startsWith('f.feature-')));
+    expect(events.map((e) => e.stepDefinition?.id), contains('glue-0'));
+    final start = events
+        .singleWhere((e) => e.testRunStarted != null)
+        .testRunStarted!;
+    expect(start.id, startsWith('run-'));
+    expect(
+      start.timestamp.seconds,
+      messages.dateTimeToTimestamp(platform.now()).seconds,
+    );
+    expect(events.last.testRunFinished!.testRunStartedId, start.id);
+  });
+
   test('an optional RegExp capture accounts for the World argument', () async {
     Future<StepResult> run(Function body) async {
       final plan = SuitePlan.create(

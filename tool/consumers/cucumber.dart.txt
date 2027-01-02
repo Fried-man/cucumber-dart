@@ -1,0 +1,35 @@
+import 'package:cucumber/cucumber.dart';
+import 'package:cucumber/hosting.dart';
+import 'package:cucumber_core/engine.dart';
+
+class Shop with World {}
+
+final class Platform extends CucumberPlatform {}
+
+abstract class FakeContext implements Scenario {}
+
+abstract class FakeStep implements Step {}
+
+abstract class FakeRun implements TestRun {}
+
+final class BadPlatform implements CucumberPlatform { // expect: invalid_use_of_type_outside_library
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+void main() {
+  final options = CucumberOptions(tags: '@shop').withWorld(Shop.new);
+  final Shop shop = options.world!();
+  final ScenarioTestDeclarer declare = declarePackageTest;
+  declareCucumberSuite(options, declareScenario: declare, defaultWorld: Shop.new);
+  shop.log('typed');
+  const FeatureSource(uri: 'f', data: 'Feature: example');
+  const FeatureSource(uri: 'f'); // expect: missing_required_argument
+  PickleNode(); // expect: new_with_undefined_constructor_default
+  DataTable([]).raw;
+  DataTable.withConverter([], null); // expect: invalid_use_of_internal_member
+  Given('x', () {}).body;
+  ParameterType.single('v', 'x', (s) => s).witness; // expect: invalid_use_of_internal_member
+  options.merge(CucumberOptions(world: Object.new)); // expect: argument_type_not_assignable
+  Before.scenario((Step step) {}); // expect: argument_type_not_assignable
+}

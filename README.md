@@ -40,6 +40,10 @@ Run the coverage checks from the respective package directories:
 
 `packages/cucumber_flutter` has its own workspace. Run `dart analyze --fatal-infos` there too.
 
+After resolving both workspaces, run `dart run tool/public_api.dart` and
+`dart test tool/public_api_test.dart` at the root to check all five libraries
+against the [public API baseline](docs/public-api.md#checking-api-changes).
+
 The checks run randomized tests and enforce line and branch-line coverage in `lib/`
 and `bin/`. See the [measurement limits and audited gaps](docs/coverage.md).
 Inspect `coverage/lcov.info` for the Dart results. The Dart host combines raw

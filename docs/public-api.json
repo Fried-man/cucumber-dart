@@ -1,0 +1,858 @@
+{
+  "libraries": {
+    "package:cucumber/cucumber.dart": [
+      "After: cucumber_core.After",
+      "AfterAll: cucumber_core.AfterAll",
+      "AfterStep: cucumber_core.AfterStep",
+      "Before: cucumber_core.Before",
+      "BeforeAll: cucumber_core.BeforeAll",
+      "BeforeStep: cucumber_core.BeforeStep",
+      "CallbackPlugin: cucumber_core.CallbackPlugin",
+      "CollectingPlugin: cucumber_core.CollectingPlugin",
+      "ConversionException: cucumber_core.ConversionException",
+      "CucumberConfigurationException: cucumber.CucumberConfigurationException",
+      "CucumberOptions: cucumber.CucumberOptions",
+      "CucumberSuite: cucumber.CucumberSuite",
+      "DataTable: cucumber_core.DataTable",
+      "DataTableType: cucumber_core.DataTableType",
+      "DefaultWorld: cucumber_core.DefaultWorld",
+      "DocString: cucumber_core.DocString",
+      "DocStringType: cucumber_core.DocStringType",
+      "Given: cucumber_core.Given",
+      "Glue: cucumber_core.Glue",
+      "GlueError: cucumber_core.GlueError",
+      "GlueException: cucumber_core.GlueException",
+      "HookGlue: cucumber_core.HookGlue",
+      "HookKind: cucumber_core.HookKind",
+      "HtmlPlugin: cucumber.HtmlPlugin",
+      "NdjsonPlugin: cucumber.NdjsonPlugin",
+      "ParameterType: cucumber_core.ParameterType",
+      "PendingException: cucumber_core.PendingException",
+      "Plugin: cucumber_core.Plugin",
+      "ReportPart: cucumber.ReportPart",
+      "Scenario: cucumber_core.Scenario",
+      "SkippedException: cucumber_core.SkippedException",
+      "SourceReference: cucumber_core.SourceReference",
+      "Status: cucumber_core.Status",
+      "Step: cucumber_core.Step",
+      "StepGlue: cucumber_core.StepGlue",
+      "SummaryPlugin: cucumber.SummaryPlugin",
+      "TableDiffException: cucumber_core.TableDiffException",
+      "TestRun: cucumber_core.TestRun",
+      "Then: cucumber_core.Then",
+      "When: cucumber_core.When",
+      "World: cucumber_core.World",
+      "attach: cucumber_core.attach",
+      "attachFile: cucumber.attachFile",
+      "cucumber: cucumber.cucumber",
+      "formatSummaryOf: cucumber.formatSummaryOf",
+      "link: cucumber_core.link",
+      "log: cucumber_core.log",
+      "mergeReportParts: cucumber.mergeReportParts",
+      "pending: cucumber_core.pending",
+      "skipScenario: cucumber_core.skipScenario"
+    ],
+    "package:cucumber/hosting.dart": [
+      "ScenarioTestDeclarer: cucumber.ScenarioTestDeclarer",
+      "declareCucumberSuite: cucumber.declareCucumberSuite",
+      "declarePackageTest: cucumber.declarePackageTest"
+    ],
+    "package:cucumber_core/cucumber_core.dart": [
+      "After: cucumber_core.After",
+      "AfterAll: cucumber_core.AfterAll",
+      "AfterStep: cucumber_core.AfterStep",
+      "Before: cucumber_core.Before",
+      "BeforeAll: cucumber_core.BeforeAll",
+      "BeforeStep: cucumber_core.BeforeStep",
+      "CallbackPlugin: cucumber_core.CallbackPlugin",
+      "CollectingPlugin: cucumber_core.CollectingPlugin",
+      "ConversionException: cucumber_core.ConversionException",
+      "DataTable: cucumber_core.DataTable",
+      "DataTableType: cucumber_core.DataTableType",
+      "DefaultWorld: cucumber_core.DefaultWorld",
+      "DocString: cucumber_core.DocString",
+      "DocStringType: cucumber_core.DocStringType",
+      "Given: cucumber_core.Given",
+      "Glue: cucumber_core.Glue",
+      "GlueError: cucumber_core.GlueError",
+      "GlueException: cucumber_core.GlueException",
+      "HookGlue: cucumber_core.HookGlue",
+      "HookKind: cucumber_core.HookKind",
+      "ParameterType: cucumber_core.ParameterType",
+      "PendingException: cucumber_core.PendingException",
+      "Plugin: cucumber_core.Plugin",
+      "Scenario: cucumber_core.Scenario",
+      "SkippedException: cucumber_core.SkippedException",
+      "SourceReference: cucumber_core.SourceReference",
+      "Status: cucumber_core.Status",
+      "Step: cucumber_core.Step",
+      "StepGlue: cucumber_core.StepGlue",
+      "TableDiffException: cucumber_core.TableDiffException",
+      "TestRun: cucumber_core.TestRun",
+      "Then: cucumber_core.Then",
+      "When: cucumber_core.When",
+      "World: cucumber_core.World",
+      "attach: cucumber_core.attach",
+      "link: cucumber_core.link",
+      "log: cucumber_core.log",
+      "pending: cucumber_core.pending",
+      "skipScenario: cucumber_core.skipScenario"
+    ],
+    "package:cucumber_core/engine.dart": [
+      "After: cucumber_core.After",
+      "AfterAll: cucumber_core.AfterAll",
+      "AfterStep: cucumber_core.AfterStep",
+      "Before: cucumber_core.Before",
+      "BeforeAll: cucumber_core.BeforeAll",
+      "BeforeStep: cucumber_core.BeforeStep",
+      "CallbackPlugin: cucumber_core.CallbackPlugin",
+      "CollectingPlugin: cucumber_core.CollectingPlugin",
+      "ConversionException: cucumber_core.ConversionException",
+      "CucumberPlatform: cucumber_core.CucumberPlatform",
+      "DataTable: cucumber_core.DataTable",
+      "DataTableType: cucumber_core.DataTableType",
+      "DefaultWorld: cucumber_core.DefaultWorld",
+      "DocString: cucumber_core.DocString",
+      "DocStringType: cucumber_core.DocStringType",
+      "ExampleRowLocation: cucumber_core.ExampleRowLocation",
+      "ExamplesNode: cucumber_core.ExamplesNode",
+      "FeatureNode: cucumber_core.FeatureNode",
+      "FeatureSource: cucumber_core.FeatureSource",
+      "GherkinIndex: cucumber_core.GherkinIndex",
+      "Given: cucumber_core.Given",
+      "Glue: cucumber_core.Glue",
+      "GlueError: cucumber_core.GlueError",
+      "GlueException: cucumber_core.GlueException",
+      "HookGlue: cucumber_core.HookGlue",
+      "HookKind: cucumber_core.HookKind",
+      "IdScheme: cucumber_core.IdScheme",
+      "LoadedFeature: cucumber_core.LoadedFeature",
+      "OutlineNode: cucumber_core.OutlineNode",
+      "ParameterType: cucumber_core.ParameterType",
+      "ParseErrorNode: cucumber_core.ParseErrorNode",
+      "PendingException: cucumber_core.PendingException",
+      "PickleNode: cucumber_core.PickleNode",
+      "PickleOrder: cucumber_core.PickleOrder",
+      "PlanGroup: cucumber_core.PlanGroup",
+      "PlanNode: cucumber_core.PlanNode",
+      "Plugin: cucumber_core.Plugin",
+      "RandomOrder: cucumber_core.RandomOrder",
+      "RuleNode: cucumber_core.RuleNode",
+      "RunOptions: cucumber_core.RunOptions",
+      "Scenario: cucumber_core.Scenario",
+      "ScenarioLocation: cucumber_core.ScenarioLocation",
+      "SerialHost: cucumber_core.SerialHost",
+      "SkippedException: cucumber_core.SkippedException",
+      "SourceLoader: cucumber_core.SourceLoader",
+      "SourceReference: cucumber_core.SourceReference",
+      "Status: cucumber_core.Status",
+      "Step: cucumber_core.Step",
+      "StepGlue: cucumber_core.StepGlue",
+      "StepResult: cucumber_core.StepResult",
+      "SuitePlan: cucumber_core.SuitePlan",
+      "TableDiffException: cucumber_core.TableDiffException",
+      "TestCaseResult: cucumber_core.TestCaseResult",
+      "TestRun: cucumber_core.TestRun",
+      "TestRunResult: cucumber_core.TestRunResult",
+      "Then: cucumber_core.Then",
+      "When: cucumber_core.When",
+      "World: cucumber_core.World",
+      "attach: cucumber_core.attach",
+      "copyWorldParameters: cucumber_core.copyWorldParameters",
+      "cucumberCoreVersion: cucumber_core.cucumberCoreVersion",
+      "formatSnippets: cucumber_core.formatSnippets",
+      "implementationName: cucumber_core.implementationName",
+      "link: cucumber_core.link",
+      "log: cucumber_core.log",
+      "pending: cucumber_core.pending",
+      "protocolVersion: cucumber_core.protocolVersion",
+      "skipScenario: cucumber_core.skipScenario",
+      "snippetKeyword: cucumber_core.snippetKeyword"
+    ],
+    "package:cucumber_flutter/cucumber_flutter.dart": [
+      "After: cucumber_core.After",
+      "AfterAll: cucumber_core.AfterAll",
+      "AfterStep: cucumber_core.AfterStep",
+      "Before: cucumber_core.Before",
+      "BeforeAll: cucumber_core.BeforeAll",
+      "BeforeStep: cucumber_core.BeforeStep",
+      "CallbackPlugin: cucumber_core.CallbackPlugin",
+      "CollectingPlugin: cucumber_core.CollectingPlugin",
+      "ConversionException: cucumber_core.ConversionException",
+      "CucumberConfigurationException: cucumber.CucumberConfigurationException",
+      "CucumberOptions: cucumber.CucumberOptions",
+      "CucumberWidgetSuite: cucumber_flutter.CucumberWidgetSuite",
+      "DataTable: cucumber_core.DataTable",
+      "DataTableType: cucumber_core.DataTableType",
+      "DefaultFlutterWorld: cucumber_flutter.DefaultFlutterWorld",
+      "DefaultWorld: cucumber_core.DefaultWorld",
+      "DocString: cucumber_core.DocString",
+      "DocStringType: cucumber_core.DocStringType",
+      "FlutterWorld: cucumber_flutter.FlutterWorld",
+      "Given: cucumber_core.Given",
+      "Glue: cucumber_core.Glue",
+      "GlueError: cucumber_core.GlueError",
+      "GlueException: cucumber_core.GlueException",
+      "HookGlue: cucumber_core.HookGlue",
+      "HookKind: cucumber_core.HookKind",
+      "HtmlPlugin: cucumber.HtmlPlugin",
+      "NdjsonPlugin: cucumber.NdjsonPlugin",
+      "ParameterType: cucumber_core.ParameterType",
+      "PendingException: cucumber_core.PendingException",
+      "Plugin: cucumber_core.Plugin",
+      "ReportPart: cucumber.ReportPart",
+      "Scenario: cucumber_core.Scenario",
+      "SkippedException: cucumber_core.SkippedException",
+      "SourceReference: cucumber_core.SourceReference",
+      "Status: cucumber_core.Status",
+      "Step: cucumber_core.Step",
+      "StepGlue: cucumber_core.StepGlue",
+      "SummaryPlugin: cucumber.SummaryPlugin",
+      "TableDiffException: cucumber_core.TableDiffException",
+      "TestRun: cucumber_core.TestRun",
+      "Then: cucumber_core.Then",
+      "When: cucumber_core.When",
+      "World: cucumber_core.World",
+      "attach: cucumber_core.attach",
+      "attachFile: cucumber.attachFile",
+      "cucumberWidgets: cucumber_flutter.cucumberWidgets",
+      "formatSummaryOf: cucumber.formatSummaryOf",
+      "link: cucumber_core.link",
+      "log: cucumber_core.log",
+      "mergeReportParts: cucumber.mergeReportParts",
+      "pending: cucumber_core.pending",
+      "skipScenario: cucumber_core.skipScenario"
+    ]
+  },
+  "declarations": {
+    "cucumber.CucumberConfigurationException": [
+      "final class CucumberConfigurationException implements Exception",
+      "CucumberConfigurationException(String message)",
+      "String toString()",
+      "final String message"
+    ],
+    "cucumber.CucumberOptions": [
+      "final class CucumberOptions<W extends Object>",
+      "CucumberOptions({List<String>? features, List<String>? names, List<String>? plugins, List<cucumber_core.Glue>? glue, List<cucumber_core.Plugin>? observers, Map<String, Object?>? worldParameters, String? order, String? profile, String? suiteName, String? tags, W Function()? world, bool? dryRun, bool? failOnEmpty, bool? mapTags, int? retry, test_api.Timeout? scenarioTimeout})",
+      "String toString()",
+      "cucumber.CucumberOptions<T> withWorld<T extends Object>(T Function() factory)",
+      "cucumber.CucumberOptions<W> merge(cucumber.CucumberOptions<W> other)",
+      "final List<String>? features",
+      "final List<String>? names",
+      "final List<String>? plugins",
+      "final List<cucumber_core.Glue>? glue",
+      "final List<cucumber_core.Plugin>? observers",
+      "final Map<String, Object?>? worldParameters",
+      "final String? order",
+      "final String? profile",
+      "final String? suiteName",
+      "final String? tags",
+      "final W Function()? world",
+      "final bool? dryRun",
+      "final bool? failOnEmpty",
+      "final bool? mapTags",
+      "final int? retry",
+      "final test_api.Timeout? scenarioTimeout"
+    ],
+    "cucumber.CucumberSuite": [
+      "final class CucumberSuite<W extends Object>",
+      "CucumberSuite(cucumber.CucumberOptions<W> options)",
+      "final cucumber.CucumberOptions<W> options",
+      "void declare()"
+    ],
+    "cucumber.HtmlPlugin": [
+      "final class HtmlPlugin implements cucumber_core.Plugin",
+      "HtmlPlugin(String path)",
+      "String toString()",
+      "dart:async.Future<void> close()",
+      "final String path",
+      "void onMessage(cucumber_messages.Envelope envelope)"
+    ],
+    "cucumber.NdjsonPlugin": [
+      "final class NdjsonPlugin implements cucumber_core.Plugin",
+      "NdjsonPlugin(String path)",
+      "String toString()",
+      "dart:async.Future<void> close()",
+      "final String path",
+      "void onMessage(cucumber_messages.Envelope envelope)"
+    ],
+    "cucumber.ReportPart": [
+      "final class ReportPart",
+      "ReportPart(String suiteId, Iterable<cucumber_messages.Envelope> envelopes)",
+      "String toString()",
+      "final List<cucumber_messages.Envelope> envelopes",
+      "final String suiteId"
+    ],
+    "cucumber.ScenarioTestDeclarer": [
+      "typedef ScenarioTestDeclarer = void Function(String name, dart:async.Future<void> Function() body, {List<String>? tags, required test_api.TestLocation location, test_api.Timeout? timeout})"
+    ],
+    "cucumber.SummaryPlugin": [
+      "final class SummaryPlugin implements cucumber_core.Plugin",
+      "String toString()",
+      "SummaryPlugin({void Function(String summary)? output})",
+      "void close()",
+      "void onMessage(cucumber_messages.Envelope envelope)"
+    ],
+    "cucumber.attachFile": [
+      "void attachFile(String path, {String? fileName, String? mediaType})"
+    ],
+    "cucumber.cucumber": [
+      "void cucumber<W extends Object>({List<String>? features, List<String>? names, List<String>? plugins, List<cucumber_core.Plugin>? observers, Map<String, Object?>? worldParameters, String? order, String? profile, String? suiteName, String? tags, W Function()? world, bool? dryRun, bool? failOnEmpty, bool? mapTags, int? retry, required List<cucumber_core.Glue> glue, test_api.Timeout? scenarioTimeout})"
+    ],
+    "cucumber.declareCucumberSuite": [
+      "void declareCucumberSuite<W extends Object>(cucumber.CucumberOptions<W> options, {W Function()? defaultWorld, cucumber.ScenarioTestDeclarer declareScenario = declarePackageTest, cucumber_core.Before Function()? retryGuard, dart:async.FutureOr<void> Function()? afterUserCode, void Function(void Function(Object, StackTrace) report)? registerHostFailures})"
+    ],
+    "cucumber.declarePackageTest": [
+      "void declarePackageTest(String name, dart:async.Future<void> Function() body, {List<String>? tags, required test_api.TestLocation location, test_api.Timeout? timeout})"
+    ],
+    "cucumber.formatSummaryOf": [
+      "String formatSummaryOf(Iterable<cucumber_messages.Envelope> envelopes)"
+    ],
+    "cucumber.mergeReportParts": [
+      "List<cucumber_messages.Envelope> mergeReportParts(Iterable<cucumber.ReportPart> parts)"
+    ],
+    "cucumber_core.After": [
+      "final class After extends cucumber_core.HookGlue",
+      "After(Function body, {Duration? timeout, String? name, String? tags, int order = 0})",
+      "After.scenario(dart:async.FutureOr<void> Function(cucumber_core.Scenario scenario) body, {Duration? timeout, String? name, String? tags, int order = 0})",
+      "cucumber_core.HookKind get kind"
+    ],
+    "cucumber_core.AfterAll": [
+      "final class AfterAll extends cucumber_core.HookGlue",
+      "AfterAll(Function body, {Duration? timeout, String? name, int order = 0})",
+      "AfterAll.run(dart:async.FutureOr<void> Function(cucumber_core.TestRun run) body, {Duration? timeout, String? name, int order = 0})",
+      "cucumber_core.HookKind get kind"
+    ],
+    "cucumber_core.AfterStep": [
+      "final class AfterStep extends cucumber_core.HookGlue",
+      "AfterStep(Function body, {Duration? timeout, String? name, String? tags, int order = 0})",
+      "AfterStep.step(dart:async.FutureOr<void> Function(cucumber_core.Step step) body, {Duration? timeout, String? name, String? tags, int order = 0})",
+      "cucumber_core.HookKind get kind"
+    ],
+    "cucumber_core.Before": [
+      "final class Before extends cucumber_core.HookGlue",
+      "Before(Function body, {Duration? timeout, String? name, String? tags, int order = 0})",
+      "Before.scenario(dart:async.FutureOr<void> Function(cucumber_core.Scenario scenario) body, {Duration? timeout, String? name, String? tags, int order = 0})",
+      "cucumber_core.HookKind get kind"
+    ],
+    "cucumber_core.BeforeAll": [
+      "final class BeforeAll extends cucumber_core.HookGlue",
+      "BeforeAll(Function body, {Duration? timeout, String? name, int order = 0})",
+      "BeforeAll.run(dart:async.FutureOr<void> Function(cucumber_core.TestRun run) body, {Duration? timeout, String? name, int order = 0})",
+      "cucumber_core.HookKind get kind"
+    ],
+    "cucumber_core.BeforeStep": [
+      "final class BeforeStep extends cucumber_core.HookGlue",
+      "BeforeStep(Function body, {Duration? timeout, String? name, String? tags, int order = 0})",
+      "BeforeStep.step(dart:async.FutureOr<void> Function(cucumber_core.Step step) body, {Duration? timeout, String? name, String? tags, int order = 0})",
+      "cucumber_core.HookKind get kind"
+    ],
+    "cucumber_core.CallbackPlugin": [
+      "final class CallbackPlugin implements cucumber_core.Plugin",
+      "CallbackPlugin(dart:async.FutureOr<void> Function(cucumber_messages.Envelope envelope) onEnvelope, {dart:async.FutureOr<void> Function()? onClose})",
+      "dart:async.FutureOr<void> close()",
+      "dart:async.FutureOr<void> onMessage(cucumber_messages.Envelope envelope)",
+      "final dart:async.FutureOr<void> Function()? onClose",
+      "final dart:async.FutureOr<void> Function(cucumber_messages.Envelope envelope) onEnvelope"
+    ],
+    "cucumber_core.CollectingPlugin": [
+      "final class CollectingPlugin implements cucumber_core.Plugin",
+      "CollectingPlugin()",
+      "List<cucumber_messages.Envelope> get envelopes",
+      "bool get isClosed",
+      "void close()",
+      "void onMessage(cucumber_messages.Envelope envelope)"
+    ],
+    "cucumber_core.ConversionException": [
+      "final class ConversionException implements Exception",
+      "ConversionException(String message, [Object? cause])",
+      "String toString()",
+      "final Object? cause",
+      "final String message"
+    ],
+    "cucumber_core.CucumberPlatform": [
+      "base class CucumberPlatform",
+      "DateTime now()",
+      "Map<String, String> get environment",
+      "Stopwatch startStopwatch()",
+      "const CucumberPlatform()",
+      "cucumber_messages.Ci? get ci",
+      "cucumber_messages.Meta meta()",
+      "cucumber_messages.Product get cpu",
+      "cucumber_messages.Product get os",
+      "cucumber_messages.Product get runtime"
+    ],
+    "cucumber_core.DataTable": [
+      "final class DataTable",
+      "@optionalTypeArgs List<List<T>> asLists<T>()",
+      "@optionalTypeArgs List<Map<K, V>> asMaps<K, V>()",
+      "@optionalTypeArgs List<T> asList<T>()",
+      "@optionalTypeArgs Map<K, V> asMap<K, V>()",
+      "DataTable(List<List<String>> rows)",
+      "List<List<String>> get raw",
+      "List<String> column(int index)",
+      "List<String> row(int index)",
+      "String cell(int row, int column)",
+      "String toString()",
+      "T convert<T>()",
+      "bool get isEmpty",
+      "bool operator ==(Object other)",
+      "cucumber_core.DataTable columns(int from, [int? to])",
+      "cucumber_core.DataTable rows(int from, [int? to])",
+      "cucumber_core.DataTable transpose()",
+      "int get hashCode",
+      "int get height",
+      "int get width",
+      "void diff(Object expected)"
+    ],
+    "cucumber_core.DataTableType": [
+      "final class DataTableType<T> extends cucumber_core.Glue",
+      "DataTableType.cell(T Function(String cell) transformer, {String? replaceWithEmptyString})",
+      "DataTableType.entry(T Function(Map<String, String> entry) transformer, {String? replaceWithEmptyString})",
+      "DataTableType.row(T Function(List<String> row) transformer, {String? replaceWithEmptyString})",
+      "DataTableType.table(T Function(cucumber_core.DataTable table) transformer)",
+      "String toString()",
+      "String? get replaceWithEmptyString"
+    ],
+    "cucumber_core.DefaultWorld": [
+      "final class DefaultWorld with cucumber_core.World",
+      "DefaultWorld()"
+    ],
+    "cucumber_core.DocString": [
+      "final class DocString",
+      "DocString(String content, {String? mediaType})",
+      "String toString()",
+      "T convert<T>()",
+      "bool operator ==(Object other)",
+      "final String content",
+      "final String? mediaType",
+      "int get hashCode"
+    ],
+    "cucumber_core.DocStringType": [
+      "final class DocStringType<T> extends cucumber_core.Glue",
+      "DocStringType(T Function(String content) transformer, {String? contentType})",
+      "String toString()",
+      "String? get contentType"
+    ],
+    "cucumber_core.ExampleRowLocation": [
+      "final class ExampleRowLocation",
+      "final cucumber_messages.Examples examples",
+      "final cucumber_messages.TableRow row",
+      "final int examplesIndex",
+      "final int rowIndex"
+    ],
+    "cucumber_core.ExamplesNode": [
+      "final class ExamplesNode extends cucumber_core.PlanGroup",
+      "String get keyword",
+      "String get name",
+      "cucumber_messages.Location get location",
+      "final String uri",
+      "final cucumber_messages.Examples examples",
+      "final int index"
+    ],
+    "cucumber_core.FeatureNode": [
+      "final class FeatureNode extends cucumber_core.PlanGroup",
+      "String get keyword",
+      "String get name",
+      "cucumber_messages.Location get location",
+      "final String uri",
+      "final cucumber_messages.Feature feature"
+    ],
+    "cucumber_core.FeatureSource": [
+      "final class FeatureSource",
+      "const FeatureSource({required String data, required String uri})",
+      "final String data",
+      "final String uri"
+    ],
+    "cucumber_core.GherkinIndex": [
+      "final class GherkinIndex",
+      "GherkinIndex(cucumber_messages.GherkinDocument document)",
+      "cucumber_core.ExampleRowLocation? exampleRowOf(cucumber_messages.Pickle pickle)",
+      "cucumber_core.ScenarioLocation? scenarioOf(cucumber_messages.Pickle pickle)",
+      "cucumber_messages.Feature? get feature",
+      "cucumber_messages.Step? stepOf(cucumber_messages.PickleStep step)",
+      "final cucumber_messages.GherkinDocument document"
+    ],
+    "cucumber_core.Given": [
+      "final class Given extends cucumber_core.StepGlue",
+      "Given(Pattern expression, Function body, {Duration? timeout})",
+      "String get keyword"
+    ],
+    "cucumber_core.Glue": [
+      "sealed class Glue",
+      "final cucumber_core.SourceReference? source"
+    ],
+    "cucumber_core.GlueError": [
+      "final class GlueError",
+      "String toString()",
+      "const GlueError(String message, {cucumber_core.SourceReference? source})",
+      "final String message",
+      "final cucumber_core.SourceReference? source"
+    ],
+    "cucumber_core.GlueException": [
+      "final class GlueException implements Exception",
+      "GlueException(List<cucumber_core.GlueError> errors)",
+      "String toString()",
+      "final List<cucumber_core.GlueError> errors"
+    ],
+    "cucumber_core.HookGlue": [
+      "sealed class HookGlue extends cucumber_core.Glue",
+      "String toString()",
+      "abstract cucumber_core.HookKind get kind",
+      "final Duration? timeout",
+      "final Function body",
+      "final String? name",
+      "final String? tags",
+      "final int order"
+    ],
+    "cucumber_core.HookKind": [
+      "enum HookKind extends Enum",
+      "values: before, after, beforeStep, afterStep, beforeAll, afterAll",
+      "bool get isAfter",
+      "bool get isStep",
+      "bool get isTestRun"
+    ],
+    "cucumber_core.IdScheme": [
+      "abstract interface class IdScheme",
+      "abstract String Function() forSource(String uri)",
+      "abstract String forGlue(int index, String key)",
+      "abstract String newId()",
+      "factory IdScheme.deterministic({dart:math.Random? random})",
+      "factory IdScheme.incrementing()"
+    ],
+    "cucumber_core.LoadedFeature": [
+      "final class LoadedFeature",
+      "bool get hasParseErrors",
+      "final List<cucumber_messages.Envelope> envelopes",
+      "final List<cucumber_messages.ParseError> parseErrors",
+      "final List<cucumber_messages.Pickle> pickles",
+      "final String uri",
+      "final cucumber_core.GherkinIndex? index",
+      "final cucumber_messages.GherkinDocument? document"
+    ],
+    "cucumber_core.OutlineNode": [
+      "final class OutlineNode extends cucumber_core.PlanGroup",
+      "String get keyword",
+      "String get name",
+      "cucumber_messages.Location get location",
+      "final String uri",
+      "final cucumber_messages.Scenario scenario"
+    ],
+    "cucumber_core.ParameterType": [
+      "final class ParameterType<T> extends cucumber_core.Glue",
+      "ParameterType(String name, Object regexp, Function transformer, {bool preferForRegexpMatch = false, bool useForSnippets = true})",
+      "ParameterType.single(String name, String pattern, dart:async.FutureOr<T> Function(String text) transform, {bool preferForRegexpMatch = false, bool useForSnippets = true})",
+      "String toString()",
+      "final Function transformer",
+      "final Object regexp",
+      "final String name",
+      "final bool preferForRegexpMatch",
+      "final bool useForSnippets"
+    ],
+    "cucumber_core.ParseErrorNode": [
+      "final class ParseErrorNode extends cucumber_core.PlanNode",
+      "String get keyword",
+      "String get message",
+      "String get name",
+      "cucumber_messages.Location get location",
+      "final List<cucumber_messages.ParseError> errors",
+      "final String uri"
+    ],
+    "cucumber_core.PendingException": [
+      "class PendingException implements Exception",
+      "PendingException([String message = 'TODO: implement me'])",
+      "String toString()",
+      "final String message"
+    ],
+    "cucumber_core.PickleNode": [
+      "final class PickleNode extends cucumber_core.PlanNode",
+      "List<String> get tags",
+      "String get displayName",
+      "String get keyword",
+      "String get name",
+      "String get uri",
+      "cucumber_messages.Location get location",
+      "final cucumber_core.ExampleRowLocation? exampleRow",
+      "final cucumber_core.GherkinIndex? index",
+      "final cucumber_core.ScenarioLocation? scenario",
+      "final cucumber_messages.Pickle pickle"
+    ],
+    "cucumber_core.PickleOrder": [
+      "sealed class PickleOrder",
+      "abstract List<T> apply<T>(List<T> items)",
+      "const PickleOrder()",
+      "static const cucumber_core.PickleOrder defined = _DefinedOrder()",
+      "static const cucumber_core.PickleOrder reverse = _ReverseOrder()",
+      "static cucumber_core.PickleOrder parse(String spec)"
+    ],
+    "cucumber_core.PlanGroup": [
+      "sealed class PlanGroup extends cucumber_core.PlanNode",
+      "final List<cucumber_core.PlanNode> children"
+    ],
+    "cucumber_core.PlanNode": [
+      "sealed class PlanNode",
+      "String get displayName",
+      "abstract String get keyword",
+      "abstract String get name",
+      "abstract String get uri",
+      "abstract cucumber_messages.Location get location"
+    ],
+    "cucumber_core.Plugin": [
+      "abstract interface class Plugin",
+      "Plugin()",
+      "abstract dart:async.FutureOr<void> close()",
+      "abstract dart:async.FutureOr<void> onMessage(cucumber_messages.Envelope envelope)"
+    ],
+    "cucumber_core.RandomOrder": [
+      "final class RandomOrder extends cucumber_core.PickleOrder",
+      "List<T> apply<T>(List<T> items)",
+      "RandomOrder([int? seed])",
+      "String toString()",
+      "final int seed"
+    ],
+    "cucumber_core.RuleNode": [
+      "final class RuleNode extends cucumber_core.PlanGroup",
+      "String get keyword",
+      "String get name",
+      "cucumber_messages.Location get location",
+      "final String uri",
+      "final cucumber_messages.Rule rule"
+    ],
+    "cucumber_core.RunOptions": [
+      "final class RunOptions",
+      "const RunOptions({Duration? attemptTimeout, List<String> names = const [], Map<String, Object?> worldParameters = const {}, Map<String, Set<int>> lines = const {}, String? tags, bool dryRun = false, cucumber_core.PickleOrder order = PickleOrder.defined, int retry = 0})",
+      "final Duration? attemptTimeout",
+      "final List<String> names",
+      "final Map<String, Object?> worldParameters",
+      "final Map<String, Set<int>> lines",
+      "final String? tags",
+      "final bool dryRun",
+      "final cucumber_core.PickleOrder order",
+      "final int retry"
+    ],
+    "cucumber_core.Scenario": [
+      "abstract interface class Scenario",
+      "Scenario()",
+      "abstract List<String> get tags",
+      "abstract Object? get error",
+      "abstract String get id",
+      "abstract String get language",
+      "abstract String get name",
+      "abstract String get uri",
+      "abstract bool get isFailed",
+      "abstract cucumber_core.Status get status",
+      "abstract int get attempt",
+      "abstract int get line",
+      "abstract void attach(Object data, {String? fileName, String? mediaType})",
+      "abstract void link(String url, {String? title})",
+      "abstract void log(String text)"
+    ],
+    "cucumber_core.ScenarioLocation": [
+      "final class ScenarioLocation",
+      "final cucumber_messages.Feature feature",
+      "final cucumber_messages.Rule? rule",
+      "final cucumber_messages.Scenario scenario"
+    ],
+    "cucumber_core.SerialHost": [
+      "final class SerialHost",
+      "const SerialHost()",
+      "dart:async.Future<cucumber_core.TestRunResult> run(cucumber_core.SuitePlan plan)"
+    ],
+    "cucumber_core.SkippedException": [
+      "class SkippedException implements Exception",
+      "SkippedException([String? reason])",
+      "String toString()",
+      "final String? reason"
+    ],
+    "cucumber_core.SourceLoader": [
+      "final class SourceLoader",
+      "List<cucumber_core.LoadedFeature> loadAll(Iterable<cucumber_core.FeatureSource> sources)",
+      "const SourceLoader(cucumber_core.IdScheme ids)",
+      "cucumber_core.LoadedFeature load(cucumber_core.FeatureSource source)",
+      "final cucumber_core.IdScheme ids"
+    ],
+    "cucumber_core.SourceReference": [
+      "final class SourceReference",
+      "String toString()",
+      "bool operator ==(Object other)",
+      "const SourceReference(String uri, int line, [int? column])",
+      "cucumber_messages.SourceReference toMessage()",
+      "final String uri",
+      "final int line",
+      "final int? column",
+      "int get hashCode",
+      "static cucumber_core.SourceReference? capture()"
+    ],
+    "cucumber_core.Status": [
+      "enum Status extends Enum",
+      "values: unknown, passed, skipped, pending, undefined, ambiguous, failed",
+      "bool get isFailure",
+      "bool isWorseThan(cucumber_core.Status other)",
+      "cucumber_core.Status worst(cucumber_core.Status other)",
+      "cucumber_messages.TestStepResultStatus toMessage()",
+      "static cucumber_core.Status fromMessage(cucumber_messages.TestStepResultStatus status)"
+    ],
+    "cucumber_core.Step": [
+      "abstract interface class Step",
+      "Step()",
+      "abstract Object? get error",
+      "abstract String get keyword",
+      "abstract String get text",
+      "abstract cucumber_core.Scenario get scenario",
+      "abstract cucumber_core.Status get status",
+      "abstract int get line"
+    ],
+    "cucumber_core.StepGlue": [
+      "sealed class StepGlue extends cucumber_core.Glue",
+      "String toString()",
+      "abstract String get keyword",
+      "final Duration? timeout",
+      "final Function body",
+      "final Pattern expression"
+    ],
+    "cucumber_core.StepResult": [
+      "final class StepResult",
+      "String toString()",
+      "const StepResult({Object? error, StackTrace? stackTrace, String? message, String? snippet, bool isHook = false, required Duration duration, required String description, required String location, required cucumber_core.Status status})",
+      "final Duration duration",
+      "final Object? error",
+      "final StackTrace? stackTrace",
+      "final String description",
+      "final String location",
+      "final String? message",
+      "final String? snippet",
+      "final bool isHook",
+      "final cucumber_core.Status status"
+    ],
+    "cucumber_core.SuitePlan": [
+      "final class SuitePlan",
+      "List<cucumber_core.StepResult> get hookResults",
+      "bool get beforeAllFailed",
+      "bool get isStarted",
+      "dart:async.Future<cucumber_core.TestCaseResult> runPickle(cucumber_core.PickleNode node)",
+      "dart:async.Future<cucumber_core.TestRunResult> finish()",
+      "dart:async.Future<void> start()",
+      "final List<cucumber_core.LoadedFeature> features",
+      "final List<cucumber_core.ParseErrorNode> parseErrors",
+      "final List<cucumber_core.PickleNode> pickles",
+      "final List<cucumber_core.PlanNode> children",
+      "final cucumber_core.RunOptions options",
+      "static cucumber_core.SuitePlan create<W extends Object>({List<cucumber_core.Plugin> plugins = const [], W Function()? world, cucumber_core.CucumberPlatform platform = const CucumberPlatform(), cucumber_core.IdScheme? ids, cucumber_core.RunOptions options = const RunOptions(), dart:async.FutureOr<void> Function()? afterUserCode, required Iterable<cucumber_core.FeatureSource> features, required List<cucumber_core.Glue> glue})",
+      "void abortPickle(cucumber_core.PickleNode node)",
+      "void recordHostFailure(Object error, StackTrace stack)"
+    ],
+    "cucumber_core.TableDiffException": [
+      "final class TableDiffException implements Exception",
+      "String toString()",
+      "TableDiffException(String diff)",
+      "final String diff"
+    ],
+    "cucumber_core.TestCaseResult": [
+      "final class TestCaseResult",
+      "List<String> get snippets",
+      "TestCaseResult.notRun(cucumber_messages.Pickle pickle, String reason)",
+      "bool get isFailure",
+      "bool get ran",
+      "const TestCaseResult({String? notRunReason, required List<cucumber_core.StepResult> steps, required cucumber_core.Status status, required cucumber_messages.Pickle pickle, required int attempts})",
+      "cucumber_core.StepResult? get decisiveStep",
+      "final List<cucumber_core.StepResult> steps",
+      "final String? notRunReason",
+      "final cucumber_core.Status status",
+      "final cucumber_messages.Pickle pickle",
+      "final int attempts"
+    ],
+    "cucumber_core.TestRun": [
+      "abstract interface class TestRun",
+      "TestRun()",
+      "abstract Map<String, Object?> get parameters",
+      "abstract void attach(Object data, {String? fileName, String? mediaType})",
+      "abstract void link(String url, {String? title})",
+      "abstract void log(String text)"
+    ],
+    "cucumber_core.TestRunResult": [
+      "final class TestRunResult",
+      "const TestRunResult({List<dart:async.AsyncError> pluginErrors = const [], Object? error, required List<cucumber_core.StepResult> hooks, required List<cucumber_core.TestCaseResult> testCases, required bool success})",
+      "final List<cucumber_core.StepResult> hooks",
+      "final List<cucumber_core.TestCaseResult> testCases",
+      "final List<dart:async.AsyncError> pluginErrors",
+      "final Object? error",
+      "final bool success"
+    ],
+    "cucumber_core.Then": [
+      "final class Then extends cucumber_core.StepGlue",
+      "String get keyword",
+      "Then(Pattern expression, Function body, {Duration? timeout})"
+    ],
+    "cucumber_core.When": [
+      "final class When extends cucumber_core.StepGlue",
+      "String get keyword",
+      "When(Pattern expression, Function body, {Duration? timeout})"
+    ],
+    "cucumber_core.World": [
+      "abstract mixin class World",
+      "Map<String, Object?> get parameters",
+      "World()",
+      "cucumber_core.Scenario get scenario",
+      "void attach(Object data, {String? fileName, String? mediaType})",
+      "void link(String url, {String? title})",
+      "void log(String text)"
+    ],
+    "cucumber_core.attach": [
+      "void attach(Object data, {String? fileName, String? mediaType})"
+    ],
+    "cucumber_core.copyWorldParameters": [
+      "Map<String, Object?> copyWorldParameters(Map<String, Object?> input, {bool readOnly = false})"
+    ],
+    "cucumber_core.cucumberCoreVersion": [
+      "const String cucumberCoreVersion = '0.0.1'"
+    ],
+    "cucumber_core.formatSnippets": [
+      "String formatSnippets(List<String> snippets)"
+    ],
+    "cucumber_core.implementationName": [
+      "const String implementationName = 'cucumber-dart'"
+    ],
+    "cucumber_core.link": [
+      "void link(String url, {String? title})"
+    ],
+    "cucumber_core.log": [
+      "void log(String text)"
+    ],
+    "cucumber_core.pending": [
+      "Never pending([String message = 'TODO: implement me'])"
+    ],
+    "cucumber_core.protocolVersion": [
+      "const String protocolVersion = '35.0.0'"
+    ],
+    "cucumber_core.skipScenario": [
+      "Never skipScenario([String? reason])"
+    ],
+    "cucumber_core.snippetKeyword": [
+      "String snippetKeyword(cucumber_messages.PickleStepType? type)"
+    ],
+    "cucumber_flutter.CucumberWidgetSuite": [
+      "final class CucumberWidgetSuite<W extends Object>",
+      "CucumberWidgetSuite(cucumber.CucumberOptions<W> options, {dart:async.Future<void> Function(flutter_test.WidgetTester)? resetForRetry})",
+      "final cucumber.CucumberOptions<W> options",
+      "final dart:async.Future<void> Function(flutter_test.WidgetTester)? resetForRetry",
+      "void declare()"
+    ],
+    "cucumber_flutter.DefaultFlutterWorld": [
+      "final class DefaultFlutterWorld with cucumber_flutter.FlutterWorld",
+      "DefaultFlutterWorld()"
+    ],
+    "cucumber_flutter.FlutterWorld": [
+      "abstract mixin class FlutterWorld implements cucumber_core.World",
+      "FlutterWorld()",
+      "Map<String, Object?> get parameters",
+      "cucumber_core.Scenario get scenario",
+      "flutter_test.WidgetTester get tester",
+      "void attach(Object data, {String? fileName, String? mediaType})",
+      "void link(String url, {String? title})",
+      "void log(String text)"
+    ],
+    "cucumber_flutter.cucumberWidgets": [
+      "void cucumberWidgets<W extends Object>({List<String>? features, List<String>? names, List<String>? plugins, List<cucumber_core.Plugin>? observers, Map<String, Object?>? worldParameters, String? order, String? profile, String? suiteName, String? tags, W Function()? world, bool? dryRun, bool? failOnEmpty, bool? mapTags, dart:async.Future<void> Function(flutter_test.WidgetTester)? resetForRetry, int? retry, required List<cucumber_core.Glue> glue, test_api.Timeout? scenarioTimeout})"
+    ]
+  }
+}
