@@ -34,7 +34,21 @@ void main() {
   });
 
   group('inferred host World', () {
+    final collected = CollectingPlugin();
+    tearDownAll(() {
+      if (!collected.isClosed) return; // Native filtering excluded the scenario.
+      expect(
+        collected.envelopes.map((e) => e.testStepFinished).nonNulls,
+        hasLength(2),
+      );
+    });
     final base = CucumberOptions(
+      observers: [
+        CallbackPlugin((e) {
+          e.pickle?.steps.clear();
+        }),
+        collected,
+      ],
       features: ['test/support/hosting.feature'],
       glue: [
         Given('a step', (_InferredWorld w) => w.started = true),

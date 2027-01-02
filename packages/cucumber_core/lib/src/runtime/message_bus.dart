@@ -52,7 +52,10 @@ final class MessageBus {
     if (_started) {
       _deliver(envelope);
     } else {
-      _buffer.add(envelope);
+      // A host can access the document through the plan before start().
+      _buffer.add(
+        envelope.gherkinDocument == null ? envelope : _copy(envelope),
+      );
     }
   }
 
@@ -123,10 +126,10 @@ final class MessageBus {
           if (queue.length >= _maxBacklog) {
             throw StateError('Plugin backlog exceeded $_maxBacklog messages.');
           }
-          queue.add(envelope);
+          queue.add(_copy(envelope));
           continue;
         }
-        final write = plugin.onMessage(envelope);
+        final write = plugin.onMessage(_copy(envelope));
         if (write is Future<void>) {
           _queues[plugin] = Queue();
           _writes[plugin] = _drain(plugin, write);
@@ -137,4 +140,9 @@ final class MessageBus {
       }
     }
   }
+
+  // The protocol's generated codecs rebuild nested collections (including
+  // lists of IDs) without encoding text. Keep each observer's edits local.
+  static messages.Envelope _copy(messages.Envelope envelope) =>
+      messages.Envelope.fromJson(envelope.toJson());
 }

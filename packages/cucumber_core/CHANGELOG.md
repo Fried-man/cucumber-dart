@@ -1,5 +1,7 @@
 ## 0.0.1 (unreleased)
 
+- Isolate message collections per observer and make executable pickles
+  read-only, including their tags and table contents.
 - **Breaking:** call `expected.diff(actual)` on the expected `DataTable`.
   Swap previously reversed operands to preserve the signs in failure reports.
 - **Breaking:** use `FeatureSource(uri: ..., data: ...)`. Obtain plan nodes

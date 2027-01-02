@@ -13,7 +13,8 @@ import 'package:cucumber_messages/cucumber_messages.dart' as messages;
 /// Failures writing the terminal envelope or closing observers cannot be
 /// reflected in an already emitted `testRunFinished` or a replay of it.
 abstract interface class Plugin {
-  /// Called for each message, in emission order. Return a future to defer
+  /// Called for each message, in emission order. Changes to nested lists are
+  /// local to this observer. Return a future to defer
   /// subsequent messages until this write completes. The bus fails a slow
   /// observer if more than 4096 messages accumulate behind a pending write.
   FutureOr<void> onMessage(messages.Envelope envelope);
