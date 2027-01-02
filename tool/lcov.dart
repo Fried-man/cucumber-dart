@@ -7,7 +7,7 @@ import 'package:crypto/crypto.dart';
 // uninstrumented library requires another review. Normalize checkout EOLs.
 const _declarations = {
   'lib/cucumber.dart':
-      'e364c97697b5b3f8548237c8982dcb37f4c0713c9a70ed8ebb905c3629911696',
+      'eee093dde3314a00422a5cdfaf8f970b437c23eb50c8cced5c848a3d44398ab5',
   'lib/hosting.dart':
       '2196aa4604258075e383f04d1d00dffc2909ccbbaa3b8eb32b77f8369debb23b',
   'lib/cucumber_core.dart':
