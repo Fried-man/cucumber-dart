@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cucumber_core/engine.dart';
 import 'package:test/test.dart';
 
@@ -7,6 +9,32 @@ const _source = FeatureSource(
 );
 
 void main() {
+  test('late completion after abort does not invoke host checks', () async {
+    final entered = Completer<void>();
+    final release = Completer<void>();
+    var checks = 0;
+    final plan = SuitePlan.create(
+      features: [_source],
+      glue: [
+        Given('red', () {
+          entered.complete();
+          return release.future;
+        }),
+        Then('blue', () {}),
+      ],
+      afterUserCode: () => checks++,
+    );
+    final node = plan.pickles.single;
+    final pending = plan.runPickle(node);
+    await entered.future;
+    plan.abortPickle(node);
+    expect((await pending).status, Status.failed);
+    expect((await plan.finish()).success, isFalse);
+    release.complete();
+    await Future<void>.delayed(Duration.zero);
+    expect(checks, 0);
+  });
+
   test(
     'aborting in a failing factory leaves the finished case closed',
     () async {

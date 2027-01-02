@@ -186,6 +186,13 @@ final class TestCaseRunner {
   /// [afterUserCode].
   Future<void> _complete(Object? returned) async {
     if (returned is Future<Object?>) await returned;
+    // Cancellation completes the runner, not the user's future. A late
+    // completion must not inspect the host (possibly already on a retry).
+    final context = currentContext;
+    if (context is _AttemptContext &&
+        (!context.active || context.stopped != null)) {
+      return;
+    }
     final after = afterUserCode;
     if (after != null) await after();
   }
