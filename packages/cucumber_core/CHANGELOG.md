@@ -1,5 +1,7 @@
 ## 0.0.1 (unreleased)
 
+- Engine-produced `TestCaseResult.steps` lists are read-only. Copy the list
+  before editing it for display.
 - Isolate message collections per observer and make executable pickles
   read-only, including their tags and table contents.
 - **Breaking:** call `expected.diff(actual)` on the expected `DataTable`.

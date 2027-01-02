@@ -32,6 +32,41 @@ void main() {
 
   const scenario = 'Feature: f\n Scenario: browse\n  Given open';
 
+  test(
+    'replaying a node preserves results and restarts attempt numbering',
+    () async {
+      final attempts = <int>[];
+      final events = CollectingPlugin();
+      final plan = SuitePlan.create(
+        features: [const FeatureSource(uri: 'a.feature', data: scenario)],
+        options: const RunOptions(retry: 1),
+        plugins: [events],
+        glue: [
+          Before.scenario((s) => attempts.add(s.attempt)),
+          Given('open', () {
+            if (attempts.length <= 2) throw StateError('boom');
+            skipScenario();
+          }),
+        ],
+      );
+      final node = plan.pickles.single;
+      final first = await plan.runPickle(node);
+      final second = await plan.runPickle(node);
+      expect(first.steps.clear, throwsUnsupportedError);
+      expect(second.steps.clear, throwsUnsupportedError);
+      final result = await plan.finish();
+      expect(result.success, isFalse);
+      expect(result.testCases, [first, second]);
+      expect(first.decisiveStep!.error, isA<StateError>());
+      expect(second.status, Status.skipped);
+      expect(attempts, [0, 1, 0]);
+      expect(
+        events.envelopes.map((e) => e.testCase?.id).nonNulls.toSet(),
+        hasLength(2),
+      );
+    },
+  );
+
   test('composed parameter keeps both legacy regexp captures', () async {
     final received = <String>[];
     final run = await runFeature('Feature: f\n Scenario: s\n  Given ak<b>', [

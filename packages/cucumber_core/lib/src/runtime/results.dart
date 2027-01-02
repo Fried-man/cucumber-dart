@@ -78,7 +78,8 @@ final class TestCaseResult {
   /// How many attempts ran.
   final int attempts;
 
-  /// The step results of the final attempt, hooks included.
+  /// The step results of the final attempt, hooks included. Engine-produced
+  /// results are read-only. The const constructor retains caller-supplied lists.
   final List<StepResult> steps;
 
   /// Why the pickle did not run (for example, a failed `BeforeAll` hook), or

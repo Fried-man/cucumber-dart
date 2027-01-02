@@ -206,7 +206,7 @@ final class TestCaseRunner {
           pickle: testCase.pickle,
           status: result.status,
           attempts: attempt + 1,
-          steps: result.steps,
+          steps: List.unmodifiable(result.steps),
         );
       }
       attempt++;

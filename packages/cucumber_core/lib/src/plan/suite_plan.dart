@@ -326,6 +326,8 @@ final class SuitePlan {
   ///
   /// Use a node from this plan's [pickles] or [children] tree. A node from
   /// another plan throws [ArgumentError], even if its pickle ID matches.
+  /// Sequential calls for the same node create separate test cases, each
+  /// starting at attempt zero. Both results count toward the run outcome.
   /// Running the same node concurrently or after [finish] throws [StateError].
   ///
   /// If a `BeforeAll` hook failed, nothing runs and the result says why.
