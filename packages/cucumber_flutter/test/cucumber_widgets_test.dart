@@ -64,6 +64,16 @@ List<Glue> glue<W extends FlutterWorld>(List<String> seen) => [
 ];
 
 void main() {
+  test('widget suites reject async Worlds before declaring tests', () {
+    expect(
+      () => cucumberWidgets(
+        features: ['test/features/widgets.feature'],
+        world: () async => TapWorld(),
+        glue: [],
+      ),
+      throwsA(isA<ArgumentError>().having((e) => e.name, 'name', 'world')),
+    );
+  });
   test('widget suites infer the World from merged options', () {
     final base = CucumberOptions(world: MixedWorld.new, glue: []);
     final suite = CucumberWidgetSuite(base.merge(CucumberOptions(retry: 0)));

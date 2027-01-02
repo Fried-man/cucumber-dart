@@ -255,7 +255,16 @@ final class TestCaseRunner {
     Object? worldError;
     StackTrace? worldStackTrace;
     try {
-      if (!dryRun) world = runInContext(context, worldFactory);
+      if (!dryRun) {
+        final created = runInContext(context, worldFactory);
+        if (created is Future<Object?>) {
+          // An Object-returning factory can hide an async implementation.
+          // Consume its eventual error without blocking on an invalid World.
+          created.ignore();
+          throw StateError(asyncWorldError);
+        }
+        world = created;
+      }
     } on Object catch (e, st) {
       worldError = e;
       worldStackTrace = st;

@@ -60,6 +60,13 @@ Options are merged one source at a time, in the order above:
 `CucumberOptions.merge` follows the same rules, so options shared by several entry files can be refined in each
 ([Writing glue](writing-glue.md#sharing-glue-between-entry-files)).
 
+`merge` preserves the receiver's World type. If the shared options have no
+factory, use `final suite = base.withWorld(ShopWorld.new)` or declare
+`CucumberOptions<ShopWorld>(tags: '@shop')` before merging. Adding a factory
+with `base.merge(CucumberOptions(world: ShopWorld.new))` when `base` is
+`CucumberOptions<Object>` keeps `Object`, so an incompatible World parameter
+can fail at execution instead of at declaration.
+
 ## Profiles
 
 `cucumber.yaml` (or `cucumber.yml`) at the package root maps profile names to options:

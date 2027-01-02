@@ -221,6 +221,15 @@ final class _Loader<W extends Object> {
     final regexps = <Object>[];
     final raw = value.regexp;
     for (final r in raw is List ? raw : [raw]) {
+      // Expressions rejects i and m itself. It otherwise extracts .pattern,
+      // which would silently discard Unicode and dot-all matching semantics.
+      if (r is RegExp && (r.isUnicode || r.isDotAll)) {
+        _error(
+          value,
+          "ParameterType Regexps can't use flag '${r.isUnicode ? 'u' : 's'}'",
+        );
+        return;
+      }
       if (r is String || r is RegExp) {
         regexps.add(r as Object);
       } else {

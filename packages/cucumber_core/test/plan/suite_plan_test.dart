@@ -66,6 +66,58 @@ class _BrokenTimer extends CucumberPlatform {
 }
 
 void main() {
+  test(
+    'source identity is unique within a batch, independent of ID scheme',
+    () {
+      const first = FeatureSource('a.feature', _feature);
+      for (final ids in [IdScheme.incrementing(), IdScheme.deterministic()]) {
+        final loader = SourceLoader(ids);
+        for (final second in [
+          first,
+          const FeatureSource('a.feature', 'Feature: another'),
+        ]) {
+          final sources = [first, second];
+          final error = throwsA(
+            isA<ArgumentError>().having(
+              (e) => e.invalidValue,
+              'duplicate URI',
+              'a.feature',
+            ),
+          );
+          expect(() => loader.loadAll(sources), error);
+          final observer = CollectingPlugin();
+          expect(
+            () => SuitePlan.create(
+              features: sources,
+              glue: _glue,
+              ids: ids,
+              plugins: [observer],
+            ),
+            error,
+          );
+          expect(observer.envelopes, isEmpty);
+          expect(loader.loadAll([first]), hasLength(1));
+        }
+      }
+    },
+  );
+
+  test('a declared async factory is rejected without being invoked', () {
+    var invoked = false;
+    expect(
+      () => SuitePlan.create(
+        features: const [],
+        glue: [],
+        world: () async {
+          invoked = true;
+          throw StateError('must not be called');
+        },
+      ),
+      throwsA(isA<ArgumentError>().having((e) => e.name, 'name', 'world')),
+    );
+    expect(invoked, isFalse);
+  });
+
   test('synchronous observers see a single published lifecycle', () async {
     late SuitePlan plan;
     Future<void>? replay;

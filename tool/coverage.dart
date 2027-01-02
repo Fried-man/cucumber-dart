@@ -154,7 +154,7 @@ Future<void> _dartTests(String package, Counts lines, Counts branches) async {
 const _coreGaps = {
   'lib/src/expressions/parameter_types.dart:121',
   'lib/src/expressions/tree_regexp.dart:196',
-  'lib/src/glue/support_code_library.dart:490',
+  'lib/src/glue/support_code_library.dart:499',
 };
 
 final _windowsLines = {

@@ -1,6 +1,10 @@
 import 'context.dart';
 import 'scenario.dart';
 
+/// Shared diagnostic for declaration and attempt-time factory validation.
+const asyncWorldError =
+    'World factories must be synchronous. Use a Before hook for async setup.';
+
 /// Scenario state shared by steps and hooks.
 ///
 /// The suite creates a new World for every scenario attempt. Steps, hooks and

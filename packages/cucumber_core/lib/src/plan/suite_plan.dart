@@ -110,8 +110,11 @@ final class SuitePlan {
   /// Parses [features], loads [glue], selects and orders pickles, and plans
   /// the run.
   ///
-  /// - [world] creates a World for each scenario attempt; a [DefaultWorld] is
-  ///   used when omitted.
+  /// - [world] creates a World synchronously for each scenario attempt; a
+  ///   [DefaultWorld] is used when omitted. Do async setup in a `Before` hook.
+  ///   A Future-returning factory throws [ArgumentError] at declaration, or
+  ///   fails the attempt if the Future is hidden behind a broader return type.
+  /// - [features] must have distinct URIs, even for identical contents.
   /// - [plugins] receive the messages.
   /// - [platform] supplies the clock and `meta` facts.
   /// - [ids] allocates message IDs (default: deterministic static IDs and
@@ -147,6 +150,11 @@ final class SuitePlan {
         ids ?? IdScheme.deterministic(),
         afterUserCode,
       );
+    }
+    // Never is a subtype of Future too. A synchronous throwing factory
+    // must still be invoked per attempt and reported as a creation failure.
+    if (world is Future<Object?> Function() && world is! Never Function()) {
+      throw ArgumentError.value(world, 'world', asyncWorldError);
     }
     return _create<W>(
       features,

@@ -452,6 +452,56 @@ Feature: f
     });
   });
 
+  test(
+    'a hidden async World fails each attempt without leaking errors',
+    () async {
+      var calls = 0;
+      Object create() {
+        calls++;
+        return calls == 1
+            ? Future<CountingWorld>.error(StateError('factory error'))
+            : Future.value(CountingWorld());
+      }
+
+      final run = await runFeature(
+        'Feature: f\n  Scenario: s\n    Given red',
+        [Given('red', () => fail('invalid World reached the body'))],
+        world: create,
+        options: const RunOptions(retry: 1),
+      );
+      expect(calls, 2);
+      expect(run.result.success, isFalse);
+      expect(
+        run.result.testCases.single.steps.single.error.toString(),
+        contains('synchronous'),
+      );
+      expect(
+        run.stepResults.map((s) => s.status),
+        List.filled(2, messages.TestStepResultStatus.failed),
+      );
+      expect(run.envelopes.last.testRunFinished!.success, isFalse);
+    },
+  );
+
+  test(
+    'pattern lists are snapshots and direct steps retain Unicode semantics',
+    () async {
+      final patterns = ['red'];
+      final color = ParameterType<String>('color', patterns, (String s) => s);
+      patterns[0] = 'blue';
+      expect((color.regexp as List<Object?>).clear, throwsUnsupportedError);
+      final run = await runFeature(
+        'Feature: f\n  Scenario: s\n    Given red\n    Then 🥒',
+        [
+          color,
+          Given('{color}', (String s) => expect(s, 'red')),
+          Then(RegExp(r'^.$', unicode: true), () {}),
+        ],
+      );
+      expect(run.statuses.single, [Status.passed, Status.passed]);
+    },
+  );
+
   test('empty scenario retains World creation failure and stack', () async {
     final error = StateError('factory');
     final run = await runFeature<World>(

@@ -84,8 +84,21 @@ final class SourceLoader {
     );
   }
 
-  /// Parses every source, in order.
-  List<LoadedFeature> loadAll(Iterable<FeatureSource> sources) => [
-    for (final source in sources) load(source),
-  ];
+  /// Parses every source, in order. Throws [ArgumentError] for a repeated URI
+  /// within this call: a URI identifies one document and its static IDs.
+  List<LoadedFeature> loadAll(Iterable<FeatureSource> sources) {
+    final seen = <String>{};
+    final features = <LoadedFeature>[];
+    for (final source in sources) {
+      if (!seen.add(source.uri)) {
+        throw ArgumentError.value(
+          source.uri,
+          'sources',
+          'Duplicate feature URI',
+        );
+      }
+      features.add(load(source));
+    }
+    return features;
+  }
 }

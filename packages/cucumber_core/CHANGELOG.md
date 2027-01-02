@@ -1,5 +1,7 @@
 ## 0.0.1 (unreleased)
 
+- Reject asynchronous World factories, duplicate feature URIs per plan and
+  unsupported parameter pattern flags. Snapshot parameter pattern lists.
 - `SuitePlan.start()` rejects a closing or closed plan. Repeated lifecycle
   calls from synchronous observers share the in-flight future.
 - Reject duplicate registration of the same plugin instance within a plan.

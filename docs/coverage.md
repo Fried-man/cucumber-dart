@@ -65,7 +65,7 @@ path is reliably exercised. Moving a line requires reviewing its new location.
   Cucumber Expression parameters. Equal-count disagreement is
   independently exercised by `(a)\2|aa`. Add any further real VM disagreement
   as a differential regression before changing the parser.
-- `glue/support_code_library.dart:490`: the record assignment from an
+- `glue/support_code_library.dart:499`: the record assignment from an
   exhaustive enum switch retains a zero branch counter despite exercising
   all six hook kinds and all three context types. No seventh kind or invalid
   record shape can be provided through typed glue. Treat as an instrumentation

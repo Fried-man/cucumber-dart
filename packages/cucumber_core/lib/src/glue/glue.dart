@@ -374,15 +374,17 @@ final class ParameterType<T> extends Glue {
 
   /// Defines the parameter type `{name}`.
   ///
-  /// [regexp] is a `String`, a `RegExp`, or a `List` of either. The `i` and
-  /// `m` flags are rejected.
+  /// [regexp] is a `String`, a `RegExp`, or a `List` of either. Lists are
+  /// copied. Pattern composition cannot preserve `i`, `m`, `s` or `u` flags;
+  /// these are rejected when the glue loads.
   ParameterType(
     this.name,
-    this.regexp,
+    Object regexp,
     this.transformer, {
     this.useForSnippets = true,
     this.preferForRegexpMatch = false,
-  }) : super._();
+  }) : regexp = regexp is List ? List<Object?>.unmodifiable(regexp) : regexp,
+       super._();
 
   /// The name used in expressions, as in `{name}`.
   final String name;

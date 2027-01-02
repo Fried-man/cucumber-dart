@@ -109,7 +109,9 @@ A body takes these positional parameters, in this order:
 
 Annotate step parameters explicitly. Dart cannot infer them from the expression string. The engine checks the
 types when the glue loads: `{int}` needs a parameter that accepts an `int`, and the World parameter
-must accept the suite's World type. Bodies can be `async`: the step finishes when the returned `Future` completes.
+must accept the suite's World type. An [untyped World](configuration.md#how-the-sources-combine) (`Object`) defers that
+check to execution. Create the World synchronously and do asynchronous initialization in `Before`.
+Bodies can be `async`: the step finishes when the returned `Future` completes.
 Return values are ignored.
 
 Use required positional parameters for every argument the engine supplies. Step bodies, hooks and parameter
@@ -151,7 +153,8 @@ final shopTypes = <Glue>[
 - **The World.** The transformer may take the World first, like `{product}`, which looks the product up in the
   scenario's catalogue.
 - **Async.** It may return a `Future<T>`, which is awaited before the step runs.
-- **The regular expression** is a `String`, a `RegExp`, or a list of either. The `i` and `m` flags are not supported.
+- **The regular expression** is a `String`, a `RegExp`, or a list of either. Parameter types reject `i`, `m`,
+  `s` and `u` flags because they cannot be preserved when composing patterns. Direct `RegExp` steps keep their flags.
 - **Snippets** use the type when it matches part of an undefined step, unless `useForSnippets: false`.
 - **`preferForRegexpMatch: true`** makes the type win when several types match a regular expression group.
 

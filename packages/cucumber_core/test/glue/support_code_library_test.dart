@@ -369,6 +369,29 @@ void main() {
     });
 
     test('reject duplicates and invalid regular expressions', () {
+      for (final (pattern, flag) in <(Object, String)>[
+        (RegExp('.', unicode: true), 'u'),
+        (['red', RegExp('.', dotAll: true)], 's'),
+        (RegExp('.', multiLine: true), 'm'),
+      ]) {
+        final type = ParameterType<Color>('color', pattern, Color.new);
+        expect(
+          () => load([type]),
+          throwsA(
+            isA<GlueException>()
+                .having(
+                  (e) => e.errors.single.source,
+                  'source',
+                  same(type.source),
+                )
+                .having(
+                  (e) => e.errors.single.message,
+                  'flag',
+                  contains("flag '$flag'"),
+                ),
+          ),
+        );
+      }
       expect(
         () => load([
           ParameterType<Color>('color', 'red', (String s) => Color(s)),

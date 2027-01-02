@@ -23,7 +23,8 @@ final class CucumberOptions<W extends Object> {
   /// Creates options. Lists and maps are copied.
   ///
   /// - [glue]: steps, hooks and types, in definition order. Code only.
-  /// - [world]: creates the World for each scenario attempt. Code only.
+  /// - [world]: creates the World synchronously for each scenario attempt.
+  ///   Use a `Before` hook for async setup. Code only.
   /// - [features]: feature locations: directories (searched recursively for
   ///   `*.feature`), globs, files and `path:line[:line]`, relative to the
   ///   package root. Default: `['features/']`.
@@ -134,6 +135,9 @@ final class CucumberOptions<W extends Object> {
   /// - [tags] are combined with `and`, so [other] can only narrow the
   ///   selection;
   /// - [worldParameters] are merged key by key (recursively for nested maps).
+  ///
+  /// The receiver determines [W]. To introduce a typed World after creating
+  /// `CucumberOptions<Object>`, use [withWorld] so glue validation sees its type.
   CucumberOptions<W> merge(CucumberOptions<W> other) => CucumberOptions<W>(
     glue: other.glue ?? glue,
     world: other.world ?? world,

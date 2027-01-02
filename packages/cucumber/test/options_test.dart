@@ -6,6 +6,32 @@ class _World {}
 
 void main() {
   group('CucumberOptions', () {
+    test('Dart suites reject async Worlds before declaring tests', () {
+      expect(
+        () => cucumber(
+          features: ['fixtures/guide/features/cart.feature'],
+          world: () async => _World(),
+          glue: [],
+        ),
+        throwsA(isA<ArgumentError>().having((e) => e.name, 'name', 'world')),
+      );
+    });
+    test(
+      'configuration-first options introduce a typed World with withWorld',
+      () {
+        final base = CucumberOptions(tags: '@shop');
+        final typed = base.withWorld(_World.new);
+        final explicit = CucumberOptions<_World>(
+          tags: '@shop',
+        ).merge(CucumberOptions(world: _World.new));
+        final _World first = typed.world!();
+        final _World second = explicit.world!();
+        expect(first, isNot(same(second)));
+        expect(typed.tags, explicit.tags);
+        expect(base.merge(typed), isNot(isA<CucumberOptions<_World>>()));
+      },
+    );
+
     test('infers the World through overrides and suite construction', () {
       final base = CucumberOptions(world: _World.new, glue: []);
       final merged = base.merge(CucumberOptions(tags: '@shop'));
