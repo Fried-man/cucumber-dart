@@ -185,6 +185,18 @@ List<String> _declaration(Element e) {
       '${_annotations(e)}typedef ${e.displayName}${_bounds(e.typeParameters)} = ${_type(e.aliasedType)}',
     ];
   }
+  if (e is ExtensionElement) {
+    final members = <Element>[
+      ...e.fields.where((f) => !f.isOriginGetterSetter),
+      ...e.getters.where((g) => g.isOriginDeclaration),
+      ...e.setters.where((s) => s.isOriginDeclaration),
+      ...e.methods,
+    ];
+    return [
+      '${_annotations(e)}extension ${e.displayName}${_bounds(e.typeParameters)} on ${_type(e.extendedType)}',
+      ...(members.where(_public).map(_member).toList()..sort()),
+    ];
+  }
   if (e is! InterfaceElement) return [_member(e)];
   final header = [
     if (e is ClassElement) ...[

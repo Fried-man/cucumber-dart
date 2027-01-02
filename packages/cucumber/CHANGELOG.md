@@ -1,5 +1,8 @@
 ## 0.0.1 (unreleased)
 
+- **Breaking:** `merge` is now provided by `CucumberOptionsMerge`. Include
+  that extension in selective imports and use a statically typed receiver.
+  Widened options accept shared settings and reject incompatible factories.
 - Summaries use the engine's World error media type for empty scenarios.
   Regenerate older reports to distinguish step-less setup errors from user
   stack traces with identical text.

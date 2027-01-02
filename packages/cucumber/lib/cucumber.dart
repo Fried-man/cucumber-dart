@@ -47,7 +47,7 @@
 /// [cucumber] declares a suite: a group per feature, rule, scenario outline
 /// and examples, and a test per scenario or example row. It is shorthand for
 /// [CucumberSuite] with [CucumberOptions], whose values can be shared and
-/// refined with [CucumberOptions.merge] across several test files. Options in
+/// refined with [CucumberOptionsMerge.merge] across several test files. Options in
 /// code are overridden by `cucumber.yaml` profiles, which are overridden by
 /// `CUCUMBER_*` environment variables. Invalid glue throws a [GlueException],
 /// and an invalid configuration throws a [CucumberConfigurationException].
@@ -112,7 +112,7 @@ export 'package:cucumber_core/cucumber_core.dart';
 export 'src/attachments.dart' show attachFile;
 export 'src/configuration.dart' show CucumberConfigurationException;
 export 'src/merge.dart' show ReportPart, mergeReportParts;
-export 'src/options.dart' show CucumberOptions;
+export 'src/options.dart' show CucumberOptions, CucumberOptionsMerge;
 export 'src/plugins.dart' show HtmlPlugin, NdjsonPlugin;
 export 'src/suite.dart' show CucumberSuite, cucumber;
 export 'src/summary.dart' show SummaryPlugin, formatSummaryOf;

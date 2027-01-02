@@ -52,9 +52,9 @@ dart test tool/public_api_test.dart
 
 The Flutter workflow checks both workspaces together. The [baseline](public-api.json)
 has a sorted namespace per library and one signature list per declaration.
-The initial inventory is 87 declarations: 39 in core glue, 30 more in the
-engine, 11 in the Dart suite library, 3 in hosting and 4 in Flutter. The
-library namespaces have 39, 69, 50, 3 and 52 names respectively after
+The inventory is 88 declarations: 39 in core glue, 30 more in the
+engine, 12 in the Dart suite library, 3 in hosting and 4 in Flutter. The
+library namespaces have 39, 69, 51, 3 and 53 names respectively after
 re-exports and exclusions.
 
 The generator uses the pinned Dart analyzer to resolve exports, callbacks,
@@ -91,7 +91,7 @@ Re-exports the core library above.
 
 | Exports | Decision and compatibility concerns |
 | --- | --- |
-| `cucumber`, `CucumberSuite`, `CucumberOptions`, `CucumberConfigurationException` | Keep World inference, immutable option snapshots and native test declaration. Separate configurable strings from code-only observers. |
+| `cucumber`, `CucumberSuite`, `CucumberOptions`, `CucumberOptionsMerge`, `CucumberConfigurationException` | Keep World inference, typed settings composition, immutable option snapshots and native test declaration. Separate configurable strings from code-only observers. |
 | `attachFile` | Keep file access in the IO host. |
 | `HtmlPlugin`, `NdjsonPlugin`, `SummaryPlugin` | Preserve single-suite instances. Automatic merging belongs to configured file destinations. |
 | `ReportPart`, `mergeReportParts`, `formatSummaryOf` | Use Messages envelopes as the interchange format. Query loses setup diagnostics; retain no Query overload. Count final attempts separately from run success. Do not parse console text for automation. |

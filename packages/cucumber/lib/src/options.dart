@@ -3,9 +3,9 @@ import 'package:test/test.dart' show Timeout;
 
 /// The options of a Cucumber suite (design §4.8, ADR-0012).
 ///
-/// [W] is inferred from [world] and preserved by [merge].
+/// [W] is inferred from [world] and preserved by [CucumberOptionsMerge.merge].
 /// An options value is immutable. Every field is optional: `null` means "not
-/// set here", so values can be layered with [merge]. Unset fields fall back
+/// set here", so values can be layered with [CucumberOptionsMerge.merge]. Unset fields fall back
 /// to the configuration files, the environment and the built-in defaults
 /// (design §4.9):
 ///
@@ -114,7 +114,7 @@ final class CucumberOptions<W extends Object> {
   final List<String>? plugins;
 
   /// Suite-owned observers. Each instance owns its individual output.
-  /// An explicit list in [merge] replaces the list, including an empty list.
+  /// An explicit list in [CucumberOptionsMerge.merge] replaces the list, including an empty list.
   final List<Plugin>? observers;
 
   /// The name of this suite's report part.
@@ -129,33 +129,33 @@ final class CucumberOptions<W extends Object> {
   /// The `package:test` timeout of one attempt of a scenario.
   final Timeout? scenarioTimeout;
 
-  /// Returns these options refined by [other] (design §4.9):
-  ///
-  /// - scalars and lists set in [other] replace the ones set here;
-  /// - [tags] are combined with `and`, so [other] can only narrow the
-  ///   selection;
-  /// - [worldParameters] are merged key by key (recursively for nested maps).
-  ///
-  /// The receiver determines [W]. To introduce a typed World after creating
-  /// `CucumberOptions<Object>`, use [withWorld] so glue validation sees its type.
-  CucumberOptions<W> merge(CucumberOptions<W> other) => CucumberOptions<W>(
-    glue: other.glue ?? glue,
-    world: other.world ?? world,
-    features: other.features ?? features,
-    tags: andTags(tags, other.tags),
-    names: other.names ?? names,
-    retry: other.retry ?? retry,
-    order: other.order ?? order,
-    dryRun: other.dryRun ?? dryRun,
-    failOnEmpty: other.failOnEmpty ?? failOnEmpty,
-    worldParameters: _mergeParameters(worldParameters, other.worldParameters),
-    plugins: other.plugins ?? plugins,
-    observers: other.observers ?? observers,
-    suiteName: other.suiteName ?? suiteName,
-    profile: other.profile ?? profile,
-    mapTags: other.mapTags ?? mapTags,
-    scenarioTimeout: other.scenarioTimeout ?? scenarioTimeout,
-  );
+  // Check just the factory against the actual receiver type. A covariant
+  // parameter of type CucumberOptions<W> would reject even factory-free
+  // settings when a helper sees CucumberOptions<Shop> as CucumberOptions<Object>.
+  CucumberOptions<W> _merge(CucumberOptions<Object> other) {
+    final factory = other.world ?? world;
+    if (factory is! W Function()?) {
+      throw ArgumentError.value(factory, 'world', 'Expected a factory for $W');
+    }
+    return CucumberOptions<W>(
+      glue: other.glue ?? glue,
+      world: factory,
+      features: other.features ?? features,
+      tags: andTags(tags, other.tags),
+      names: other.names ?? names,
+      retry: other.retry ?? retry,
+      order: other.order ?? order,
+      dryRun: other.dryRun ?? dryRun,
+      failOnEmpty: other.failOnEmpty ?? failOnEmpty,
+      worldParameters: _mergeParameters(worldParameters, other.worldParameters),
+      plugins: other.plugins ?? plugins,
+      observers: other.observers ?? observers,
+      suiteName: other.suiteName ?? suiteName,
+      profile: other.profile ?? profile,
+      mapTags: other.mapTags ?? mapTags,
+      scenarioTimeout: other.scenarioTimeout ?? scenarioTimeout,
+    );
+  }
 
   /// Copies these settings with a new World factory and inferred World type.
   /// Hosts can supply a default without widening the type of user factories.
@@ -201,6 +201,18 @@ final class CucumberOptions<W extends Object> {
     };
     return 'CucumberOptions(${[for (final e in fields.entries) '${e.key}: ${e.value}'].join(', ')})';
   }
+}
+
+/// Type-safe composition of options, including shared settings.
+extension CucumberOptionsMerge<W extends Object> on CucumberOptions<W> {
+  /// Returns these options refined by [other]. Scalars and lists replace
+  /// existing values, tags combine with `and`, and World parameters merge
+  /// recursively by key. The receiver retains its World type.
+  ///
+  /// A wider reference can supply settings for any World. A replacement
+  /// factory incompatible with the original World throws [ArgumentError].
+  /// Use [CucumberOptions.withWorld] to change the World type explicitly.
+  CucumberOptions<W> merge(CucumberOptions<W> other) => _merge(other);
 }
 
 /// Combines two tag expressions with `and`. Blank expressions are ignored.

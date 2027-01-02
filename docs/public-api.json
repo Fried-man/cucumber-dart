@@ -12,6 +12,7 @@
       "ConversionException: cucumber_core.ConversionException",
       "CucumberConfigurationException: cucumber.CucumberConfigurationException",
       "CucumberOptions: cucumber.CucumberOptions",
+      "CucumberOptionsMerge: cucumber.CucumberOptionsMerge",
       "CucumberSuite: cucumber.CucumberSuite",
       "DataTable: cucumber_core.DataTable",
       "DataTableType: cucumber_core.DataTableType",
@@ -181,6 +182,7 @@
       "ConversionException: cucumber_core.ConversionException",
       "CucumberConfigurationException: cucumber.CucumberConfigurationException",
       "CucumberOptions: cucumber.CucumberOptions",
+      "CucumberOptionsMerge: cucumber.CucumberOptionsMerge",
       "CucumberWidgetSuite: cucumber_flutter.CucumberWidgetSuite",
       "DataTable: cucumber_core.DataTable",
       "DataTableType: cucumber_core.DataTableType",
@@ -236,7 +238,6 @@
       "CucumberOptions({List<String>? features, List<String>? names, List<String>? plugins, List<cucumber_core.Glue>? glue, List<cucumber_core.Plugin>? observers, Map<String, Object?>? worldParameters, String? order, String? profile, String? suiteName, String? tags, W Function()? world, bool? dryRun, bool? failOnEmpty, bool? mapTags, int? retry, test_api.Timeout? scenarioTimeout})",
       "String toString()",
       "cucumber.CucumberOptions<T> withWorld<T extends Object>(T Function() factory)",
-      "cucumber.CucumberOptions<W> merge(cucumber.CucumberOptions<W> other)",
       "final List<String>? features",
       "final List<String>? names",
       "final List<String>? plugins",
@@ -253,6 +254,10 @@
       "final bool? mapTags",
       "final int? retry",
       "final test_api.Timeout? scenarioTimeout"
+    ],
+    "cucumber.CucumberOptionsMerge": [
+      "extension CucumberOptionsMerge<W extends Object> on cucumber.CucumberOptions<W>",
+      "cucumber.CucumberOptions<W> merge(cucumber.CucumberOptions<W> other)"
     ],
     "cucumber.CucumberSuite": [
       "final class CucumberSuite<W extends Object>",

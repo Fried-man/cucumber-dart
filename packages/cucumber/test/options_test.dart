@@ -6,6 +6,29 @@ class _World {}
 
 void main() {
   group('CucumberOptions', () {
+    test('shared overlays retain each concrete World through widening', () {
+      final suites = <CucumberOptions<Object>>[
+        CucumberOptions<_World>(world: _World.new),
+        CucumberOptions<String>(world: () => 'other'),
+      ];
+      final shared = CucumberOptions(tags: '@smoke');
+      final merged = [for (final suite in suites) suite.merge(shared)];
+      expect(merged.first, isA<CucumberOptions<_World>>());
+      expect(merged.last, isA<CucumberOptions<String>>());
+      expect(merged.map((o) => o.tags), everyElement('@smoke'));
+      expect(merged.first.world!(), isA<_World>());
+      expect(merged.last.world!(), 'other');
+      expect(
+        () => suites.first.merge(CucumberOptions(world: Object.new)),
+        throwsArgumentError,
+      );
+      final replacement = _World();
+      expect(
+        suites.first.merge(CucumberOptions(world: () => replacement)).world!(),
+        same(replacement),
+      );
+    });
+
     test('Dart suites reject async Worlds before declaring tests', () {
       expect(
         () => cucumber(

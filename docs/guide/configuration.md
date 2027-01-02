@@ -57,7 +57,7 @@ Options are merged one source at a time, in the order above:
   `'summary'`) from code. `observers` takes `Plugin` instances in Dart only. Merging an explicit
   `observers` list replaces that list independently; `[]` clears it.
 
-`CucumberOptions.merge` follows the same rules, so options shared by several entry files can be refined in each
+`base.merge(overrides)` follows the same rules, so options shared by several entry files can be refined in each
 ([Writing glue](writing-glue.md#sharing-glue-between-entry-files)).
 
 `merge` preserves the receiver's World type. If the shared options have no
@@ -66,6 +66,12 @@ factory, use `final suite = base.withWorld(ShopWorld.new)` or declare
 with `base.merge(CucumberOptions(world: ShopWorld.new))` when `base` is
 `CucumberOptions<Object>` keeps `Object`, so an incompatible World parameter
 can fail at execution instead of at declaration.
+
+When a helper sees a `CucumberOptions<ShopWorld>` through a `CucumberOptions<Object>`
+reference, `base.merge(CucumberOptions(tags: '@smoke'))` preserves the original
+factory and runtime World type. An incompatible replacement factory throws
+`ArgumentError`. Use `withWorld` to switch types. With a selective import, include
+`CucumberOptionsMerge` alongside `CucumberOptions` so the extension is in scope.
 
 ## Profiles
 

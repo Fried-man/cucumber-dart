@@ -107,7 +107,7 @@ final class ResolvedConfiguration {
 /// > built-in defaults < [code] < `cucumber.yaml` profile(s) in
 /// > [packageRoot] < `CUCUMBER_*` variables in [environment]
 ///
-/// Values are merged with [CucumberOptions.merge]: scalars and lists are
+/// Values are merged with [CucumberOptionsMerge.merge]: scalars and lists are
 /// replaced, tag expressions are combined with `and` and world parameters are
 /// merged. One exception: when a profile or the environment sets `plugins`,
 /// it replaces the plugin specifications from code, but [Plugin] instances

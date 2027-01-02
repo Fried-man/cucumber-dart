@@ -1,5 +1,7 @@
 ## 0.0.1 (unreleased)
 
+- Include `CucumberOptionsMerge` when selectively importing `CucumberOptions`
+  to use `merge` on statically typed options.
 - Pass `Plugin` instances to `observers:` and report strings to `plugins:`.
 - Initial version: the Flutter widget-test host of Cucumber for Dart.
   - `cucumberWidgets()` and `CucumberWidgetSuite`: declare Gherkin features as Flutter widget tests, with the

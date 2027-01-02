@@ -15,6 +15,9 @@ void main() {
     const original = '''
 import 'package:meta/meta.dart';
 enum Outcome { success, failure }
+extension Shared<T extends Object> on List<T> {
+  T choose({int retry = 0}) => first;
+}
 class Hidden {}
 @internal class Internal {}
 abstract interface class Host<T extends Object> {
@@ -40,10 +43,15 @@ final class Value {
 
     final first = await read(original);
     final declarations = first['declarations']!;
-    expect(first['libraries']!['barrel'], hasLength(3));
-    expect(declarations, hasLength(3));
+    expect(first['libraries']!['barrel'], hasLength(4));
+    expect(declarations, hasLength(4));
     final signatures = declarations.values.expand((e) => e).join('\n');
     expect(signatures, contains('values: success, failure'));
+    expect(
+      signatures,
+      contains('extension Shared<T extends Object> on List<T>'),
+    );
+    expect(signatures, contains('T choose({int retry = 0})'));
     expect(
       signatures,
       contains('abstract interface class Host<T extends Object>'),
@@ -62,7 +70,7 @@ final class Value {
     final changed = await read(
       original
           .replaceFirst('success, failure', 'failure, success')
-          .replaceFirst('retry = 0', 'retry = 1')
+          .replaceAll('retry = 0', 'retry = 1')
           .replaceFirst('String?', 'String')
           .replaceFirst('required this.name', 'this.name = ""'),
     );
