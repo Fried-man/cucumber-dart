@@ -270,6 +270,7 @@ final class SuitePlan {
   late final Set<PickleNode> _selected = Set<PickleNode>.identity()
     ..addAll(pickles);
   final Set<PickleNode> _running = {};
+  final Set<PickleNode> _interrupted = {};
   final List<StepResult> _hookResults = [];
   Future<TestRunResult>? _finishing;
 
@@ -345,6 +346,7 @@ final class SuitePlan {
     try {
       return await _runPickle(node);
     } finally {
+      _interrupted.remove(node);
       _running.remove(node);
     }
   }
@@ -355,6 +357,9 @@ final class SuitePlan {
     if (!_started) await start();
     if (_finishing != null) {
       throw StateError('The run has finished.');
+    }
+    if (_interrupted.contains(node)) {
+      return TestCaseResult.notRun(node.pickle, 'Interrupted during startup.');
     }
     if (_beforeAllFailed) {
       return TestCaseResult.notRun(
@@ -370,9 +375,10 @@ final class SuitePlan {
       );
       final result = await _runner.run(
         testCase,
+        interrupted: () => _interrupted.contains(node),
         worldParameters: _testRun.parameters,
       );
-      if (_finishing == null) _results.add(result);
+      if (_finishing == null && result.ran) _results.add(result);
       if (result.isFailure) _success = false;
       return result;
     } on Object catch (e, st) {
@@ -395,8 +401,14 @@ final class SuitePlan {
 
   /// Stops a case abandoned by a native test timeout or interrupted host.
   /// A node that is not currently running is ignored.
+  ///
+  /// The run fails. Before the first attempt the case returns a not-run
+  /// result. An interrupted attempt fails and no further attempt starts.
+  /// Already running Dart code may continue; completed events are final.
+  /// Cancellation applies only to this invocation of [runPickle].
   void abortPickle(PickleNode node) {
     if (!_running.contains(node)) return;
+    _interrupted.add(node);
     final error = StateError('Scenario "${node.displayName}" was interrupted.');
     final stack = StackTrace.current;
     _internalError ??= error;

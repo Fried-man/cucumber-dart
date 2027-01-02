@@ -309,6 +309,7 @@ void main() {
       );
       final result = await runner.run(
         TestCaseAssembler(library, ids).assemble(pickle),
+        interrupted: () => false,
       );
       expect(result.steps.single.description, 'Given open');
       expect(result.steps.single.location, 'a.feature:2');

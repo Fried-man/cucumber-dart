@@ -27,6 +27,7 @@ final class MessageBus {
   /// Observer errors in delivery order, including failures during shutdown.
   List<AsyncError> get errors => List.unmodifiable(_errors);
   final List<messages.Envelope> _buffer = [];
+  final Queue<messages.Envelope> _pending = Queue();
   bool _started = false;
   bool _closed = false;
 
@@ -118,6 +119,17 @@ final class MessageBus {
   }
 
   void _deliver(messages.Envelope envelope) {
+    // A synchronous observer can abort a case. Finish distributing the
+    // triggering event before delivering the resulting terminal events.
+    _pending.add(envelope);
+    if (_pending.length > 1) return;
+    while (_pending.isNotEmpty) {
+      _broadcast(_pending.first);
+      _pending.removeFirst();
+    }
+  }
+
+  void _broadcast(messages.Envelope envelope) {
     for (final plugin in _plugins) {
       if (_disabled.contains(plugin)) continue;
       try {

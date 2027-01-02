@@ -195,13 +195,20 @@ final class TestCaseRunner {
   /// Runs [testCase] with [worldParameters] (deep-copied for each attempt).
   Future<TestCaseResult> run(
     AssembledTestCase testCase, {
+    required bool Function() interrupted,
     Map<String, Object?> worldParameters = const {},
   }) async {
     bus.emit(messages.Envelope(testCase: testCase.message));
+    if (interrupted()) {
+      return TestCaseResult.notRun(
+        testCase.pickle,
+        'Interrupted before start.',
+      );
+    }
     var attempt = 0;
     while (true) {
       final result = await _runAttempt(testCase, attempt, worldParameters);
-      if (!result.willBeRetried) {
+      if (!result.willBeRetried || interrupted()) {
         return TestCaseResult(
           pickle: testCase.pickle,
           status: result.status,
@@ -255,7 +262,7 @@ final class TestCaseRunner {
     Object? worldError;
     StackTrace? worldStackTrace;
     try {
-      if (!dryRun) {
+      if (context.active && !dryRun) {
         final created = runInContext(context, worldFactory);
         if (created is Future<Object?>) {
           // An Object-returning factory can hide an async implementation.
@@ -268,15 +275,34 @@ final class TestCaseRunner {
     } on Object catch (e, st) {
       worldError = e;
       worldStackTrace = st;
-      context._emitAttachment(
-        'World creation failed: ${errorMessage(e, st)}',
-        mediaType: _AttemptContext._worldErrorType,
-      );
+      if (context.active) {
+        context._emitAttachment(
+          'World creation failed: ${errorMessage(e, st)}',
+          mediaType: _AttemptContext._worldErrorType,
+        );
+      }
     }
 
     var skipRest = false;
     var hasFailure = false;
     final results = <StepResult>[];
+    _AttemptResult interrupted([TestStepPlan? step]) {
+      final stopped = context.stopped!;
+      results.add(
+        _Outcome.failed(
+          Duration.zero,
+          stopped.error,
+          stopped.stackTrace,
+        ).toResult(
+          step == null ? 'Scenario interrupted' : _describe(step),
+          pickle.uri,
+          isHook: step?.hook != null,
+        ),
+      );
+      return _AttemptResult(Status.failed, results, false);
+    }
+
+    if (!context.active) return interrupted();
     for (final step in testCase.steps) {
       context.currentStepId = step.id;
       bus.emit(
@@ -289,6 +315,7 @@ final class TestCaseRunner {
         ),
       );
 
+      if (!context.active) return interrupted(step);
       final _Outcome outcome;
       final hook = step.hook;
       if (worldError != null && !hasFailure) {
@@ -311,17 +338,7 @@ final class TestCaseRunner {
         );
       }
 
-      if (!context.active) {
-        final stopped = context.stopped!;
-        results.add(
-          _Outcome.failed(
-            Duration.zero,
-            stopped.error,
-            stopped.stackTrace,
-          ).toResult(_describe(step), pickle.uri, isHook: hook != null),
-        );
-        return _AttemptResult(Status.failed, results, false);
-      }
+      if (!context.active) return interrupted(step);
       final location = hook != null
           ? '${hook.glue.source ?? hook.glue}'
           : '${pickle.uri}:${step.gherkinStep?.location.line ?? pickle.location?.line ?? 0}';
@@ -335,6 +352,7 @@ final class TestCaseRunner {
       if (outcome.status.isFailure) hasFailure = true;
       scenario._record(outcome);
 
+      context.currentStepId = null;
       bus.emit(
         messages.Envelope(
           testStepFinished: messages.TestStepFinished(
@@ -354,9 +372,9 @@ final class TestCaseRunner {
           isHook: hook != null,
         ),
       );
+      if (!context.active) return interrupted();
     }
 
-    context.currentStepId = null;
     if (worldError != null && testCase.steps.isEmpty) {
       final failure = _Outcome.failed(
         Duration.zero,
@@ -584,6 +602,7 @@ final class TestCaseRunner {
                   value as DocString,
                 ),
         );
+        if (!context.active) return;
       }
       await _complete(Function.apply(body, arguments));
     });
