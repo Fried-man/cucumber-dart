@@ -133,6 +133,7 @@ void main() {
         retry: 1,
         order: 'reverse',
         dryRun: false,
+        failOnEmpty: false,
         plugins: ['message:a.ndjson'],
         suiteName: 'base',
         profile: 'ci',
@@ -156,6 +157,7 @@ void main() {
       expect(merged.retry, 2);
       expect(merged.order, 'reverse');
       expect(merged.dryRun, isTrue);
+      expect(merged.failOnEmpty, isTrue);
       expect(merged.plugins, ['message:b.ndjson']);
       expect(merged.suiteName, 'base');
       expect(merged.profile, 'ci');

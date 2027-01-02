@@ -17,13 +17,15 @@ tests = "runtime/runner"
 
 
 def precedence_mutations():
-    """Reverse every direct override in CucumberOptions.merge."""
+    """Reverse every direct override in CucumberOptions._merge."""
     path = Path(__file__).resolve().parents[1] / "packages/cucumber/lib/src/options.dart"
     fields = re.findall(r"(\w+): other\.\1 \?\? \1,", path.read_text(encoding="utf8"))
     if not fields:
         raise RuntimeError("No option overrides found")
     for field in fields:
         yield ("options", "options", f"other.{field} ?? {field}", f"{field} ?? other.{field}")
+    # The factory now has its own type check before options are constructed.
+    yield ("options", "options", "other.world ?? world", "world ?? other.world")
 
 
 cases = {
