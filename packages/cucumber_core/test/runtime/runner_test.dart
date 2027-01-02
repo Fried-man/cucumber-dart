@@ -33,6 +33,24 @@ void main() {
   const scenario = 'Feature: f\n Scenario: browse\n  Given open';
 
   test(
+    'scenario attachments cannot claim the World error media type',
+    () async {
+      final run = await runFeature(scenario, [
+        Given(
+          'open',
+          () =>
+              attach('example', mediaType: 'text/x.cucumber.world-error+plain'),
+        ),
+      ]);
+      expect(
+        run.result.testCases.single.decisiveStep!.error,
+        isA<ArgumentError>(),
+      );
+      expect(run.attachments, isEmpty);
+    },
+  );
+
+  test(
     'replaying a node preserves results and restarts attempt numbering',
     () async {
       final attempts = <int>[];

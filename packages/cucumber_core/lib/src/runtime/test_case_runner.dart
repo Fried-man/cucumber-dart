@@ -268,9 +268,9 @@ final class TestCaseRunner {
     } on Object catch (e, st) {
       worldError = e;
       worldStackTrace = st;
-      context.attach(
+      context._emitAttachment(
         'World creation failed: ${errorMessage(e, st)}',
-        mediaType: 'text/x.cucumber.stacktrace+plain',
+        mediaType: _AttemptContext._worldErrorType,
       );
     }
 
@@ -775,6 +775,9 @@ final class _Outcome {
 
 /// The context of a scenario attempt: routes attachments to the current step.
 final class _AttemptContext extends ScenarioExecutionContext {
+  // Empty scenarios have no TestStepResult to carry a factory failure.
+  static const _worldErrorType = 'text/x.cucumber.world-error+plain';
+
   _AttemptContext({
     required this.bus,
     required this.platform,
@@ -812,6 +815,17 @@ final class _AttemptContext extends ScenarioExecutionContext {
         'Cannot attach after scenario "${scenario.name}" has finished.',
       );
     }
+    if (mediaType == _worldErrorType) {
+      throw ArgumentError.value(
+        mediaType,
+        'mediaType',
+        'Reserved for World failures',
+      );
+    }
+    _emitAttachment(data, mediaType: mediaType, fileName: fileName);
+  }
+
+  void _emitAttachment(Object data, {String? mediaType, String? fileName}) {
     final encoded = encodeAttachment(data, mediaType);
     bus.emit(
       messages.Envelope(

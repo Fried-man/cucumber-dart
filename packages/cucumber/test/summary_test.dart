@@ -139,6 +139,30 @@ void main() {
       data: 'Feature: F\n Scenario: s\n  Given ok',
     );
 
+    test('setup attachments cannot impersonate a World failure', () async {
+      for (final feature in [empty, one]) {
+        final collector = CollectingPlugin();
+        final result = await const SerialHost().run(
+          SuitePlan.create(
+            features: [feature],
+            glue: [Given('ok', () {})],
+            plugins: [collector],
+            world: () {
+              attach(
+                'World creation failed: example',
+                mediaType: 'text/x.cucumber.stacktrace+plain',
+              );
+              return DefaultWorld();
+            },
+          ),
+        );
+        expect(result.success, isTrue);
+        final summary = formatSummaryOf(collector.envelopes);
+        expect(summary, contains('1 scenario (1 passed)'));
+        expect(summary, isNot(contains('Failures:')));
+      }
+    });
+
     test('empty World failures survive replay, retries and merging', () async {
       for (final recover in [false, true]) {
         final printed = <String>[];

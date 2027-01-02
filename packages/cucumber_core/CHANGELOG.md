@@ -1,5 +1,6 @@
 ## 0.0.1 (unreleased)
 
+- Reserve `text/x.cucumber.world-error+plain` for World factory failures.
 - Engine-produced `TestCaseResult.steps` lists are read-only. Copy the list
   before editing it for display.
 - Isolate message collections per observer and make executable pickles

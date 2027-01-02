@@ -129,14 +129,14 @@ final class _SummaryFormatter {
     query.update(envelope);
     if (envelope.parseError case final error?) _parseErrors.add(error);
     if (envelope.testCaseStarted case final start?) _attempts.add(start);
-    // The engine reports World setup before any test step. A normal step
-    // attachment, even a stack trace, must never change the result.
+    // Only the engine can emit this setup diagnostic. Ordinary stack traces
+    // can contain identical text, including during World creation.
     if (envelope.attachment case messages.Attachment(
       testCaseStartedId: final id?,
       testStepId: null,
-      mediaType: 'text/x.cucumber.stacktrace+plain',
+      mediaType: 'text/x.cucumber.world-error+plain',
       :final body,
-    ) when body.startsWith('World creation failed: ')) {
+    )) {
       _worldErrors[id] = body;
     }
   }
@@ -253,11 +253,13 @@ final class _SummaryFormatter {
 
   /// A successful empty scenario has a finish, no setup error and no steps.
   _Status _statusOf(messages.TestCaseStarted attempt) {
-    if (_worldErrors.containsKey(attempt.id)) return _Status.failed;
     final status = query.findMostSevereTestStepResultBy(attempt)?.status;
     if (_failing.contains(status)) return status!;
     if (query.findTestCaseFinishedBy(attempt) == null) return _Status.unknown;
     final planned = query.findTestCaseBy(attempt)?.testSteps.length;
+    if (planned == 0 && _worldErrors.containsKey(attempt.id)) {
+      return _Status.failed;
+    }
     if (planned != null &&
         query.findTestStepFinishedAndTestStepBy(attempt).length < planned) {
       return _Status.unknown;

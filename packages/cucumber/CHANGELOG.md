@@ -1,5 +1,8 @@
 ## 0.0.1 (unreleased)
 
+- Summaries use the engine's World error media type for empty scenarios.
+  Regenerate older reports to distinguish step-less setup errors from user
+  stack traces with identical text.
 - `declareCucumberSuite<W>` takes `CucumberOptions<W>` for static World
   checking. Use `options.withWorld(factory)` to bind a new World type.
 - Pass `Plugin` instances in `observers:` and report strings in `plugins:`.

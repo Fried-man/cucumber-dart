@@ -70,6 +70,8 @@ ScenarioExecutionContext _scenarioContext(String member) {
 /// `List<int>` (Base64-encoded, `application/octet-stream` by default).
 ///
 /// Throws a [StateError] outside a scenario or test-run hook.
+/// Scenario attachments reserve `text/x.cucumber.world-error+plain` for
+/// factory failures. Supplying it throws an [ArgumentError].
 void attach(Object data, {String? mediaType, String? fileName}) =>
     requireContext(
       'attach()',
