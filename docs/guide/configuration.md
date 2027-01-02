@@ -73,6 +73,22 @@ factory and runtime World type. An incompatible replacement factory throws
 `ArgumentError`. Use `withWorld` to switch types. With a selective import, include
 `CucumberOptionsMerge` alongside `CucumberOptions` so the extension is in scope.
 
+To share a filter across suites with different World types, construct the
+filter inside a generic helper. A separately inferred
+`final filter = CucumberOptions(tags: '@smoke')` has type
+`CucumberOptions<Object>`, which a `CucumberOptions<ShopWorld>` receiver
+cannot accept as an argument to `merge`. The helper lets Dart infer the
+filter's World type from each caller:
+
+<!-- excerpt: packages/cucumber/test/options_test.dart#smoke -->
+```dart
+CucumberOptions<W> smoke<W extends Object>(CucumberOptions<W> base) =>
+    base.merge(CucumberOptions(tags: '@smoke'));
+```
+
+For example, `smoke(shopOptions)` preserves the `ShopWorld` factory and
+combines the existing tag expression with `@smoke` using `and`.
+
 ## Profiles
 
 `cucumber.yaml` (or `cucumber.yml`) at the package root maps profile names to options:

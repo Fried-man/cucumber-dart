@@ -4,8 +4,24 @@ import 'package:test/test.dart';
 
 class _World {}
 
+// #docregion smoke
+CucumberOptions<W> smoke<W extends Object>(CucumberOptions<W> base) =>
+    base.merge(CucumberOptions(tags: '@smoke'));
+// #enddocregion smoke
+
 void main() {
   group('CucumberOptions', () {
+    test('a shared filter preserves each caller’s static World type', () {
+      final shop = smoke(CucumberOptions(world: _World.new, tags: '@shop'));
+      final other = smoke(CucumberOptions(world: () => 42));
+      final _World world = shop.world!();
+      final int value = other.world!();
+      expect(world, isA<_World>());
+      expect(value, 42);
+      expect(shop.tags, '(@shop) and (@smoke)');
+      expect(other.tags, '@smoke');
+    });
+
     test('shared overlays retain each concrete World through widening', () {
       final suites = <CucumberOptions<Object>>[
         CucumberOptions<_World>(world: _World.new),
