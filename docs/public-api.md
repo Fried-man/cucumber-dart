@@ -4,9 +4,9 @@ This inventory covers the five public libraries. Each row lists the names
 introduced there; re-exports carry the same contract. The review covers
 the pre-release API and does not declare a 1.0 freeze.
 
-See the [freeze review](freeze-review.md) for the current recommendation,
-reproductions and release criteria, and the [earlier assessment](api-readiness.md)
-for the issues addressed by the pilot decisions.
+See the [current freeze assessment](freeze-assessment.md) for the recommendation,
+consumer trials and release criteria. The [previous review](freeze-review.md)
+and [earlier assessment](api-readiness.md) describe earlier revisions.
 
 ## Decisions for the pilot
 

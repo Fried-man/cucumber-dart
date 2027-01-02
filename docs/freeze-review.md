@@ -1,5 +1,7 @@
 # Cucumber Dart: freeze review
 
+For `d1b6282` see the [current freeze assessment](freeze-assessment.md).
+
 **Follow-up:** The findings below describe the reviewed revision. Subsequent
 commits isolate observer data, protect executable pickles and results, align
 `expected.diff(actual)` with the guide, support widened settings through
