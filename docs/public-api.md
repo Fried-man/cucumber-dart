@@ -4,8 +4,9 @@ This inventory covers the five public libraries. Each row lists the names
 introduced there; re-exports carry the same contract. The review covers
 the pre-release API and does not declare a 1.0 freeze.
 
-See the [readiness assessment](api-readiness.md) for comparisons with other
-Cucumber implementations, reproduced issues and proposed release criteria.
+See the [freeze review](freeze-review.md) for the current recommendation,
+reproductions and release criteria, and the [earlier assessment](api-readiness.md)
+for the issues addressed by the pilot decisions.
 
 ## Decisions for the pilot
 
