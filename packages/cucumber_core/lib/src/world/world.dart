@@ -20,7 +20,7 @@ const asyncWorldError =
 ///
 /// The members resolve the running scenario through a zone value, so they work
 /// across `await`s inside steps, hooks and transformers. Elsewhere they throw a
-/// [StateError].
+/// [StateError], including in callbacks bound to a finished attempt's zone.
 abstract mixin class World {
   /// The world parameters: a deep copy for the current attempt.
   Map<String, Object?> get parameters =>
@@ -51,6 +51,9 @@ final class DefaultWorld with World {
 
 /// Implemented by the context of a running scenario attempt.
 abstract class ScenarioExecutionContext extends ExecutionContext {
+  /// Whether this attempt still owns its zone-bound resources.
+  bool get active;
+
   /// The scenario.
   Scenario get scenario;
 
@@ -60,7 +63,7 @@ abstract class ScenarioExecutionContext extends ExecutionContext {
 
 ScenarioExecutionContext _scenarioContext(String member) {
   final context = currentContext;
-  if (context is ScenarioExecutionContext) return context;
+  if (context is ScenarioExecutionContext && context.active) return context;
   throw StateError('$member can only be used while a scenario is running.');
 }
 

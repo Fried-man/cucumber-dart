@@ -820,6 +820,7 @@ final class _AttemptContext extends ScenarioExecutionContext {
   late final _ScenarioImpl scenario;
 
   String? currentStepId;
+  @override
   bool active = true;
   Timer? deadline;
   AsyncError? stopped;

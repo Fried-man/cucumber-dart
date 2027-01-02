@@ -50,12 +50,19 @@ abstract mixin class FlutterWorld implements World {
   ///
   /// Throws a [StateError] outside the scenarios of a `cucumberWidgets`
   /// suite, for example in `BeforeAll` and `AfterAll` hooks.
-  WidgetTester get tester =>
-      currentTester ??
-      (throw StateError(
+  WidgetTester get tester {
+    final tester = currentTester;
+    if (tester == null) {
+      throw StateError(
         'FlutterWorld.tester can only be used while a scenario of a '
         'cucumberWidgets suite is running.',
-      ));
+      );
+    }
+    // The widget test spans retries. A retained zone still has this tester,
+    // so also require the original scenario attempt to be live.
+    _world.scenario;
+    return tester;
+  }
 
   @override
   Map<String, Object?> get parameters => _world.parameters;

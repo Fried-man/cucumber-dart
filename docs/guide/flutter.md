@@ -202,6 +202,8 @@ flutter test --plain-name "Adding an item"
   tester and fake clock are shared. Leave retries disabled when you need a fresh binding.
 - **Test-run hooks.** `BeforeAll` and `AfterAll` run outside the widget tests (in `setUpAll` and `tearDownAll`), so
   they have no tester: `tester` throws a `StateError` there.
+- **Retained callbacks.** `tester`, `scenario` and `parameters` throw `StateError` in callbacks bound to a
+  finished attempt's zone, even during a retry. Save values needed for later reporting while the attempt is live.
 - **Flutter errors fail the step.** Flutter catches the exceptions thrown while building, laying out or painting
   widgets, and reports them to the test. An exception reported during a step or hook fails that step or hook, with
   that exception, and the scenario's remaining steps are skipped.

@@ -32,6 +32,29 @@ void main() {
 
   const scenario = 'Feature: f\n Scenario: browse\n  Given open';
 
+  test('retained World getters expire across retries and teardown', () async {
+    final reads = <Object Function()>[];
+    void checkExpired() {
+      for (final read in reads) {
+        expect(read, throwsStateError);
+      }
+    }
+
+    final run = await runFeature(scenario, [
+      Given('open', (DefaultWorld world) async {
+        await Future<void>.value();
+        checkExpired();
+        reads.add(Zone.current.bindCallback(() => world.scenario));
+        reads.add(Zone.current.bindCallback(() => world.parameters));
+        if (world.scenario.attempt == 0) throw StateError('retry');
+      }),
+      AfterAll(checkExpired),
+    ], options: const RunOptions(retry: 1));
+    expect(run.result.success, isTrue);
+    expect(reads, hasLength(4));
+    checkExpired();
+  });
+
   test(
     'scenario attachments cannot claim the World error media type',
     () async {

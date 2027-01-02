@@ -1,5 +1,7 @@
 // Declares widget-test suites in this file and checks what their steps and
 // hooks saw. Failing scenarios are run by end_to_end_test.dart instead.
+import 'dart:async';
+
 import 'package:cucumber_flutter/cucumber_flutter.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -83,6 +85,7 @@ void main() {
   final originalReporter = reportTestException;
   tearDownAll(() => expect(reportTestException, same(originalReporter)));
   group('retrying a mounted counter', () {
+    late WidgetTester Function() firstTester;
     final attempts = <TapWorld>[];
     final events = <String>[];
     tearDownAll(() {
@@ -97,6 +100,7 @@ void main() {
       world: TapWorld.new,
       retry: 1,
       resetForRetry: (tester) async {
+        expect(firstTester, throwsStateError);
         expect(find.byType(Counter), findsNothing);
         expect(tester, same(attempts.first.testers.single));
         events.add('reset');
@@ -104,6 +108,10 @@ void main() {
       glue: [
         ...glue<TapWorld>([]),
         Before((TapWorld world) {
+          if (world.scenario.attempt == 0) {
+            firstTester = Zone.current.bindCallback(() => world.tester);
+            expect(firstTester(), same(world.tester));
+          }
           attempts.add(world);
           world.testers.add(world.tester);
           events.add('before ${world.scenario.attempt}');
@@ -113,6 +121,7 @@ void main() {
           events.add('after ${scenario.attempt}');
           if (scenario.attempt == 0) throw StateError('retry after mounting');
         }),
+        AfterAll(() => expect(firstTester, throwsStateError)),
       ],
     );
   });
@@ -138,6 +147,7 @@ void main() {
   final worlds = <String, TapWorld>{};
   final messages = CollectingPlugin();
   group('with a FlutterWorld', () {
+    WidgetTester Function()? previousTester;
     var executed = 0;
     setUp(() => executed++);
     tearDownAll(() {
@@ -170,7 +180,11 @@ void main() {
       world: TapWorld.new,
       glue: [
         ...glue<TapWorld>(typed),
-        Before((TapWorld w) => worlds[w.scenario.name] = w),
+        Before((TapWorld w) {
+          if (previousTester case final read?) expect(read, throwsStateError);
+          previousTester = Zone.current.bindCallback(() => w.tester);
+          worlds[w.scenario.name] = w;
+        }),
         BeforeStep((TapWorld w) => w.testers.add(w.tester)),
         After((TapWorld w) {
           if (w.scenario.name == 'tapping a button') {
