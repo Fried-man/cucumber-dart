@@ -1,4 +1,6 @@
 // Exercise the public Dart API from a package outside cucumber_core.
+import 'dart:async';
+
 import 'package:cucumber_core/engine.dart';
 import 'package:cucumber_messages/cucumber_messages.dart' as messages;
 import 'package:test/test.dart';
@@ -36,7 +38,99 @@ final class _Reporter implements Plugin {
   void close() => closed = true;
 }
 
+class _NotReady extends PendingException {
+  _NotReady() : super('not ready');
+}
+
+class _Unavailable implements SkippedException {
+  @override
+  String get reason => 'unavailable';
+}
+
 void main() {
+  test('custom outcome exceptions keep their status and explanation', () async {
+    for (final (error, status, explanation) in [
+      (_NotReady(), Status.pending, 'not ready'),
+      (_Unavailable(), Status.skipped, 'unavailable'),
+    ]) {
+      final plan = SuitePlan.create(
+        features: const [
+          FeatureSource(
+            uri: 'f.feature',
+            data: 'Feature: f\n Scenario: s\n  Given x',
+          ),
+        ],
+        glue: [Given('x', () => throw error)],
+      );
+      final result = await const SerialHost().run(plan);
+      final step = result.testCases.single.decisiveStep!;
+      expect(step.status, status);
+      expect(step.message, explanation);
+      expect(result.success, !status.isFailure);
+    }
+  });
+
+  test(
+    'an external host selects, retries, interrupts and closes a plan',
+    () async {
+      final reporter = _Reporter();
+      final entered = Completer<void>();
+      final release = Completer<void>();
+      var calls = 0;
+      final plan = SuitePlan.create(
+        features: const [
+          FeatureSource(
+            uri: 'cases.feature',
+            data: '''
+Feature: cases
+  @run
+  Scenario: retry
+    Given flaky
+  Scenario: excluded
+    Given undefined
+  @run
+  Scenario: interrupt
+    Given blocked
+''',
+          ),
+        ],
+        options: const RunOptions(tags: '@run', retry: 1),
+        glue: [
+          Given('flaky', () {
+            if (++calls == 1) throw StateError('try again');
+          }),
+          Given('blocked', () {
+            entered.complete();
+            return release.future;
+          }),
+        ],
+        plugins: [reporter],
+      );
+      await plan.start();
+      final nodes = plan.pickles;
+      expect(nodes.map((node) => node.name), ['retry', 'interrupt']);
+      final recovered = await plan.runPickle(nodes.first);
+      expect(recovered.status, Status.passed);
+      expect(recovered.attempts, 2);
+      final interrupted = plan.runPickle(nodes.last);
+      await entered.future;
+      plan.abortPickle(nodes.last);
+      release.complete();
+      final aborted = await interrupted;
+      expect(aborted.steps.clear, throwsUnsupportedError);
+      expect(aborted.status, Status.failed);
+      final result = await plan.finish();
+      expect(result.success, isFalse);
+      expect(result.testCases, [recovered, aborted]);
+      expect(reporter.closed, isTrue);
+      expect(reporter.events.last.testRunFinished!.success, isFalse);
+      expect(
+        reporter.events.map((e) => e.testCaseFinished?.willBeRetried).nonNulls,
+        [true, false, false],
+      );
+    },
+  );
+
   test('a host supplies IDs, platform facts and a Messages observer', () async {
     final reporter = _Reporter();
     final platform = _Clock();

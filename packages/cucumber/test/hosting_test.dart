@@ -36,7 +36,8 @@ void main() {
   group('inferred host World', () {
     final collected = CollectingPlugin();
     tearDownAll(() {
-      if (!collected.isClosed) return; // Native filtering excluded the scenario.
+      // Native filtering can exclude the scenario.
+      if (!collected.isClosed) return;
       expect(
         collected.envelopes.map((e) => e.testStepFinished).nonNulls,
         hasLength(2),

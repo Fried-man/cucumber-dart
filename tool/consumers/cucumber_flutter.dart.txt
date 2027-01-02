@@ -9,7 +9,7 @@ Future<void> reset(WidgetTester tester) => tester.pump();
 
 void main() {
   final base = CucumberOptions(world: Shop.new, glue: [Given('x', (Shop w) {})]);
-  final suite = CucumberWidgetSuite(base, resetForRetry: reset);
+  final suite = CucumberWidgetSuite(base.merge(CucumberOptions(tags: '@shop')), resetForRetry: reset);
   final Shop shop = suite.options.world!();
   final WidgetTester tester = shop.tester;
   cucumberWidgets(glue: [Then('y', () => tester.pump())], world: Mixed.new,

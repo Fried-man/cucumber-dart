@@ -1,5 +1,13 @@
 # Cucumber Dart: freeze review
 
+**Follow-up:** The findings below describe the reviewed revision. Subsequent
+commits isolate observer data, protect executable pickles and results, align
+`expected.diff(actual)` with the guide, support widened settings through
+`CucumberOptionsMerge`, reserve a World failure media type, and explain
+multiline mismatches at execution. See the [current contracts](public-api.md)
+and the [host consumer tests](../packages/cucumber/test/core_consumer_test.dart).
+An independent project trial and multi-platform CI remain release criteria.
+
 Reviewed `2d09870` on 2027-01-01. **Keep the authoring model, pilot from Git,
 and hold the 1.0 API freeze.** The most urgent problem is that a reporting
 plugin can change which steps execute. The most consequential design choices

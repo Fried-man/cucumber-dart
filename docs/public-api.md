@@ -28,6 +28,8 @@ library and its re-exports. There are no experimental public libraries.
   extensions or separate interfaces when possible. Preserve `World` and
   `FlutterWorld` subclass and mixin use. `CucumberPlatform` is a base
   class so hosts inherit new defaults; use a final or base subclass.
+- Keep `PendingException` and `SkippedException` open. Implementations and
+  subclasses carry their message or reason into the same control flow.
 - Preserve the native declaration callback, including named parameters.
   Introduce a separate callback if future host capabilities require new
   arguments. Preserve explicit `resetForRetry` in widget suites.
